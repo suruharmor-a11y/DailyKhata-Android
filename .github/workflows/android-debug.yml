@@ -1,0 +1,78 @@
+name: DailyKhata Android APK
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Locate and extract source ZIP
+        shell: bash
+        run: |
+          set -euo pipefail
+          ZIP_FILE="$(find . -maxdepth 2 -type f -iname '*.zip' | head -n 1)"
+          if [ -z "$ZIP_FILE" ]; then
+            echo "No source ZIP found. Upload DailyKhata-v0.4.0-Reconstruction-Source.zip to the repository root."
+            exit 1
+          fi
+          mkdir -p "$RUNNER_TEMP/dailykhata-source"
+          unzip -q "$ZIP_FILE" -d "$RUNNER_TEMP/dailykhata-source"
+          PROJECT_DIR="$(find "$RUNNER_TEMP/dailykhata-source" -name settings.gradle.kts -printf '%h\n' | head -n 1)"
+          if [ -z "$PROJECT_DIR" ]; then
+            PROJECT_DIR="$(find "$RUNNER_TEMP/dailykhata-source" -name settings.gradle -printf '%h\n' | head -n 1)"
+          fi
+          if [ -z "$PROJECT_DIR" ]; then
+            echo "Could not find settings.gradle(.kts) inside the ZIP."
+            exit 1
+          fi
+          echo "PROJECT_DIR=$PROJECT_DIR" >> "$GITHUB_ENV"
+
+      - name: Set up JDK 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@v3
+
+      - name: Set up Gradle 8.7
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.7'
+
+      - name: Build debug APK
+        run: |
+          set -euo pipefail
+          cd "$PROJECT_DIR"
+          gradle --no-daemon assembleDebug
+
+      - name: Prepare APK and checksum
+        shell: bash
+        run: |
+          set -euo pipefail
+          APK="$(find "$PROJECT_DIR" -type f -path '*/build/outputs/apk/*/*.apk' | head -n 1)"
+          if [ -z "$APK" ]; then
+            echo "Build finished but no APK was found."
+            exit 1
+          fi
+          mkdir -p release
+          cp "$APK" release/DailyKhata-v0.4.0-debug.apk
+          sha256sum release/DailyKhata-v0.4.0-debug.apk | tee release/SHA256SUMS.txt
+
+      - name: Upload APK artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: DailyKhata-v0.4.0-debug
+          path: release/*
+          if-no-files-found: error
+          retention-days: 30
