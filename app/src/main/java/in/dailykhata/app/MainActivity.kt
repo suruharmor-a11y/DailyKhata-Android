@@ -1,4 +1,4 @@
-package in.dailykhata.app
+package com.dailykhata.app
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
