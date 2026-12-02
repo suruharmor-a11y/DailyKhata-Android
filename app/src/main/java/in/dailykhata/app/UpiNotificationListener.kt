@@ -1,19 +1,50 @@
 package com.dailykhata.app
+
 import android.service.notification.NotificationListenerService
 import android.service.notification.StatusBarNotification
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import java.security.MessageDigest
-class UpiNotificationListener:NotificationListenerService() {
- override fun onNotificationPosted(sbn:StatusBarNotification) {
-  val pkg=sbn.packageName.lowercase()
-  if(listOf("phonepe","google","paytm","bhim","upi").none { pkg.contains(it) }) return
-  val ex=sbn.notification.extras
-  val text=listOfNotNull(ex.getCharSequence("android.title")?.toString(),ex.getCharSequence("android.text")?.toString()).joinToString(" ")
-  val match=Regex("""(?:₹|Rs\.?\s?)([0-9,]+(?:\.[0-9]{1,2})?)""",RegexOption.IGNORE_CASE).find(text) ?: return
-  val amount=match.groupValues[1].replace(",","").toBigDecimalOrNull() ?: return
-  val fp=MessageDigest.getInstance("SHA-256").digest("$pkg|${sbn.key}|$text".toByteArray()).joinToString("") { "%02x".format(it) }
-  CoroutineScope(Dispatchers.IO).launch { KhataDatabase.get(applicationContext).dao().insert(KhataTransaction(amountPaise=amount.movePointRight(2).toLong(),kind="UPI_REVIEW",paymentMode="UPI_REVIEW",note=text.take(200),fingerprint=fp)) }
- }
+
+class UpiNotificationListener : NotificationListenerService() {
+    override fun onNotificationPosted(sbn: StatusBarNotification) {
+        val pkg = sbn.packageName.lowercase()
+        val app = when {
+            pkg.contains("phonepe") -> "PhonePe"
+            pkg.contains("google") -> "Google Pay"
+            pkg.contains("paytm") -> "Paytm"
+            pkg.contains("bhim") -> "BHIM"
+            else -> return
+        }
+        val extras = sbn.notification.extras
+        val title = extras.getCharSequence("android.title")?.toString().orEmpty()
+        val body = extras.getCharSequence("android.text")?.toString().orEmpty()
+        val visibleText = "$title $body"
+        val match = Regex("""(?:₹|Rs\.?\\s?)([0-9,]+(?:\\.[0-9]{1,2})?)""", RegexOption.IGNORE_CASE).find(visibleText) ?: return
+        val amount = match.groupValues[1].replace(",", "").toBigDecimalOrNull() ?: return
+        val amountPaise = runCatching { amount.movePointRight(2).longValueExact() }.getOrNull() ?: return
+        if (amountPaise <= 0L) return
+
+        // Store only a minimal review record. Never persist notification body or credential-like text.
+        val safeCounterparty = title.replace(Regex("""[^\\p{L}\\p{N} ._-]"""), "").trim().take(60)
+        val fingerprintInput = "$pkg|${sbn.key}|$amountPaise|${sbn.postTime}"
+        val fingerprint = MessageDigest.getInstance("SHA-256")
+            .digest(fingerprintInput.toByteArray(Charsets.UTF_8))
+            .joinToString("") { "%02x".format(it) }
+
+        CoroutineScope(Dispatchers.IO).launch {
+            KhataDatabase.get(applicationContext).dao().insertUpiReview(
+                UpiReview(
+                    fingerprint = fingerprint,
+                    amountPaise = amountPaise,
+                    direction = "UNKNOWN",
+                    counterparty = safeCounterparty,
+                    paymentApp = app,
+                    createdAt = sbn.postTime,
+                    status = "PENDING"
+                )
+            )
+        }
+    }
 }
