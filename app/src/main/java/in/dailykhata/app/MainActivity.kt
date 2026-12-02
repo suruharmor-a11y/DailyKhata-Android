@@ -29,7 +29,7 @@ class MainActivity:ComponentActivity() { override fun onCreate(savedInstanceStat
    when(page) {
     "लेजर"->Ledger(rows,Modifier.padding(pad))
     "रिपोर्ट"->Reports(rows,Modifier.padding(pad))
-    "UPI Inbox"->Transactions(rows.filter{it.kind=="UPI_REVIEW"},Modifier.padding(pad),{scope.launch{dao.update(it.copy(kind="EXPENSE",paymentMode="UPI"))}},{scope.launch{dao.delete(it)}})
+    "UPI Inbox"->UpiReviewScreen(dao,Modifier.padding(pad))
     else->Home(rows,Modifier.padding(pad),{edit=it;add=true},{scope.launch{dao.delete(it)}})
    }
   }
