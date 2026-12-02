@@ -162,6 +162,10 @@ abstract class KhataDatabase : RoomDatabase() {
 
         val MIGRATION_2_3: Migration = object : Migration(2, 3) {
             override fun migrate(db: SupportSQLiteDatabase) {
+                // v2 enforced unique mobile numbers; v3 intentionally permits shared/blank numbers.
+                // Rebuild the index before Room validates the v3 schema.
+                db.execSQL("DROP INDEX IF EXISTS index_parties_mobile")
+                db.execSQL("CREATE INDEX IF NOT EXISTS index_parties_mobile ON parties(mobile)")
                 db.execSQL("ALTER TABLE transactions ADD COLUMN category TEXT NOT NULL DEFAULT 'OTHER'")
             }
         }
