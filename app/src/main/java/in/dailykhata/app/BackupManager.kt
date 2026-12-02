@@ -1,4 +1,4 @@
-package in.dailykhata.app
+package com.dailykhata.app
 import com.google.gson.Gson
 import com.google.gson.reflect.TypeToken
 import java.security.MessageDigest
