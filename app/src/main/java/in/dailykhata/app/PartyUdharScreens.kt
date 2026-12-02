@@ -101,12 +101,17 @@ fun UdharManagementScreen(dao: KhataDao, repository: KhataRepository, modifier: 
             items(records, key = { it.id }) { record ->
                 val party = parties.firstOrNull { it.id == record.partyId }?.name ?: "Party #${record.partyId}"
                 val direction = if (record.kind == "UDHAR_GIVEN") "दिया" else "लिया"
+                val repayments by dao.observeRepayments(record.id).collectAsStateWithLifecycle(emptyList())
+                val paid = repayments.sumOf { it.amountPaise }
+                val remaining = record.amountPaise - paid
                 Card(Modifier.fillMaxWidth().padding(vertical = 4.dp)) {
                     Column(Modifier.padding(10.dp)) {
                         Text("$party • $direction", style = MaterialTheme.typography.titleMedium)
-                        Text("₹" + "%.2f".format(record.amountPaise / 100.0) + " • " + record.status)
+                        Text("मूल राशि ₹" + "%.2f".format(record.amountPaise / 100.0) + " • " + record.status)
+                        Text("जमा/भुगतान ₹" + "%.2f".format(paid / 100.0) + " • बाकी ₹" + "%.2f".format(remaining / 100.0))
                         Text(record.note)
-                        TextButton(onClick = { repaymentFor = record; repaymentAmount = "" }) { Text(if (record.kind == "UDHAR_GIVEN") "वसूली दर्ज करें" else "भुगतान दर्ज करें") }
+                        repayments.forEach { payment -> Text("भुगतान: ₹" + "%.2f".format(payment.amountPaise / 100.0) + " • " + payment.paymentMode) }
+                        if (remaining > 0L) TextButton(onClick = { repaymentFor = record; repaymentAmount = "" }) { Text(if (record.kind == "UDHAR_GIVEN") "वसूली दर्ज करें" else "भुगतान दर्ज करें") }
                     }
                 }
             }
