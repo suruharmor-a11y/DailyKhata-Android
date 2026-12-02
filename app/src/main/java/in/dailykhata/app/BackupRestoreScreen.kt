@@ -17,7 +17,8 @@ fun BackupRestoreScreen(repository: KhataRepository, modifier: Modifier = Modifi
     val scope = rememberCoroutineScope()
     var passphrase by remember { mutableStateOf("") }
     var status by remember { mutableStateOf("") }
-    var busy by remember { mutableStateOf(false) }\n    var pendingSnapshot by remember { mutableStateOf<BackupSnapshot?>(null) }
+    var busy by remember { mutableStateOf(false) }
+    var pendingSnapshot by remember { mutableStateOf<BackupSnapshot?>(null) }
 
     val saveLauncher = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/octet-stream")) { uri ->
         if (uri != null) scope.launch {
@@ -37,7 +38,6 @@ fun BackupRestoreScreen(repository: KhataRepository, modifier: Modifier = Modifi
             runCatching {
                 val bytes = context.contentResolver.openInputStream(uri)?.use { it.readBytes() } ?: error("Backup file नहीं पढ़ी जा सकी")
                 val snapshot = BackupManager.decryptSnapshot(bytes, passphrase)
-                repository.restoreBackupSnapshot(snapshot)
             }.onSuccess { snapshot -> pendingSnapshot = snapshot; status = "Backup सही है। Restore करने से पहले पुष्टि करें।" }
                 .onFailure { status = "Restore असफल: " + (it.message ?: "अमान्य Backup") }
             busy = false
