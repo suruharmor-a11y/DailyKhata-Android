@@ -101,6 +101,7 @@ interface KhataDao {
     @Query("SELECT COALESCE(SUM(amountPaise), 0) FROM repayments WHERE udharId = :udharId") suspend fun repaidAmount(udharId: Long): Long
 
     @Insert(onConflict = OnConflictStrategy.IGNORE) suspend fun insertUpiReview(item: UpiReview): Long
+    @Query("SELECT * FROM upi_reviews WHERE id = :id LIMIT 1") suspend fun upiReview(id: Long): UpiReview?
     @Query("SELECT * FROM upi_reviews WHERE status = 'PENDING' ORDER BY createdAt DESC") fun observePendingUpiReviews(): Flow<List<UpiReview>>
     @Update suspend fun updateUpiReview(item: UpiReview)
 
