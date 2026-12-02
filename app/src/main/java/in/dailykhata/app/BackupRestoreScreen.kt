@@ -17,7 +17,7 @@ fun BackupRestoreScreen(repository: KhataRepository, modifier: Modifier = Modifi
     val scope = rememberCoroutineScope()
     var passphrase by remember { mutableStateOf("") }
     var status by remember { mutableStateOf("") }
-    var busy by remember { mutableStateOf(false) }
+    var busy by remember { mutableStateOf(false) }\n    var pendingSnapshot by remember { mutableStateOf<BackupSnapshot?>(null) }
 
     val saveLauncher = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/octet-stream")) { uri ->
         if (uri != null) scope.launch {
@@ -38,10 +38,30 @@ fun BackupRestoreScreen(repository: KhataRepository, modifier: Modifier = Modifi
                 val bytes = context.contentResolver.openInputStream(uri)?.use { it.readBytes() } ?: error("Backup file नहीं पढ़ी जा सकी")
                 val snapshot = BackupManager.decryptSnapshot(bytes, passphrase)
                 repository.restoreBackupSnapshot(snapshot)
-            }.onSuccess { status = "Restore सफल। सभी Backup Records आयात किए गए।" }
+            }.onSuccess { snapshot -> pendingSnapshot = snapshot; status = "Backup सही है। Restore करने से पहले पुष्टि करें।" }
                 .onFailure { status = "Restore असफल: " + (it.message ?: "अमान्य Backup") }
             busy = false
         }
+    }
+
+    pendingSnapshot?.let { snapshot ->
+        AlertDialog(
+            onDismissRequest = { pendingSnapshot = null },
+            title = { Text("Restore की पुष्टि") },
+            text = { Text("यह Backup मौजूदा App Data को बदल देगा। Backup में ${snapshot.transactions.size} लेन-देन और ${snapshot.parties.size} पार्टियाँ हैं। क्या Restore करना है?") },
+            confirmButton = {
+                TextButton(onClick = {
+                    scope.launch {
+                        busy = true
+                        runCatching { repository.restoreBackupSnapshot(snapshot) }
+                            .onSuccess { status = "Restore सफल। सभी Backup Records आयात किए गए।"; pendingSnapshot = null }
+                            .onFailure { status = "Restore असफल: " + (it.message ?: "डेटा अमान्य") }
+                        busy = false
+                    }
+                }) { Text("Restore करें") }
+            },
+            dismissButton = { TextButton(onClick = { pendingSnapshot = null }) { Text("रद्द") } }
+        )
     }
 
     Column(modifier.fillMaxSize().padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
