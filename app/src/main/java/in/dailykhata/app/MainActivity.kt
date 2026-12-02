@@ -16,7 +16,9 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import kotlinx.coroutines.launch
 import java.text.SimpleDateFormat
 import java.util.*
+@OptIn(ExperimentalMaterial3Api::class)
 class MainActivity:ComponentActivity() { override fun onCreate(savedInstanceState:Bundle?) { super.onCreate(savedInstanceState); setContent { DailyKhataApp() } } }
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable fun DailyKhataApp() {
  val ctx=LocalContext.current; val dao=remember { KhataDatabase.get(ctx).dao() }; val scope=rememberCoroutineScope()
  val rows by dao.observeAll().collectAsStateWithLifecycle(emptyList())
