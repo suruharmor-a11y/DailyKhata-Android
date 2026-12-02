@@ -1,0 +1,62 @@
+package in.dailykhata.app
+import android.os.Bundle
+import androidx.activity.ComponentActivity
+import androidx.activity.compose.setContent
+import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.material3.*
+import androidx.compose.runtime.*
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import kotlinx.coroutines.launch
+import java.text.SimpleDateFormat
+import java.util.*
+class MainActivity:ComponentActivity() { override fun onCreate(savedInstanceState:Bundle?) { super.onCreate(savedInstanceState); setContent { DailyKhataApp() } } }
+@Composable fun DailyKhataApp() {
+ val ctx=LocalContext.current; val dao=remember { KhataDatabase.get(ctx).dao() }; val scope=rememberCoroutineScope()
+ val rows by dao.observeAll().collectAsStateWithLifecycle(emptyList())
+ var add by remember { mutableStateOf(false) }; var page by remember { mutableStateOf("होम") }; var edit by remember { mutableStateOf<KhataTransaction?>(null) }
+ MaterialTheme(colorScheme=darkColorScheme(primary=androidx.compose.ui.graphics.Color(0xFFE4B94F),background=androidx.compose.ui.graphics.Color(0xFF101B35),surface=androidx.compose.ui.graphics.Color(0xFF1C2B49))) {
+  Scaffold(topBar={ TopAppBar(title={Text("DailyKhata • v0.4.0")}) },floatingActionButton={FloatingActionButton(onClick={edit=null;add=true}){Text("+")}},
+   bottomBar={NavigationBar{listOf("होम","लेजर","रिपोर्ट","UPI Inbox").forEach{NavigationBarItem(selected=page==it,onClick={page=it},icon={Text(it.take(1))},label={Text(it)})}}}){pad->
+   when(page) {
+    "लेजर"->Ledger(rows,Modifier.padding(pad))
+    "रिपोर्ट"->Reports(rows,Modifier.padding(pad))
+    "UPI Inbox"->Transactions(rows.filter{it.kind=="UPI_REVIEW"},Modifier.padding(pad),{scope.launch{dao.update(it.copy(kind="EXPENSE",paymentMode="UPI"))}},{scope.launch{dao.delete(it)}})
+    else->Home(rows,Modifier.padding(pad),{edit=it;add=true},{scope.launch{dao.delete(it)}})
+   }
+  }
+ }
+ if(add) EntryDialog(edit,{add=false}){item->scope.launch{if(item.id==0L)dao.insert(item)else dao.update(item)};add=false}
+}
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable fun Home(rows:List<KhataTransaction>,mod:Modifier,onEdit:(KhataTransaction)->Unit,onDelete:(KhataTransaction)->Unit) {
+ Column(mod.fillMaxSize().padding(14.dp)) {
+  Text("आपका हिसाब",style=MaterialTheme.typography.headlineMedium)
+  Row { Card(Modifier.weight(1f).padding(4.dp)){Column(Modifier.padding(12.dp)){Text("आय");Text("₹"+MoneyMath.total(rows,"INCOME")/100.0)}};Card(Modifier.weight(1f).padding(4.dp)){Column(Modifier.padding(12.dp)){Text("खर्च");Text("₹"+MoneyMath.total(rows,"EXPENSE")/100.0)}} }
+  Card(Modifier.fillMaxWidth().padding(4.dp)){Column(Modifier.padding(12.dp)){Text("कुल बैलेंस");Text("₹"+MoneyMath.balance(rows)/100.0,style=MaterialTheme.typography.headlineSmall)}}
+  Text("हाल के लेन-देन",style=MaterialTheme.typography.titleLarge); Transactions(rows.take(150),Modifier.weight(1f),onEdit,onDelete)
+ }
+}
+@Composable fun Transactions(rows:List<KhataTransaction>,mod:Modifier,onEdit:(KhataTransaction)->Unit,onDelete:(KhataTransaction)->Unit) {
+ LazyColumn(mod){items(rows,key={it.id}){x->Card(Modifier.fillMaxWidth().padding(4.dp)){Row(Modifier.padding(8.dp)){Column(Modifier.weight(1f)){Text(x.party.ifBlank{x.kind});Text(x.note);Text(SimpleDateFormat("dd-MM-yyyy",Locale.getDefault()).format(Date(x.createdAt)))};Text("₹"+x.amountPaise/100.0);TextButton(onClick={onEdit(x)}){Text("Edit")};TextButton(onClick={onDelete(x)}){Text("Del")}}}}}
+}
+@Composable fun Ledger(rows:List<KhataTransaction>,mod:Modifier) {
+ Column(mod.padding(14.dp)){Text("पार्टी लेजर",style=MaterialTheme.typography.headlineSmall);val grouped=rows.filter{it.party.isNotBlank()}.groupBy{it.party};LazyColumn{items(grouped.keys.toList()){p->ListItem(headlineContent={Text(p)},supportingContent={Text("लेन-देन: "+grouped[p]!!.size)},trailingContent={Text("₹"+MoneyMath.balance(grouped[p]!!)/100.0)})}}}
+}
+@Composable fun Reports(rows:List<KhataTransaction>,mod:Modifier) {
+ val month=SimpleDateFormat("yyyy-MM",Locale.US).format(Date());val monthly=rows.filter{SimpleDateFormat("yyyy-MM",Locale.US).format(Date(it.createdAt))==month}
+ Column(mod.padding(14.dp)){Text("रिपोर्ट",style=MaterialTheme.typography.headlineSmall);listOf("मासिक आय" to MoneyMath.total(monthly,"INCOME"),"मासिक खर्च" to MoneyMath.total(monthly,"EXPENSE"),"उधार दिया" to MoneyMath.total(monthly,"UDHAR_GIVEN"),"उधार लिया" to MoneyMath.total(monthly,"UDHAR_TAKEN")).forEach{ListItem(headlineContent={Text(it.first)},trailingContent={Text("₹"+it.second/100.0)})}}
+}
+@Composable fun EntryDialog(old:KhataTransaction?,dismiss:()->Unit,save:(KhataTransaction)->Unit) {
+ var amount by remember{mutableStateOf(if(old==null)"" else (old.amountPaise/100.0).toString())};var party by remember{mutableStateOf(old?.party.orEmpty())};var note by remember{mutableStateOf(old?.note.orEmpty())};var kind by remember{mutableStateOf(old?.kind?:"INCOME")};var mode by remember{mutableStateOf(old?.paymentMode?:"CASH")}
+ val kinds=listOf("INCOME","EXPENSE","UDHAR_GIVEN","UDHAR_TAKEN","REPAYMENT_IN","REPAYMENT_OUT")
+ AlertDialog(onDismissRequest=dismiss,title={Text("लेन-देन")},text={Column(verticalArrangement=Arrangement.spacedBy(6.dp)){OutlinedTextField(amount,{amount=it},label={Text("राशि ₹")},keyboardOptions=KeyboardOptions(keyboardType=KeyboardType.Decimal));OutlinedTextField(party,{party=it},label={Text("पार्टी")});OutlinedTextField(note,{note=it},label={Text("विवरण")});kinds.forEach{FilterChip(selected=kind==it,onClick={kind=it},label={Text(it)})};Row{listOf("CASH","UPI","OTHER").forEach{FilterChip(selected=mode==it,onClick={mode=it},label={Text(it)})}}}},
+ confirmButton={TextButton(onClick={val v=amount.replace(",","").toBigDecimalOrNull()?.movePointRight(2)?.toLong();if(v!=null&&v>0)save(KhataTransaction(id=old?.id?:0,amountPaise=v,kind=kind,paymentMode=mode,party=party.trim(),note=note.trim(),createdAt=old?.createdAt?:System.currentTimeMillis(),fingerprint=old?.fingerprint.orEmpty()))}){Text("सेव")}},
+ dismissButton={TextButton(onClick=dismiss){Text("रद्द")}})
+}
