@@ -97,7 +97,7 @@ interface KhataDao {
     @Update suspend fun updateRepayment(item: Repayment)
     @Delete suspend fun deleteRepayment(item: Repayment)
     @Query("SELECT * FROM repayments WHERE udharId = :udharId ORDER BY paidAt DESC") fun observeRepayments(udharId: Long): Flow<List<Repayment>>
-    @Query("SELECT COALESCE(SUM(amountPaise), 0) FROM repayments WHERE udharId = :udharId") suspend fun repaidAmount(udharId: Long): Long
+    @Query("SELECT * FROM repayments WHERE id = :id LIMIT 1") suspend fun repayment(id: Long): Repayment?\n    @Query("SELECT COALESCE(SUM(amountPaise), 0) FROM repayments WHERE udharId = :udharId") suspend fun repaidAmount(udharId: Long): Long
 
     @Insert(onConflict = OnConflictStrategy.IGNORE) suspend fun insertUpiReview(item: UpiReview): Long
     @Query("SELECT * FROM upi_reviews WHERE status = 'PENDING' ORDER BY createdAt DESC") fun observePendingUpiReviews(): Flow<List<UpiReview>>
