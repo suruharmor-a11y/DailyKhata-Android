@@ -37,7 +37,7 @@ fun BackupRestoreScreen(repository: KhataRepository, modifier: Modifier = Modifi
             busy = true
             runCatching {
                 val bytes = context.contentResolver.openInputStream(uri)?.use { it.readBytes() } ?: error("Backup file नहीं पढ़ी जा सकी")
-                val snapshot = BackupManager.decryptSnapshot(bytes, passphrase)
+                BackupManager.decryptSnapshot(bytes, passphrase)
             }.onSuccess { snapshot -> pendingSnapshot = snapshot; status = "Backup सही है। Restore करने से पहले पुष्टि करें।" }
                 .onFailure { status = "Restore असफल: " + (it.message ?: "अमान्य Backup") }
             busy = false
