@@ -6,12 +6,21 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 
 @Composable
 fun PartyLedgerScreen(dao: KhataDao, modifier: Modifier = Modifier) {
     val parties by dao.observeParties().collectAsStateWithLifecycle(emptyList())
+    val context = LocalContext.current
+    val today = java.time.LocalDate.now()
+    var startText by remember { mutableStateOf(today.withDayOfMonth(1).toString()) }
+    var endText by remember { mutableStateOf(today.toString()) }
+    var rangeRows by remember { mutableStateOf<List<KhataTransaction>?>(null) }
+    var rangeError by remember { mutableStateOf("") }
+    var shareText by remember { mutableStateOf("") }
+    var shareOpen by remember { mutableStateOf(false) }
     var selectedId by remember { mutableStateOf<Long?>(null) }
     val selected = parties.firstOrNull { it.id == selectedId } ?: parties.firstOrNull()
     val partyId = selected?.id ?: -1L
@@ -42,6 +51,36 @@ fun PartyLedgerScreen(dao: KhataDao, modifier: Modifier = Modifier) {
                     Text("Net Balance: ₹" + "%.2f".format(((given - recovered) - (taken - paid)) / 100.0), style = MaterialTheme.typography.titleMedium)
                 }
             }
+            Text("पार्टी रिपोर्ट • तारीख के अनुसार", style = MaterialTheme.typography.titleMedium)
+            OutlinedTextField(startText, { startText = it; rangeRows = null }, label = { Text("शुरुआती तारीख YYYY-MM-DD") }, singleLine = true)
+            OutlinedTextField(endText, { endText = it; rangeRows = null }, label = { Text("अंतिम तारीख YYYY-MM-DD") }, singleLine = true)
+            Button(onClick = {
+                runCatching {
+                    KhataAnalytics.forDateRange(transactions, java.time.LocalDate.parse(startText.trim()), java.time.LocalDate.parse(endText.trim()))
+                }.onSuccess { rangeRows = it; rangeError = "" }
+                    .onFailure { rangeRows = null; rangeError = it.message ?: "तारीख सही लिखें" }
+            }) { Text("चुनी अवधि की रिपोर्ट") }
+            if (rangeError.isNotBlank()) Text(rangeError, color = MaterialTheme.colorScheme.error)
+            rangeRows?.let { filtered ->
+                val reportIncome = MoneyMath.total(filtered, "INCOME")
+                val reportExpense = MoneyMath.total(filtered, "EXPENSE")
+                Text("अवधि में लेन-देन: ${filtered.size} • आय ₹" + "%.2f".format(reportIncome / 100.0) + " • खर्च ₹" + "%.2f".format(reportExpense / 100.0))
+                OutlinedButton(onClick = {
+                    shareText = listOf(
+                        "DailyKhata • ${selected?.name.orEmpty()}",
+                        "अवधि: $startText से $endText",
+                        "इस अवधि की आय: ₹" + "%.2f".format(reportIncome / 100.0),
+                        "इस अवधि का खर्च: ₹" + "%.2f".format(reportExpense / 100.0),
+                        "कुल उधार दिया: ₹" + "%.2f".format(given / 100.0),
+                        "कुल वसूली: ₹" + "%.2f".format(recovered / 100.0),
+                        "बाकी लेना: ₹" + "%.2f".format((given - recovered) / 100.0),
+                        "कुल उधार लिया: ₹" + "%.2f".format(taken / 100.0),
+                        "कुल भुगतान: ₹" + "%.2f".format(paid / 100.0),
+                        "बाकी देना: ₹" + "%.2f".format((taken - paid) / 100.0)
+                    ).joinToString("\n")
+                    shareOpen = true
+                }) { Text("रिपोर्ट शेयर करें") }
+            }
             Text("उधार इतिहास", style = MaterialTheme.typography.titleMedium)
             LazyColumn {
                 items(udhar, key = { it.id }) { item ->
@@ -59,4 +98,5 @@ fun PartyLedgerScreen(dao: KhataDao, modifier: Modifier = Modifier) {
             }
         }
     }
+    if (shareOpen) AlertDialog(onDismissRequest = { shareOpen = false }, title = { Text("पार्टी रिपोर्ट") }, text = { Text(shareText) }, confirmButton = { TextButton(onClick = { ShareHelper.shareText(context, "DailyKhata Party Report", shareText); shareOpen = false }) { Text("शेयर करें") } }, dismissButton = { TextButton(onClick = { shareOpen = false }) { Text("बंद करें") } })
 }
