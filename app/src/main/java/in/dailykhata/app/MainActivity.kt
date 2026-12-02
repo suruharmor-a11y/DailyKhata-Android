@@ -62,8 +62,8 @@ class MainActivity:ComponentActivity() { override fun onCreate(savedInstanceStat
  val context=LocalContext.current
  var shareDraft by remember { mutableStateOf("") }
  var shareOpen by remember { mutableStateOf(false) }
- val dailyText="DailyKhata • $today\\nआय ₹${daily.incomePaise/100.0}\\nखर्च ₹${daily.expensePaise/100.0}\\nCash ₹${daily.cashNetPaise/100.0}\\nUPI ₹${daily.upiNetPaise/100.0}\\nउधार दिया ₹${daily.udharGivenPaise/100.0}\\nउधार लिया ₹${daily.udharTakenPaise/100.0}\\nवसूली ₹${daily.recoveredPaise/100.0}"
- val monthlyText="DailyKhata • $month\\nआय ₹${monthly.incomePaise/100.0}\\nखर्च ₹${monthly.expensePaise/100.0}\\nCash ₹${monthly.cashNetPaise/100.0}\\nUPI ₹${monthly.upiNetPaise/100.0}\\nउधार दिया ₹${monthly.udharGivenPaise/100.0}\\nउधार लिया ₹${monthly.udharTakenPaise/100.0}\\nवसूली ₹${monthly.recoveredPaise/100.0}"
+ val dailyText="DailyKhata • $today\nआय ₹${daily.incomePaise/100.0}\nखर्च ₹${daily.expensePaise/100.0}\nCash ₹${daily.cashNetPaise/100.0}\nUPI ₹${daily.upiNetPaise/100.0}\nउधार दिया ₹${daily.udharGivenPaise/100.0}\nउधार लिया ₹${daily.udharTakenPaise/100.0}\nवसूली ₹${daily.recoveredPaise/100.0}"
+ val monthlyText="DailyKhata • $month\nआय ₹${monthly.incomePaise/100.0}\nखर्च ₹${monthly.expensePaise/100.0}\nCash ₹${monthly.cashNetPaise/100.0}\nUPI ₹${monthly.upiNetPaise/100.0}\nउधार दिया ₹${monthly.udharGivenPaise/100.0}\nउधार लिया ₹${monthly.udharTakenPaise/100.0}\nवसूली ₹${monthly.recoveredPaise/100.0}"
  Column(mod.padding(14.dp)) {
   Row(horizontalArrangement=Arrangement.spacedBy(8.dp)) {
    Button(onClick={shareDraft=dailyText;shareOpen=true}) { Text("दैनिक शेयर") }
