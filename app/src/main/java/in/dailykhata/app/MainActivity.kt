@@ -24,10 +24,12 @@ class MainActivity:ComponentActivity() { override fun onCreate(savedInstanceStat
 @Composable fun DailyKhataApp() {
  val ctx=LocalContext.current; val database=remember { KhataDatabase.get(ctx) }; val dao=remember { database.dao() }; val repository=remember { KhataRepository(database) }; val scope=rememberCoroutineScope()
  val rows by dao.observeAll().collectAsStateWithLifecycle(emptyList())
+ val udharRows by dao.observeAllUdhar().collectAsStateWithLifecycle(emptyList())
+ val repaymentRows by dao.observeAllRepayments().collectAsStateWithLifecycle(emptyList())
  var add by remember { mutableStateOf(false) }; var page by remember { mutableStateOf("होम") }; var edit by remember { mutableStateOf<KhataTransaction?>(null) }
  MaterialTheme(colorScheme=darkColorScheme(primary=androidx.compose.ui.graphics.Color(0xFFE4B94F),background=androidx.compose.ui.graphics.Color(0xFF101B35),surface=androidx.compose.ui.graphics.Color(0xFF1C2B49))) {
   Scaffold(topBar={ TopAppBar(title={Text("DailyKhata • v0.4.0")}) },floatingActionButton={FloatingActionButton(onClick={edit=null;add=true}){Text("+")}},
-   bottomBar={NavigationBar{listOf("होम","पार्टी","उधार","लेजर","रिपोर्ट","UPI Inbox","Backup").forEach{NavigationBarItem(selected=page==it,onClick={page=it},icon={Text(it.take(1))},label={Text(it)})}}}){pad->
+   bottomBar={NavigationBar{listOf("होम","पार्टी","उधार","लेजर","रिपोर्ट","UPI Inbox","Backup","Settings").forEach{NavigationBarItem(selected=page==it,onClick={page=it},icon={Text(it.take(1))},label={Text(it)})}}}){pad->
    when(page) {
     "पार्टी"->PartyManagementScreen(dao,repository,Modifier.padding(pad))
     "उधार"->UdharManagementScreen(dao,repository,Modifier.padding(pad))
@@ -35,21 +37,48 @@ class MainActivity:ComponentActivity() { override fun onCreate(savedInstanceStat
     "रिपोर्ट"->Reports(rows,Modifier.padding(pad))
     "UPI Inbox"->UpiReviewScreen(dao,repository,Modifier.padding(pad))
     "Backup"->BackupRestoreScreen(repository,Modifier.padding(pad))
-    else->Home(rows,Modifier.padding(pad),{edit=it;add=true},{scope.launch{dao.delete(it)}})
+    "Settings"->SettingsScreen(onOpenBackup={page="Backup"},Modifier.padding(pad))
+    else->Home(rows,udharRows,repaymentRows,Modifier.padding(pad),{edit=it;add=true},{scope.launch{dao.delete(it)}})
    }
   }
  }
  if(add) EntryDialog(edit,{add=false}){item->scope.launch{if(item.id==0L)dao.insert(item.copy(fingerprint=item.fingerprint.ifBlank { java.util.UUID.randomUUID().toString() }))else dao.update(item)};add=false}
 }
 @OptIn(ExperimentalMaterial3Api::class)
-@Composable fun Home(rows:List<KhataTransaction>,mod:Modifier,onEdit:(KhataTransaction)->Unit,onDelete:(KhataTransaction)->Unit) {
+@Composable fun Home(rows:List<KhataTransaction>,udharRows:List<UdharRecord>,repaymentRows:List<Repayment>,mod:Modifier,onEdit:(KhataTransaction)->Unit,onDelete:(KhataTransaction)->Unit) {
+ val zone=java.time.ZoneId.systemDefault()
+ val today=java.time.LocalDate.now(zone)
+ val month=java.time.YearMonth.from(today)
+ val todaySummary=KhataAnalytics.summary(KhataAnalytics.forDay(rows,today,zone))
+ val monthSummary=KhataAnalytics.summary(KhataAnalytics.forMonth(rows,month,zone))
+ val given=udharRows.filter{it.kind=="UDHAR_GIVEN"}.sumOf{it.amountPaise}
+ val taken=udharRows.filter{it.kind=="UDHAR_TAKEN"}.sumOf{it.amountPaise}
+ val recovered=repaymentRows.filter{payment->udharRows.any{it.id==payment.udharId&&it.kind=="UDHAR_GIVEN"}}.sumOf{it.amountPaise}
+ val paid=repaymentRows.filter{payment->udharRows.any{it.id==payment.udharId&&it.kind=="UDHAR_TAKEN"}}.sumOf{it.amountPaise}
+ val receivable=(given-recovered).coerceAtLeast(0L)
+ val payable=(taken-paid).coerceAtLeast(0L)
+ fun money(value:Long)="₹"+String.format(Locale.US,"%.2f",value/100.0)
  Column(mod.fillMaxSize().padding(14.dp)) {
   Text("आपका हिसाब",style=MaterialTheme.typography.headlineMedium)
-  Row { Card(Modifier.weight(1f).padding(4.dp)){Column(Modifier.padding(12.dp)){Text("आय");Text("₹"+MoneyMath.total(rows,"INCOME")/100.0)}};Card(Modifier.weight(1f).padding(4.dp)){Column(Modifier.padding(12.dp)){Text("खर्च");Text("₹"+MoneyMath.total(rows,"EXPENSE")/100.0)}} }
-  Card(Modifier.fillMaxWidth().padding(4.dp)){Column(Modifier.padding(12.dp)){Text("कुल बैलेंस");Text("₹"+MoneyMath.balance(rows)/100.0,style=MaterialTheme.typography.headlineSmall)}}
-  Text("हाल के लेन-देन",style=MaterialTheme.typography.titleLarge); Transactions(rows.take(150),Modifier.weight(1f),onEdit,onDelete)
+  Row {
+   Card(Modifier.weight(1f).padding(4.dp)){Column(Modifier.padding(12.dp)){Text("कुल आय");Text(money(MoneyMath.total(rows,"INCOME"))) }}
+   Card(Modifier.weight(1f).padding(4.dp)){Column(Modifier.padding(12.dp)){Text("कुल खर्च");Text(money(MoneyMath.total(rows,"EXPENSE"))) }}
+  }
+  Card(Modifier.fillMaxWidth().padding(4.dp)){Column(Modifier.padding(12.dp)){Text("Cash Balance");Text(money(MoneyMath.balance(rows.filter{it.paymentMode=="CASH"})),style=MaterialTheme.typography.headlineSmall)}}
+  Row {
+   Card(Modifier.weight(1f).padding(4.dp)){Column(Modifier.padding(10.dp)){Text("उधार दिया बाकी");Text(money(receivable))}}
+   Card(Modifier.weight(1f).padding(4.dp)){Column(Modifier.padding(10.dp)){Text("उधार लिया बाकी");Text(money(payable))}}
+  }
+  Card(Modifier.fillMaxWidth().padding(4.dp)){Column(Modifier.padding(12.dp)){Text("कुल Outstanding");Text(money(receivable+payable),style=MaterialTheme.typography.headlineSmall);Text("Net स्थिति: "+money(receivable-payable))}}
+  Text("आज का सारांश • "+today,style=MaterialTheme.typography.titleLarge)
+  Text("आय "+money(todaySummary.incomePaise)+"  •  खर्च "+money(todaySummary.expensePaise))
+  Text("मासिक सारांश • "+month,style=MaterialTheme.typography.titleMedium)
+  Text("आय "+money(monthSummary.incomePaise)+"  •  खर्च "+money(monthSummary.expensePaise))
+  Text("हाल के लेन-देन",style=MaterialTheme.typography.titleLarge)
+  Transactions(rows.take(150),Modifier.weight(1f),onEdit,onDelete)
  }
 }
+
 @Composable fun Transactions(rows:List<KhataTransaction>,mod:Modifier,onEdit:(KhataTransaction)->Unit,onDelete:(KhataTransaction)->Unit) {
  LazyColumn(mod){items(rows,key={it.id}){x->Card(Modifier.fillMaxWidth().padding(4.dp)){Row(Modifier.padding(8.dp)){Column(Modifier.weight(1f)){Text(x.party.ifBlank{x.kind});Text(x.note);Text(SimpleDateFormat("dd-MM-yyyy",Locale.getDefault()).format(Date(x.createdAt)))};Text("₹"+x.amountPaise/100.0);TextButton(onClick={onEdit(x)}){Text("Edit")};TextButton(onClick={onDelete(x)}){Text("Del")}}}}}
 }
