@@ -43,4 +43,14 @@ class KhataAnalyticsTest {
     @Test fun supportedPaymentModesIncludeCommonUpiApps() {
         assertTrue(KhataAnalytics.supportedPaymentModes.containsAll(listOf("CASH", "UPI", "GOOGLE_PAY", "PHONEPE", "PAYTM", "BANK_TRANSFER", "OTHER")))
     }
+    @Test fun categoryTotalsAreGroupedWithoutFloatingPoint() {
+        val rows = listOf(
+            KhataTransaction(amountPaise = 125, kind = "EXPENSE", paymentMode = "CASH", category = "किराना"),
+            KhataTransaction(amountPaise = 250, kind = "EXPENSE", paymentMode = "CASH", category = "किराना"),
+            KhataTransaction(amountPaise = 300, kind = "EXPENSE", paymentMode = "CASH", category = "बिजली")
+        )
+        assertEquals(375L, KhataAnalytics.categoryTotals(rows)["किराना"])
+        assertEquals(300L, KhataAnalytics.categoryTotals(rows)["बिजली"])
+    }
+
 }
