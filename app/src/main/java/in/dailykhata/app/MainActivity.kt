@@ -27,7 +27,9 @@ class MainActivity:ComponentActivity() { override fun onCreate(savedInstanceStat
   Scaffold(topBar={ TopAppBar(title={Text("DailyKhata • v0.4.0")}) },floatingActionButton={FloatingActionButton(onClick={edit=null;add=true}){Text("+")}},
    bottomBar={NavigationBar{listOf("होम","पार्टी","उधार","लेजर","रिपोर्ट","UPI Inbox").forEach{NavigationBarItem(selected=page==it,onClick={page=it},icon={Text(it.take(1))},label={Text(it)})}}}){pad->
    when(page) {
-    "पार्टी"->PartyManagementScreen(dao,repository,Modifier.padding(pad))\n    "उधार"->UdharManagementScreen(dao,repository,Modifier.padding(pad))\n    "लेजर"->Ledger(rows,Modifier.padding(pad))
+    "पार्टी"->PartyManagementScreen(dao,repository,Modifier.padding(pad))
+    "उधार"->UdharManagementScreen(dao,repository,Modifier.padding(pad))
+    "लेजर"->Ledger(rows,Modifier.padding(pad))
     "रिपोर्ट"->Reports(rows,Modifier.padding(pad))
     "UPI Inbox"->UpiReviewScreen(dao,repository,Modifier.padding(pad))
     else->Home(rows,Modifier.padding(pad),{edit=it;add=true},{scope.launch{dao.delete(it)}})
