@@ -14,6 +14,7 @@ data class KhataTransaction(
     val paymentMode: String,
     val party: String = "",
     val note: String = "",
+    val category: String = "OTHER",
     val createdAt: Long = System.currentTimeMillis(),
     val fingerprint: String = ""
 )
@@ -131,7 +132,7 @@ interface KhataDao {
 
 @Database(
     entities = [KhataTransaction::class, Party::class, UdharRecord::class, Repayment::class, UpiReview::class, AppSetting::class],
-    version = 2,
+    version = 3,
     exportSchema = true
 )
 abstract class KhataDatabase : RoomDatabase() {
@@ -157,10 +158,16 @@ abstract class KhataDatabase : RoomDatabase() {
             }
         }
 
+        val MIGRATION_2_3: Migration = object : Migration(2, 3) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL("ALTER TABLE transactions ADD COLUMN category TEXT NOT NULL DEFAULT 'OTHER'")
+            }
+        }
+
         @Volatile private var instance: KhataDatabase? = null
         fun get(context: Context): KhataDatabase = instance ?: synchronized(this) {
             instance ?: Room.databaseBuilder(context.applicationContext, KhataDatabase::class.java, "dailykhata.db")
-                .addMigrations(MIGRATION_1_2)
+                .addMigrations(MIGRATION_1_2, MIGRATION_2_3)
                 .build().also { instance = it }
         }
     }
