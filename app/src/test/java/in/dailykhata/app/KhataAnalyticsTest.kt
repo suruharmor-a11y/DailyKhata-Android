@@ -71,4 +71,25 @@ class KhataAnalyticsTest {
         assertEquals(300L, KhataAnalytics.categoryTotals(rows)["बिजली"])
     }
 
+    @Test fun dashboardUdharSummaryUsesLinkedRepaymentsAndIntegerPaise() {
+        val records = listOf(
+            UdharRecord(id = 11, partyId = 1, kind = "UDHAR_GIVEN", amountPaise = 10_000),
+            UdharRecord(id = 12, partyId = 2, kind = "UDHAR_TAKEN", amountPaise = 5_000)
+        )
+        val repayments = listOf(
+            Repayment(id = 21, udharId = 11, amountPaise = 2_500),
+            Repayment(id = 22, udharId = 12, amountPaise = 1_000),
+            Repayment(id = 23, udharId = 999, amountPaise = 9_000)
+        )
+        val summary = KhataAnalytics.udharBalance(records, repayments)
+        assertEquals(10_000L, summary.givenPaise)
+        assertEquals(5_000L, summary.takenPaise)
+        assertEquals(2_500L, summary.recoveredPaise)
+        assertEquals(1_000L, summary.paidPaise)
+        assertEquals(7_500L, summary.receivablePaise)
+        assertEquals(4_000L, summary.payablePaise)
+        assertEquals(11_500L, summary.outstandingPaise)
+        assertEquals(3_500L, summary.netPaise)
+    }
+
 }
