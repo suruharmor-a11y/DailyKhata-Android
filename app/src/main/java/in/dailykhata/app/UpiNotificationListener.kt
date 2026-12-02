@@ -1,4 +1,4 @@
-package in.dailykhata.app
+package com.dailykhata.app
 import android.service.notification.NotificationListenerService
 import android.service.notification.StatusBarNotification
 import kotlinx.coroutines.CoroutineScope
