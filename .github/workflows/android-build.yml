@@ -209,7 +209,6 @@ jobs:
         run: ./gradlew --no-daemon :app:assembleDebug :app:assembleDebugAndroidTest
       - name: Android instrumentation tests
         uses: reactivecircus/android-emulator-runner@v2
-        env:
         with:
           api-level: 34
           target: google_apis
