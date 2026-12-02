@@ -18,7 +18,7 @@ data class KhataTransaction(
     val fingerprint: String = ""
 )
 
-@Entity(tableName = "parties", indices = [Index(value = ["name"]), Index(value = ["mobile"], unique = true)])
+@Entity(tableName = "parties", indices = [Index(value = ["name"]), Index(value = ["mobile"])])
 data class Party(
     @PrimaryKey(autoGenerate = true) val id: Long = 0,
     val name: String,
@@ -120,7 +120,7 @@ abstract class KhataDatabase : RoomDatabase() {
             override fun migrate(db: SupportSQLiteDatabase) {
                 db.execSQL("CREATE TABLE IF NOT EXISTS parties (id INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, name TEXT NOT NULL, mobile TEXT NOT NULL, notes TEXT NOT NULL, createdAt INTEGER NOT NULL)")
                 db.execSQL("CREATE INDEX IF NOT EXISTS index_parties_name ON parties(name)")
-                db.execSQL("CREATE UNIQUE INDEX IF NOT EXISTS index_parties_mobile ON parties(mobile)")
+                db.execSQL("CREATE INDEX IF NOT EXISTS index_parties_mobile ON parties(mobile)")
                 db.execSQL("CREATE TABLE IF NOT EXISTS udhar_records (id INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, partyId INTEGER NOT NULL, kind TEXT NOT NULL, amountPaise INTEGER NOT NULL, dueAt INTEGER, note TEXT NOT NULL, createdAt INTEGER NOT NULL, status TEXT NOT NULL, FOREIGN KEY(partyId) REFERENCES parties(id) ON UPDATE NO ACTION ON DELETE RESTRICT)")
                 db.execSQL("CREATE INDEX IF NOT EXISTS index_udhar_records_partyId ON udhar_records(partyId)")
                 db.execSQL("CREATE INDEX IF NOT EXISTS index_udhar_records_createdAt ON udhar_records(createdAt)")
