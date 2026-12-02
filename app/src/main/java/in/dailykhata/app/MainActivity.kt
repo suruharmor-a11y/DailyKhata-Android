@@ -54,8 +54,22 @@ class MainActivity:ComponentActivity() { override fun onCreate(savedInstanceStat
  Column(mod.padding(14.dp)){Text("पार्टी लेजर",style=MaterialTheme.typography.headlineSmall);val grouped=rows.filter{it.party.isNotBlank()}.groupBy{it.party};LazyColumn{items(grouped.keys.toList()){p->ListItem(headlineContent={Text(p)},supportingContent={Text("लेन-देन: "+grouped[p]!!.size)},trailingContent={Text("₹"+MoneyMath.balance(grouped[p]!!)/100.0)})}}}
 }
 @Composable fun Reports(rows:List<KhataTransaction>,mod:Modifier) {
- val month=SimpleDateFormat("yyyy-MM",Locale.US).format(Date());val monthly=rows.filter{SimpleDateFormat("yyyy-MM",Locale.US).format(Date(it.createdAt))==month}
- Column(mod.padding(14.dp)){Text("रिपोर्ट",style=MaterialTheme.typography.headlineSmall);listOf("मासिक आय" to MoneyMath.total(monthly,"INCOME"),"मासिक खर्च" to MoneyMath.total(monthly,"EXPENSE"),"उधार दिया" to MoneyMath.total(monthly,"UDHAR_GIVEN"),"उधार लिया" to MoneyMath.total(monthly,"UDHAR_TAKEN")).forEach{ListItem(headlineContent={Text(it.first)},trailingContent={Text("₹"+it.second/100.0)})}}
+ val zone=java.time.ZoneId.systemDefault()
+ val today=java.time.LocalDate.now(zone)
+ val month=java.time.YearMonth.from(today)
+ val daily=KhataAnalytics.summary(KhataAnalytics.forDay(rows,today,zone))
+ val monthly=KhataAnalytics.summary(KhataAnalytics.forMonth(rows,month,zone))
+ Column(mod.padding(14.dp)) {
+  Text("दैनिक रिपोर्ट",style=MaterialTheme.typography.headlineSmall)
+  listOf("आज की आय" to daily.incomePaise,"आज का खर्च" to daily.expensePaise,"आज का Cash Net" to daily.cashNetPaise,"आज का UPI Net" to daily.upiNetPaise,"आज उधार दिया" to daily.udharGivenPaise,"आज उधार लिया" to daily.udharTakenPaise,"आज वसूली" to daily.recoveredPaise,"आज भुगतान" to daily.paidPaise).forEach {
+   ListItem(headlineContent={Text(it.first)},trailingContent={Text("₹"+ "%.2f".format(it.second/100.0))})
+  }
+  Divider()
+  Text("मासिक रिपोर्ट • $month",style=MaterialTheme.typography.headlineSmall)
+  listOf("मासिक आय" to monthly.incomePaise,"मासिक खर्च" to monthly.expensePaise,"Cash Net" to monthly.cashNetPaise,"UPI Net" to monthly.upiNetPaise,"उधार दिया" to monthly.udharGivenPaise,"उधार लिया" to monthly.udharTakenPaise,"कुल वसूली" to monthly.recoveredPaise,"कुल भुगतान" to monthly.paidPaise).forEach {
+   ListItem(headlineContent={Text(it.first)},trailingContent={Text("₹"+ "%.2f".format(it.second/100.0))})
+  }
+ }
 }
 @Composable fun EntryDialog(old:KhataTransaction?,dismiss:()->Unit,save:(KhataTransaction)->Unit) {
  var amount by remember{mutableStateOf(if(old==null)"" else (old.amountPaise/100.0).toString())};var party by remember{mutableStateOf(old?.party.orEmpty())};var note by remember{mutableStateOf(old?.note.orEmpty())};var kind by remember{mutableStateOf(old?.kind?:"INCOME")};var mode by remember{mutableStateOf(old?.paymentMode?:"CASH")}
