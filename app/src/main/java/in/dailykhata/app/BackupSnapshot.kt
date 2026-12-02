@@ -2,7 +2,7 @@ package com.dailykhata.app
 
 data class BackupSnapshot(
     val backupVersion: Int = 1,
-    val databaseVersion: Int = 2,
+    val databaseVersion: Int = 3,
     val createdAt: Long = System.currentTimeMillis(),
     val transactions: List<KhataTransaction>,
     val parties: List<Party>,
@@ -13,7 +13,7 @@ data class BackupSnapshot(
 ) {
     fun validate() {
         require(backupVersion == 1) { "बैकअप वर्जन समर्थित नहीं है" }
-        require(databaseVersion in 1..2) { "Database वर्जन समर्थित नहीं है" }
+        require(databaseVersion in 1..3) { "Database वर्जन समर्थित नहीं है" }
         requireUnique(transactions.map { it.id }, "Transaction")
         requireUnique(parties.map { it.id }, "Party")
         requireUnique(udharRecords.map { it.id }, "Udhar")
