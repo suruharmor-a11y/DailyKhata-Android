@@ -51,12 +51,9 @@ class MainActivity:ComponentActivity() { override fun onCreate(savedInstanceStat
  val month=java.time.YearMonth.from(today)
  val todaySummary=KhataAnalytics.summary(KhataAnalytics.forDay(rows,today,zone))
  val monthSummary=KhataAnalytics.summary(KhataAnalytics.forMonth(rows,month,zone))
- val given=udharRows.filter{it.kind=="UDHAR_GIVEN"}.sumOf{it.amountPaise}
- val taken=udharRows.filter{it.kind=="UDHAR_TAKEN"}.sumOf{it.amountPaise}
- val recovered=repaymentRows.filter{payment->udharRows.any{it.id==payment.udharId&&it.kind=="UDHAR_GIVEN"}}.sumOf{it.amountPaise}
- val paid=repaymentRows.filter{payment->udharRows.any{it.id==payment.udharId&&it.kind=="UDHAR_TAKEN"}}.sumOf{it.amountPaise}
- val receivable=(given-recovered).coerceAtLeast(0L)
- val payable=(taken-paid).coerceAtLeast(0L)
+ val udharSummary=KhataAnalytics.udharBalance(udharRows,repaymentRows)
+ val receivable=udharSummary.receivablePaise
+ val payable=udharSummary.payablePaise
  fun money(value:Long)="₹"+String.format(Locale.US,"%.2f",value/100.0)
  Column(mod.fillMaxSize().padding(14.dp)) {
   Text("आपका हिसाब",style=MaterialTheme.typography.headlineMedium)
