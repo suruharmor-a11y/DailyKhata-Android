@@ -99,6 +99,9 @@ class MainActivity:ComponentActivity() { override fun onCreate(savedInstanceStat
   listOf("मासिक आय" to monthly.incomePaise,"मासिक खर्च" to monthly.expensePaise,"Cash Net" to monthly.cashNetPaise,"UPI Net" to monthly.upiNetPaise,"उधार दिया" to monthly.udharGivenPaise,"उधार लिया" to monthly.udharTakenPaise,"कुल वसूली" to monthly.recoveredPaise,"कुल भुगतान" to monthly.paidPaise).forEach {
    ListItem(headlineContent={Text(it.first)},trailingContent={Text("₹"+ "%.2f".format(it.second/100.0))})
   }
+  Divider()
+  Text("श्रेणी के अनुसार कुल राशि",style=MaterialTheme.typography.titleLarge)
+  categoryTotals.forEach { (category,total) -> ListItem(headlineContent={Text(category)},trailingContent={Text("₹"+ "%.2f".format(total/100.0))}) }
  }
  if(shareOpen) AlertDialog(
   onDismissRequest={shareOpen=false},
