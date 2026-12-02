@@ -18,7 +18,7 @@ fun SettingsScreen(onOpenBackup: () -> Unit, modifier: Modifier = Modifier) {
     val parties by KhataDatabase.get(context).dao().observeParties().collectAsStateWithLifecycle(emptyList())
     val enabledListeners = Settings.Secure.getString(
         context.contentResolver,
-        Settings.Secure.ENABLED_NOTIFICATION_LISTENERS
+        "enabled_notification_listeners"
     ).orEmpty()
     val notificationAccess = enabledListeners.split(':').any { component ->
         component.startsWith(context.packageName + "/")
