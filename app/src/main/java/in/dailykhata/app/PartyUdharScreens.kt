@@ -86,7 +86,7 @@ fun UdharManagementScreen(dao: KhataDao, repository: KhataRepository, modifier: 
         OutlinedTextField(note, { note = it }, label = { Text("विवरण") })
         Button(onClick = {
             val id = partyId.toLongOrNull()
-            val paise = amount.toBigDecimalOrNull()?.movePointRight(2)?.toLong()
+            val paise = MoneyInput.parsePaise(amount)
             if (id == null || paise == null || paise <= 0) error = "पार्टी और सही राशि चुनें"
             else scope.launch {
                 runCatching { repository.addUdhar(id, kind, paise, note = note) }
@@ -123,7 +123,7 @@ fun UdharManagementScreen(dao: KhataDao, repository: KhataRepository, modifier: 
             title = { Text("भुगतान / वसूली") },
             text = { OutlinedTextField(repaymentAmount, { repaymentAmount = it }, label = { Text("राशि ₹") }, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal)) },
             confirmButton = { TextButton(onClick = {
-                val paise = repaymentAmount.toBigDecimalOrNull()?.movePointRight(2)?.toLong()
+                val paise = MoneyInput.parsePaise(repaymentAmount)
                 if (paise == null || paise <= 0) error = "सही राशि लिखें"
                 else scope.launch {
                     runCatching { repository.addRepayment(record.id, paise, "CASH") }
