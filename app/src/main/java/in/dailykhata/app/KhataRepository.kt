@@ -92,22 +92,25 @@ class KhataRepository(private val database: KhataDatabase) {
         }
     }
 
-    suspend fun approveUpiReview(reviewId: Long, transactionKind: String) {
+    suspend fun approveUpiReview(reviewId: Long, transactionKind: String, correctedAmountPaise: Long? = null, correctedCounterparty: String? = null) {
         require(transactionKind == "INCOME" || transactionKind == "EXPENSE") { "लेन-देन का प्रकार चुनें" }
         database.withTransaction {
             val review = requireNotNull(dao.upiReview(reviewId)) { "UPI समीक्षा नहीं मिली" }
             require(review.status == "PENDING") { "यह UPI समीक्षा पहले ही निपटाई जा चुकी है" }
+            val finalAmount = correctedAmountPaise ?: review.amountPaise
+            require(finalAmount > 0L) { "राशि शून्य से अधिक होनी चाहिए" }
+            val finalCounterparty = correctedCounterparty?.trim() ?: review.counterparty
             val inserted = dao.insert(KhataTransaction(
-                amountPaise = review.amountPaise,
+                amountPaise = finalAmount,
                 kind = transactionKind,
                 paymentMode = "UPI",
-                party = review.counterparty,
+                party = finalCounterparty,
                 note = "UPI पुष्टि: ${review.paymentApp}",
                 createdAt = review.createdAt,
                 fingerprint = "UPI:${review.fingerprint}"
             ))
             require(inserted > 0L) { "यह UPI लेन-देन पहले से मौजूद है" }
-            dao.updateUpiReview(review.copy(direction = transactionKind, status = "APPROVED"))
+            dao.updateUpiReview(review.copy(amountPaise = finalAmount, counterparty = finalCounterparty, direction = transactionKind, status = "APPROVED"))
         }
     }
 
