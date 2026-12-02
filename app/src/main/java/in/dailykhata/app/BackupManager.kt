@@ -37,6 +37,29 @@ object BackupManager {
         return HEADER_V2.toByteArray(Charsets.US_ASCII) + salt + nonce + encrypted
     }
 
+    fun encryptSnapshot(snapshot: BackupSnapshot, passphrase: String): ByteArray {
+        require(passphrase.length >= 10) { "पासफ्रेज कम से कम 10 अक्षर का होना चाहिए" }
+        snapshot.validate()
+        val salt = ByteArray(16).also { SecureRandom().nextBytes(it) }
+        val nonce = ByteArray(12).also { SecureRandom().nextBytes(it) }
+        val cipher = Cipher.getInstance("AES/GCM/NoPadding")
+        cipher.init(Cipher.ENCRYPT_MODE, SecretKeySpec(deriveKey(passphrase, salt), "AES"), GCMParameterSpec(128, nonce))
+        val encrypted = cipher.doFinal(gson.toJson(snapshot).toByteArray(Charsets.UTF_8))
+        return "DKA3".toByteArray(Charsets.US_ASCII) + salt + nonce + encrypted
+    }
+
+    fun decryptSnapshot(data: ByteArray, passphrase: String): BackupSnapshot {
+        require(data.size > 32 && String(data.copyOfRange(0, 4), Charsets.US_ASCII) == "DKA3") { "पूर्ण DailyKhata बैकअप फॉर्मेट अमान्य है" }
+        val salt = data.copyOfRange(4, 20)
+        val nonce = data.copyOfRange(20, 32)
+        val cipher = Cipher.getInstance("AES/GCM/NoPadding")
+        cipher.init(Cipher.DECRYPT_MODE, SecretKeySpec(deriveKey(passphrase, salt), "AES"), GCMParameterSpec(128, nonce))
+        val json = cipher.doFinal(data.copyOfRange(32, data.size)).toString(Charsets.UTF_8)
+        val snapshot = requireNotNull(gson.fromJson(json, BackupSnapshot::class.java)) { "बैकअप डेटा खाली है" }
+        snapshot.validate()
+        return snapshot
+    }
+
     fun decryptJson(data: ByteArray, passphrase: String): List<KhataTransaction> {
         require(data.size > 32) { "बैकअप फाइल अधूरी है" }
         val header = String(data.copyOfRange(0, 4), Charsets.US_ASCII)
