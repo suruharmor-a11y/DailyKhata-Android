@@ -99,6 +99,7 @@ interface KhataDao {
     @Update suspend fun updateRepayment(item: Repayment)
     @Delete suspend fun deleteRepayment(item: Repayment)
     @Query("SELECT * FROM repayments WHERE udharId = :udharId ORDER BY paidAt DESC") fun observeRepayments(udharId: Long): Flow<List<Repayment>>
+    @Query("SELECT * FROM repayments ORDER BY paidAt DESC") fun observeAllRepayments(): Flow<List<Repayment>>
     @Query("SELECT * FROM repayments WHERE id = :id LIMIT 1") suspend fun repayment(id: Long): Repayment?
     @Query("SELECT COALESCE(SUM(amountPaise), 0) FROM repayments WHERE udharId = :udharId") suspend fun repaidAmount(udharId: Long): Long
     @Query("SELECT COALESCE(SUM(r.amountPaise), 0) FROM repayments r INNER JOIN udhar_records u ON r.udharId = u.id WHERE u.partyId = :partyId AND u.kind = 'UDHAR_GIVEN'") fun observePartyRecovered(partyId: Long): Flow<Long>
