@@ -89,10 +89,5 @@ class KhataRepository(private val database: KhataDatabase) {
         }
     }
 
-    private fun status(paid: Long, principal: Long): String = when {
-        paid == 0L -> "PENDING"
-        paid == principal -> "COMPLETED"
-        paid in 1 until principal -> "PARTIAL"
-        else -> throw IllegalArgumentException("भुगतान राशि अमान्य है")
-    }
+    private fun status(paid: Long, principal: Long): String = RepaymentMath.status(principal, paid)
 }
