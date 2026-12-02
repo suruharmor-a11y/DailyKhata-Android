@@ -26,4 +26,4 @@ dependencies {
  implementation("com.google.code.gson:gson:2.11.0")
  testImplementation("junit:junit:4.13.2")
 }
-kapt { correctErrorTypes = true }
+kapt {\n correctErrorTypes = true\n arguments { arg("room.schemaLocation", "$projectDir/schemas") }\n}
