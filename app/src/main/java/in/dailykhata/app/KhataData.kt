@@ -76,6 +76,7 @@ data class AppSetting(@PrimaryKey val key: String, val value: String)
 interface KhataDao {
     @Query("SELECT * FROM transactions ORDER BY createdAt DESC") fun observeAll(): Flow<List<KhataTransaction>>
     @Query("SELECT * FROM transactions ORDER BY createdAt DESC") suspend fun all(): List<KhataTransaction>
+    @Query("SELECT * FROM transactions WHERE party = :partyName ORDER BY createdAt DESC") fun observeTransactionsForParty(partyName: String): Flow<List<KhataTransaction>>
     @Insert(onConflict = OnConflictStrategy.IGNORE) suspend fun insert(item: KhataTransaction): Long
     @Update suspend fun update(item: KhataTransaction)
     @Delete suspend fun delete(item: KhataTransaction)
