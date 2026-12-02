@@ -65,21 +65,57 @@ jobs:
           retention-days: 90
       - name: Build APK
         run: ./gradlew --no-daemon :app:assembleDebug
-      - name: Verify APK, checksum and source archive
+      - name: Verify APK, checksums and source archive
         shell: bash
         run: |
           set -euo pipefail
-          APK=app/build/outputs/apk/debug/app-debug.apk
+          APK="app/build/outputs/apk/debug/app-debug.apk"
           test -s "$APK"
-          mkdir -p release
-          cp "$APK" release/DailyKhata-v0.4.0-debug.apk
-          sha256sum release/DailyKhata-v0.4.0-debug.apk | tee release/SHA256SUMS.txt
-          stat -c 'APK_SIZE_BYTES=%s' release/DailyKhata-v0.4.0-debug.apk | tee release/BUILD-INFO.txt
-          zip -r release/DailyKhata-v0.4.0-Final-Source.zip . -x './.git/*' './.gradle/*' './app/build/*' './release/*' './**/build/*'
-          test -s release/DailyKhata-v0.4.0-Final-Source.zip
-      - uses: actions/upload-artifact@v4
+          mkdir -p release app/schemas
+          APK_NAME="DailyKhata-v0.4.0-debug.apk"
+          SOURCE_NAME="DailyKhata-Android-Final-Source.zip"
+          cp "$APK" "release/$APK_NAME"
+          APKANALYZER="$ANDROID_HOME/cmdline-tools/latest/bin/apkanalyzer"
+          if [ ! -x "$APKANALYZER" ]; then APKANALYZER="$(command -v apkanalyzer)"; fi
+          PACKAGE_INFO="$("$APKANALYZER" manifest application-id "release/$APK_NAME")"
+          VERSION_NAME="$("$APKANALYZER" manifest version-name "release/$APK_NAME")"
+          VERSION_CODE="$("$APKANALYZER" manifest version-code "release/$APK_NAME")"
+          test "$PACKAGE_INFO" = "com.dailykhata.app"
+          test "$VERSION_NAME" = "0.4.0"
+          apksigner verify --verbose --print-certs "release/$APK_NAME"
+          APK_SIZE="$(stat -c '%s' "release/$APK_NAME")"
+          test "$APK_SIZE" -gt 0
+          zip -r "release/$SOURCE_NAME" . -x './.git/*' './.gradle/*' './app/build/*' './release/*' './**/build/*' './local.properties' './*.jks' './*.keystore'
+          test -s "release/$SOURCE_NAME"
+          (
+            cd release
+            sha256sum "$APK_NAME" "$SOURCE_NAME" | tee SHA256SUMS.txt
+          )
+          {
+            echo "PROJECT=DailyKhata Android"
+            echo "PACKAGE=$PACKAGE_INFO"
+            echo "VERSION_NAME=$VERSION_NAME"
+            echo "VERSION_CODE=$VERSION_CODE"
+            echo "SOURCE_COMMIT=$GITHUB_SHA"
+            echo "APK_FILE=$APK_NAME"
+            echo "APK_SIZE_BYTES=$APK_SIZE"
+            echo "SOURCE_FILE=$SOURCE_NAME"
+            echo "APK_SIGNATURE=verified (debug signing)"
+          } | tee release/BUILD-INFO.txt
+      - name: Upload final APK
+        uses: actions/upload-artifact@v4
         with:
-          name: DailyKhata-v0.4.0-APK-and-Source
-          path: release/*
+          name: DailyKhata-Android-Final-APK
+          path: |
+            release/DailyKhata-v0.4.0-debug.apk
+            release/SHA256SUMS.txt
+            release/BUILD-INFO.txt
           if-no-files-found: error
-          retention-days: 30
+          retention-days: 90
+      - name: Upload complete source archive
+        uses: actions/upload-artifact@v4
+        with:
+          name: DailyKhata-Android-Final-Source
+          path: release/DailyKhata-Android-Final-Source.zip
+          if-no-files-found: error
+          retention-days: 90
