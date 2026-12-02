@@ -74,6 +74,9 @@ fun UdharManagementScreen(dao: KhataDao, repository: KhataRepository, modifier: 
     var error by remember { mutableStateOf("") }
     var repaymentFor by remember { mutableStateOf<UdharRecord?>(null) }
     var repaymentAmount by remember { mutableStateOf("") }
+    var editingRepayment by remember { mutableStateOf<Repayment?>(null) }
+    var editRepaymentAmount by remember { mutableStateOf("") }
+    var deletingRepayment by remember { mutableStateOf<Repayment?>(null) }
     Column(modifier.fillMaxSize().padding(12.dp)) {
         Text("उधार और भुगतान", style = MaterialTheme.typography.headlineSmall)
         Text("पार्टी चुनें")
@@ -110,12 +113,50 @@ fun UdharManagementScreen(dao: KhataDao, repository: KhataRepository, modifier: 
                         Text("मूल राशि ₹" + "%.2f".format(record.amountPaise / 100.0) + " • " + record.status)
                         Text("जमा/भुगतान ₹" + "%.2f".format(paid / 100.0) + " • बाकी ₹" + "%.2f".format(remaining / 100.0))
                         Text(record.note)
-                        repayments.forEach { payment -> Text("भुगतान: ₹" + "%.2f".format(payment.amountPaise / 100.0) + " • " + payment.paymentMode) }
+                        repayments.forEach { payment ->
+                            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                                Text("भुगतान: ₹" + "%.2f".format(payment.amountPaise / 100.0) + " • " + payment.paymentMode, modifier = Modifier.weight(1f))
+                                TextButton(onClick = { editingRepayment = payment; editRepaymentAmount = "%.2f".format(payment.amountPaise / 100.0) }) { Text("बदलें") }
+                                TextButton(onClick = { deletingRepayment = payment }) { Text("हटाएँ") }
+                            }
+                        }
                         if (remaining > 0L) TextButton(onClick = { repaymentFor = record; repaymentAmount = "" }) { Text(if (record.kind == "UDHAR_GIVEN") "वसूली दर्ज करें" else "भुगतान दर्ज करें") }
                     }
                 }
             }
         }
+    }
+    editingRepayment?.let { payment ->
+        AlertDialog(
+            onDismissRequest = { editingRepayment = null },
+            title = { Text("भुगतान बदलें") },
+            text = { OutlinedTextField(editRepaymentAmount, { editRepaymentAmount = it }, label = { Text("नई राशि ₹") }, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal)) },
+            confirmButton = { TextButton(onClick = {
+                val paise = MoneyInput.parsePaise(editRepaymentAmount)
+                if (paise == null || paise <= 0) error = "सही राशि लिखें"
+                else scope.launch {
+                    runCatching { repository.editRepayment(payment.id, paise, payment.paymentMode, payment.note) }
+                        .onSuccess { editingRepayment = null; error = "" }
+                        .onFailure { error = it.message ?: "भुगतान अपडेट नहीं हुआ" }
+                }
+            }) { Text("अपडेट") } },
+            dismissButton = { TextButton(onClick = { editingRepayment = null }) { Text("रद्द") } }
+        )
+    }
+    deletingRepayment?.let { payment ->
+        AlertDialog(
+            onDismissRequest = { deletingRepayment = null },
+            title = { Text("भुगतान हटाएँ?") },
+            text = { Text("यह भुगतान हटेगा और संबंधित उधार का बाकी बैलेंस दोबारा गणना होगा।") },
+            confirmButton = { TextButton(onClick = {
+                scope.launch {
+                    runCatching { repository.deleteRepayment(payment.id) }
+                        .onSuccess { deletingRepayment = null; error = "" }
+                        .onFailure { error = it.message ?: "भुगतान नहीं हटाया गया" }
+                }
+            }) { Text("हटाएँ") } },
+            dismissButton = { TextButton(onClick = { deletingRepayment = null }) { Text("रद्द") } }
+        )
     }
     repaymentFor?.let { record ->
         AlertDialog(
