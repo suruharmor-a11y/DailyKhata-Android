@@ -220,24 +220,7 @@ jobs:
           emulator-boot-timeout: 900
           emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -noaudio -no-boot-anim
           disable-animations: true
-          script: |
-            set -euo pipefail
-            adb start-server
-            adb wait-for-device
-            for attempt in $(seq 1 90); do
-              state="$(adb get-state 2>/dev/null || true)"
-              boot="$(adb shell getprop sys.boot_completed 2>/dev/null | tr -d '\r' || true)"
-              if [ "$state" = "device" ] && [ "$boot" = "1" ]; then break; fi
-              sleep 2
-            done
-            test "$(adb get-state)" = "device"
-            test "$(adb shell getprop sys.boot_completed | tr -d '\r')" = "1"
-            adb shell getprop ro.build.version.sdk
-            adb shell settings get system screen_off_timeout
-            adb shell input keyevent 82
-            adb shell pm list packages >/dev/null
-            adb devices -l
-            ./gradlew --no-daemon :app:connectedDebugAndroidTest
+          script: adb start-server && adb wait-for-device && test "$(adb shell getprop sys.boot_completed | tr -d '\\r')" = "1" && adb shell getprop ro.build.version.sdk && adb shell pm list packages >/dev/null && adb devices -l && ./gradlew --no-daemon :app:connectedDebugAndroidTest
       - name: Upload instrumentation test reports
         if: always()
         uses: actions/upload-artifact@v4
