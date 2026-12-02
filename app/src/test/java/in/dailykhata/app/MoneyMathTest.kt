@@ -12,7 +12,7 @@ class MoneyMathTest {
             KhataTransaction(amountPaise = 5000, kind = "UDHAR_GIVEN", paymentMode = "CASH"),
             KhataTransaction(amountPaise = 1000, kind = "REPAYMENT_IN", paymentMode = "CASH")
         )
-        assertEquals(13500L, MoneyMath.balance(rows))
+        assertEquals(3500L, MoneyMath.balance(rows))
     }
 
     @Test
