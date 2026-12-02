@@ -21,13 +21,13 @@ class UpiNotificationListener : NotificationListenerService() {
         val title = extras.getCharSequence("android.title")?.toString().orEmpty()
         val body = extras.getCharSequence("android.text")?.toString().orEmpty()
         val visibleText = "$title $body"
-        val match = Regex("""(?:₹|Rs\.?\\s?)([0-9,]+(?:\\.[0-9]{1,2})?)""", RegexOption.IGNORE_CASE).find(visibleText) ?: return
+        val match = Regex("""(?:₹|Rs\.?\s?)([0-9,]+(?:\.[0-9]{1,2})?)""", RegexOption.IGNORE_CASE).find(visibleText) ?: return
         val amount = match.groupValues[1].replace(",", "").toBigDecimalOrNull() ?: return
         val amountPaise = runCatching { amount.movePointRight(2).longValueExact() }.getOrNull() ?: return
         if (amountPaise <= 0L) return
 
         // Store only a minimal review record. Never persist notification body or credential-like text.
-        val safeCounterparty = title.replace(Regex("""[^\\p{L}\\p{N} ._-]"""), "").trim().take(60)
+        val safeCounterparty = title.replace(Regex("""[^\p{L}\p{N} ._-]"""), "").trim().take(60)
         val fingerprintInput = "$pkg|${sbn.key}|$amountPaise|${sbn.postTime}"
         val fingerprint = MessageDigest.getInstance("SHA-256")
             .digest(fingerprintInput.toByteArray(Charsets.UTF_8))
