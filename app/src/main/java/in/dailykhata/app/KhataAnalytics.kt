@@ -1,0 +1,70 @@
+package com.dailykhata.app
+
+import java.time.Instant
+import java.time.LocalDate
+import java.time.YearMonth
+import java.time.ZoneId
+
+data class KhataSummary(
+    val incomePaise: Long,
+    val expensePaise: Long,
+    val cashNetPaise: Long,
+    val upiNetPaise: Long,
+    val udharGivenPaise: Long,
+    val udharTakenPaise: Long,
+    val recoveredPaise: Long,
+    val paidPaise: Long
+)
+
+data class PartyLedgerSummary(
+    val party: String,
+    val udharGivenPaise: Long,
+    val udharTakenPaise: Long,
+    val recoveredPaise: Long,
+    val paidPaise: Long
+) {
+    val receivablePaise: Long get() = udharGivenPaise - recoveredPaise
+    val payablePaise: Long get() = udharTakenPaise - paidPaise
+    val netPositionPaise: Long get() = receivablePaise - payablePaise
+}
+
+object KhataAnalytics {
+    val supportedPaymentModes = listOf("CASH", "UPI", "GOOGLE_PAY", "PHONEPE", "PAYTM", "BANK_TRANSFER", "OTHER")
+
+    private fun sum(rows: List<KhataTransaction>, kind: String): Long =
+        rows.asSequence().filter { it.kind == kind }.fold(0L) { a, x -> Math.addExact(a, x.amountPaise) }
+
+    private fun dateOf(row: KhataTransaction, zone: ZoneId): LocalDate =
+        Instant.ofEpochMilli(row.createdAt).atZone(zone).toLocalDate()
+
+    fun forDay(rows: List<KhataTransaction>, day: LocalDate, zone: ZoneId = ZoneId.systemDefault()): List<KhataTransaction> =
+        rows.filter { dateOf(it, zone) == day }
+
+    fun forMonth(rows: List<KhataTransaction>, month: YearMonth, zone: ZoneId = ZoneId.systemDefault()): List<KhataTransaction> =
+        rows.filter { YearMonth.from(dateOf(it, zone)) == month }
+
+    fun summary(rows: List<KhataTransaction>): KhataSummary = KhataSummary(
+        incomePaise = sum(rows, "INCOME"),
+        expensePaise = sum(rows, "EXPENSE"),
+        cashNetPaise = MoneyMath.balance(rows.filter { it.paymentMode == "CASH" }),
+        upiNetPaise = MoneyMath.balance(rows.filter { it.paymentMode in setOf("UPI", "GOOGLE_PAY", "PHONEPE", "PAYTM") }),
+        udharGivenPaise = sum(rows, "UDHAR_GIVEN"),
+        udharTakenPaise = sum(rows, "UDHAR_TAKEN"),
+        recoveredPaise = sum(rows, "REPAYMENT_IN"),
+        paidPaise = sum(rows, "REPAYMENT_OUT")
+    )
+
+    fun partyLedger(rows: List<KhataTransaction>, party: String): PartyLedgerSummary {
+        val matching = rows.filter { it.party.trim().equals(party.trim(), ignoreCase = true) }
+        return PartyLedgerSummary(
+            party = party.trim(),
+            udharGivenPaise = sum(matching, "UDHAR_GIVEN"),
+            udharTakenPaise = sum(matching, "UDHAR_TAKEN"),
+            recoveredPaise = sum(matching, "REPAYMENT_IN"),
+            paidPaise = sum(matching, "REPAYMENT_OUT")
+        )
+    }
+
+    fun isDuplicateUpi(rows: List<KhataTransaction>, fingerprint: String): Boolean =
+        fingerprint.isNotBlank() && rows.any { it.fingerprint == fingerprint }
+}
