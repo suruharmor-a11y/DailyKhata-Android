@@ -107,6 +107,23 @@ interface KhataDao {
 
     @Insert(onConflict = OnConflictStrategy.REPLACE) suspend fun putSetting(item: AppSetting)
     @Query("SELECT * FROM app_settings ORDER BY key") fun observeSettings(): Flow<List<AppSetting>>
+    @Query("SELECT * FROM parties ORDER BY id") suspend fun allParties(): List<Party>
+    @Query("SELECT * FROM udhar_records ORDER BY id") suspend fun allUdhar(): List<UdharRecord>
+    @Query("SELECT * FROM repayments ORDER BY id") suspend fun allRepayments(): List<Repayment>
+    @Query("SELECT * FROM upi_reviews ORDER BY id") suspend fun allUpiReviews(): List<UpiReview>
+    @Query("SELECT * FROM app_settings ORDER BY key") suspend fun allSettings(): List<AppSetting>
+    @Insert(onConflict = OnConflictStrategy.ABORT) suspend fun insertTransactions(items: List<KhataTransaction>)
+    @Insert(onConflict = OnConflictStrategy.ABORT) suspend fun insertParties(items: List<Party>)
+    @Insert(onConflict = OnConflictStrategy.ABORT) suspend fun insertUdharRecords(items: List<UdharRecord>)
+    @Insert(onConflict = OnConflictStrategy.ABORT) suspend fun insertRepayments(items: List<Repayment>)
+    @Insert(onConflict = OnConflictStrategy.ABORT) suspend fun insertUpiReviews(items: List<UpiReview>)
+    @Insert(onConflict = OnConflictStrategy.ABORT) suspend fun insertSettings(items: List<AppSetting>)
+    @Query("DELETE FROM repayments") suspend fun clearRepayments()
+    @Query("DELETE FROM udhar_records") suspend fun clearUdhar()
+    @Query("DELETE FROM parties") suspend fun clearParties()
+    @Query("DELETE FROM transactions") suspend fun clearTransactions()
+    @Query("DELETE FROM upi_reviews") suspend fun clearUpiReviews()
+    @Query("DELETE FROM app_settings") suspend fun clearSettings()
 }
 
 @Database(
