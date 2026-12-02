@@ -3,14 +3,21 @@ on:
   push:
     branches: [main]
   workflow_dispatch:
+
+# Never cancel an active release candidate build. GitHub keeps one pending run
+# for this concurrency group and starts it after the active run finishes.
 concurrency:
   group: dailykhata-android-${{ github.ref }}
-  cancel-in-progress: true
+  cancel-in-progress: false
+
 permissions:
   contents: read
+
 jobs:
-  android:
+  compile-and-unit:
+    name: Compile Kotlin and run unit tests
     runs-on: ubuntu-latest
+    timeout-minutes: 25
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-java@v4
@@ -41,58 +48,89 @@ jobs:
           cp gradle/wrapper/* "$GITHUB_WORKSPACE/gradle/wrapper/"
       - name: Verify wrapper
         run: ./gradlew --version
-      - name: Clean previous outputs
-        run: ./gradlew --no-daemon clean
       - name: Resolve dependencies
         run: ./gradlew --no-daemon :app:dependencies
+      - name: Compile Kotlin
+        run: ./gradlew --no-daemon :app:compileDebugKotlin
       - name: Unit tests
         run: ./gradlew --no-daemon :app:testDebugUnitTest
-      - name: Android instrumentation tests
-        uses: reactivecircus/android-emulator-runner@v2
-        env:
-          ANDROID_I_WANT_MY_TCG: "yes"
-        with:
-          api-level: 35
-          target: google_apis
-          arch: x86_64
-          profile: pixel_2
-          script: ./gradlew --no-daemon :app:connectedDebugAndroidTest
-      - name: Upload test reports
+      - name: Upload unit test reports
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: DailyKhata-Test-Reports
-          path: |
-            app/build/reports/tests/**
-            app/build/reports/androidTests/**
-            app/build/outputs/androidTest-results/**
+          name: DailyKhata-Unit-Test-Reports
+          path: app/build/reports/tests/**
           if-no-files-found: ignore
           retention-days: 90
-      - name: Prepare Room schema archive directory
-        run: mkdir -p app/schemas
-      - name: Build APK
+
+  build-and-verify-apk:
+    name: Build and verify installable APK
+    needs: compile-and-unit
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@v3
+        with:
+          cmdline-tools-version: 12266719
+          accept-android-sdk-licenses: true
+          packages: platform-tools
+      - name: Install Android platform and build tools
+        run: sdkmanager "platforms;android-35" "build-tools;35.0.0"
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.7'
+      - name: Generate Gradle Wrapper
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p "$RUNNER_TEMP/gradle-wrapper"
+          cd "$RUNNER_TEMP/gradle-wrapper"
+          echo "rootProject.name = 'wrapper-bootstrap'" > settings.gradle
+          gradle wrapper --gradle-version 8.7 --distribution-type bin
+          cp gradlew gradlew.bat "$GITHUB_WORKSPACE/"
+          mkdir -p "$GITHUB_WORKSPACE/gradle/wrapper"
+          cp gradle/wrapper/* "$GITHUB_WORKSPACE/gradle/wrapper/"
+      - name: Build debug APK
         run: ./gradlew --no-daemon :app:assembleDebug
-      - name: Verify APK, checksums and source archive
+      - name: Verify APK and create source archive
         shell: bash
         run: |
           set -euo pipefail
           APK="app/build/outputs/apk/debug/app-debug.apk"
           test -s "$APK"
-          mkdir -p release app/schemas
-          APK_NAME="DailyKhata-v0.4.0-debug.apk"
+          BUILD_TOOLS="$ANDROID_HOME/build-tools/35.0.0"
+          APKANALYZER="$ANDROID_HOME/cmdline-tools/latest/bin/apkanalyzer"
+          if [ ! -x "$APKANALYZER" ]; then
+            APKANALYZER="$(find "$ANDROID_HOME" -type f -name apkanalyzer -perm -u+x | head -n 1)"
+          fi
+          test -x "$APKANALYZER"
+          test -x "$BUILD_TOOLS/apksigner"
+          mkdir -p release
+          PACKAGE_INFO="$("$APKANALYZER" manifest application-id "$APK")"
+          VERSION_NAME="$("$APKANALYZER" manifest version-name "$APK")"
+          VERSION_CODE="$("$APKANALYZER" manifest version-code "$APK")"
+          test "$PACKAGE_INFO" = "com.dailykhata.app"
+          "$BUILD_TOOLS/apksigner" verify --verbose --print-certs "$APK"
+          APK_SIZE="$(stat -c '%s' "$APK")"
+          test "$APK_SIZE" -gt 1000000
+          APK_NAME="DailyKhata-v${VERSION_NAME}-debug.apk"
           SOURCE_NAME="DailyKhata-Android-Final-Source.zip"
           cp "$APK" "release/$APK_NAME"
-          APKANALYZER="$ANDROID_HOME/cmdline-tools/latest/bin/apkanalyzer"
-          if [ ! -x "$APKANALYZER" ]; then APKANALYZER="$(command -v apkanalyzer)"; fi
-          PACKAGE_INFO="$("$APKANALYZER" manifest application-id "release/$APK_NAME")"
-          VERSION_NAME="$("$APKANALYZER" manifest version-name "release/$APK_NAME")"
-          VERSION_CODE="$("$APKANALYZER" manifest version-code "release/$APK_NAME")"
-          test "$PACKAGE_INFO" = "com.dailykhata.app"
-          test "$VERSION_NAME" = "0.4.0"
-          apksigner verify --verbose --print-certs "release/$APK_NAME"
-          APK_SIZE="$(stat -c '%s' "release/$APK_NAME")"
-          test "$APK_SIZE" -gt 0
-          zip -r "release/$SOURCE_NAME" . -x './.git/*' './.gradle/*' './app/build/*' './release/*' './**/build/*' './local.properties' './*.jks' './*.keystore'
+          # Include Gradle wrapper generated above, all source/tests/resources and Room schemas.
+          # Exclude repository metadata, build products, local configuration and signing secrets.
+          zip -r "release/$SOURCE_NAME" . \
+            -x './.git/*' './.gradle/*' './app/build/*' './release/*' './**/build/*' \
+               './local.properties' './*.jks' './*.keystore' './**/*.jks' './**/*.keystore' \
+               './**/key.properties' './**/secrets.properties' './**/.env' './**/.env.*'
+          unzip -t "release/$SOURCE_NAME"
           test -s "release/$SOURCE_NAME"
           (
             cd release
@@ -106,23 +144,108 @@ jobs:
             echo "SOURCE_COMMIT=$GITHUB_SHA"
             echo "APK_FILE=$APK_NAME"
             echo "APK_SIZE_BYTES=$APK_SIZE"
-            echo "SOURCE_FILE=$SOURCE_NAME"
             echo "APK_SIGNATURE=verified (debug signing)"
+            echo "APK_SHA256=$(sha256sum "release/$APK_NAME" | cut -d' ' -f1)"
+            echo "SOURCE_FILE=$SOURCE_NAME"
+            echo "SOURCE_SHA256=$(sha256sum "release/$SOURCE_NAME" | cut -d' ' -f1)"
           } | tee release/BUILD-INFO.txt
-      - name: Upload final APK
+      - name: Upload APK artifact
         uses: actions/upload-artifact@v4
         with:
           name: DailyKhata-Android-Final-APK
           path: |
-            release/DailyKhata-v0.4.0-debug.apk
-            release/SHA256SUMS.txt
+            release/*.apk
             release/BUILD-INFO.txt
+            release/SHA256SUMS.txt
           if-no-files-found: error
           retention-days: 90
-      - name: Upload complete source archive
+      - name: Upload source artifact
         uses: actions/upload-artifact@v4
         with:
           name: DailyKhata-Android-Final-Source
-          path: release/DailyKhata-Android-Final-Source.zip
+          path: |
+            release/DailyKhata-Android-Final-Source.zip
+            release/SHA256SUMS.txt
           if-no-files-found: error
+          retention-days: 90
+
+  instrumentation-tests:
+    name: Android instrumentation tests (isolated emulator)
+    needs: compile-and-unit
+    runs-on: ubuntu-latest
+    timeout-minutes: 50
+    concurrency:
+      group: dailykhata-emulator
+      cancel-in-progress: false
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@v3
+        with:
+          cmdline-tools-version: 12266719
+          accept-android-sdk-licenses: true
+          packages: platform-tools
+      - name: Install Android 34 emulator image and build tools
+        run: sdkmanager "platforms;android-35" "build-tools;35.0.0" "platforms;android-34" "system-images;android-34;google_apis;x86_64"
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.7'
+      - name: Generate Gradle Wrapper
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p "$RUNNER_TEMP/gradle-wrapper"
+          cd "$RUNNER_TEMP/gradle-wrapper"
+          echo "rootProject.name = 'wrapper-bootstrap'" > settings.gradle
+          gradle wrapper --gradle-version 8.7 --distribution-type bin
+          cp gradlew gradlew.bat "$GITHUB_WORKSPACE/"
+          mkdir -p "$GITHUB_WORKSPACE/gradle/wrapper"
+          cp gradle/wrapper/* "$GITHUB_WORKSPACE/gradle/wrapper/"
+      - name: Resolve Android test dependencies
+        run: ./gradlew --no-daemon :app:assembleDebug :app:assembleDebugAndroidTest
+      - name: Android instrumentation tests
+        uses: reactivecircus/android-emulator-runner@v2
+        env:
+          ANDROID_I_WANT_MY_TCG: "yes"
+        with:
+          api-level: 34
+          target: google_apis
+          arch: x86_64
+          profile: pixel_2
+          cores: 2
+          emulator-boot-timeout: 900
+          emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -noaudio -no-boot-anim
+          disable-animations: true
+          script: |
+            set -euo pipefail
+            adb start-server
+            adb wait-for-device
+            for attempt in $(seq 1 90); do
+              state="$(adb get-state 2>/dev/null || true)"
+              boot="$(adb shell getprop sys.boot_completed 2>/dev/null | tr -d '\r' || true)"
+              if [ "$state" = "device" ] && [ "$boot" = "1" ]; then break; fi
+              sleep 2
+            done
+            test "$(adb get-state)" = "device"
+            test "$(adb shell getprop sys.boot_completed | tr -d '\r')" = "1"
+            adb shell getprop ro.build.version.sdk
+            adb shell settings get system screen_off_timeout
+            adb shell input keyevent 82
+            adb shell pm list packages >/dev/null
+            adb devices -l
+            ./gradlew --no-daemon :app:connectedDebugAndroidTest
+      - name: Upload instrumentation test reports
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: DailyKhata-Test-Reports
+          path: |
+            app/build/reports/androidTests/**
+            app/build/outputs/androidTest-results/**
+            app/build/outputs/connected_android_test_additional_output/**
+          if-no-files-found: ignore
           retention-days: 90
