@@ -46,6 +46,8 @@ jobs:
         run: ./gradlew --no-daemon :app:testDebugUnitTest
       - name: Android instrumentation tests
         uses: reactivecircus/android-emulator-runner@v2
+        env:
+          ANDROID_I_WANT_MY_TCG: "yes"
         with:
           api-level: 35
           target: google_apis
@@ -63,6 +65,8 @@ jobs:
             app/build/outputs/androidTest-results/**
           if-no-files-found: ignore
           retention-days: 90
+      - name: Prepare Room schema archive directory
+        run: mkdir -p app/schemas
       - name: Build APK
         run: ./gradlew --no-daemon :app:assembleDebug
       - name: Verify APK, checksums and source archive
