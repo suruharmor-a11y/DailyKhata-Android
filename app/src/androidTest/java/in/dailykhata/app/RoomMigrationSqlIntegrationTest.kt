@@ -14,6 +14,59 @@ import org.junit.runner.RunWith
 @RunWith(AndroidJUnit4::class)
 class RoomMigrationSqlIntegrationTest {
     @Test
+    fun legacyVersion1DatabaseUpgradesThroughVersion3WithoutLosingTransactions() {
+        val context = ApplicationProvider.getApplicationContext<Context>()
+        val helper = FrameworkSQLiteOpenHelperFactory().create(
+            SupportSQLiteOpenHelper.Configuration.builder(context)
+                .name(null)
+                .callback(object : SupportSQLiteOpenHelper.Callback(1) {
+                    override fun onCreate(db: SupportSQLiteDatabase) {
+                        db.execSQL("CREATE TABLE transactions (id INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, amountPaise INTEGER NOT NULL, kind TEXT NOT NULL, paymentMode TEXT NOT NULL, party TEXT NOT NULL, note TEXT NOT NULL, createdAt INTEGER NOT NULL, fingerprint TEXT NOT NULL)")
+                        db.execSQL("CREATE UNIQUE INDEX index_transactions_fingerprint ON transactions(fingerprint)")
+                        db.execSQL("INSERT INTO transactions (id, amountPaise, kind, paymentMode, party, note, createdAt, fingerprint) VALUES (3, 8750, 'EXPENSE', 'CASH', 'Sita', 'v1 preserved', 1690000000000, 'v1-fp')")
+                    }
+                    override fun onUpgrade(db: SupportSQLiteDatabase, oldVersion: Int, newVersion: Int) = Unit
+                })
+                .build()
+        )
+        try {
+            val db = helper.writableDatabase
+            db.setForeignKeyConstraintsEnabled(true)
+            KhataDatabase.MIGRATION_1_2.migrate(db)
+            KhataDatabase.MIGRATION_2_3.migrate(db)
+
+            db.query("SELECT amountPaise, party, fingerprint, category FROM transactions WHERE id = 3").use { cursor ->
+                assertTrue(cursor.moveToFirst())
+                assertEquals(8750L, cursor.getLong(0))
+                assertEquals("Sita", cursor.getString(1))
+                assertEquals("v1-fp", cursor.getString(2))
+                assertEquals("OTHER", cursor.getString(3))
+            }
+            db.execSQL("INSERT INTO parties (id, name, mobile, notes, createdAt) VALUES (21, 'Sita', '', '', 1690000000000)")
+            db.execSQL("INSERT INTO udhar_records (id, partyId, kind, amountPaise, dueAt, note, createdAt, status) VALUES (31, 21, 'UDHAR_GIVEN', 50000, NULL, '', 1690000000000, 'PENDING')")
+            db.execSQL("INSERT INTO repayments (id, udharId, amountPaise, paidAt, paymentMode, note) VALUES (41, 31, 10000, 1690000001000, 'CASH', '')")
+            db.query("PRAGMA foreign_key_check").use { cursor -> assertFalse(cursor.moveToFirst()) }
+            db.query("PRAGMA foreign_key_list('udhar_records')").use { cursor ->
+                assertTrue(cursor.moveToFirst())
+                assertEquals("parties", cursor.getString(cursor.getColumnIndexOrThrow("table")))
+                assertEquals("RESTRICT", cursor.getString(cursor.getColumnIndexOrThrow("on_delete")))
+            }
+            db.query("PRAGMA index_list('parties')").use { cursor ->
+                var mobileIndexFound = false
+                while (cursor.moveToNext()) {
+                    if (cursor.getString(cursor.getColumnIndexOrThrow("name")) == "index_parties_mobile") {
+                        mobileIndexFound = true
+                        assertEquals(0, cursor.getInt(cursor.getColumnIndexOrThrow("unique")))
+                    }
+                }
+                assertTrue(mobileIndexFound)
+            }
+        } finally {
+            helper.close()
+        }
+    }
+
+    @Test
     fun migration2To3PreservesRowsAndReplacesUniqueMobileIndex() {
         val context = ApplicationProvider.getApplicationContext<Context>()
         val helper = FrameworkSQLiteOpenHelperFactory().create(
