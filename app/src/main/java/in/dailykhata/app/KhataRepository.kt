@@ -1,0 +1,55 @@
+package com.dailykhata.app
+
+import androidx.room.withTransaction
+
+/**
+ * Enforces repayment invariants in a single SQLite transaction.
+ * A repayment can never exceed the original udhar amount.
+ */
+class KhataRepository(private val database: KhataDatabase) {
+    private val dao = database.dao()
+
+    suspend fun addRepayment(udharId: Long, amountPaise: Long, paymentMode: String, note: String = "", paidAt: Long = System.currentTimeMillis()): Long {
+        require(amountPaise > 0L) { "राशि शून्य से अधिक होनी चाहिए" }
+        return database.withTransaction {
+            val record = requireNotNull(dao.udhar(udharId)) { "उधार रिकॉर्ड नहीं मिला" }
+            val paid = dao.repaidAmount(udharId)
+            val next = Math.addExact(paid, amountPaise)
+            require(next <= record.amountPaise) { "भुगतान मूल उधार से अधिक नहीं हो सकता" }
+            val id = dao.insertRepayment(Repayment(udharId = udharId, amountPaise = amountPaise, paymentMode = paymentMode, note = note, paidAt = paidAt))
+            require(id > 0L) { "भुगतान सेव नहीं हुआ" }
+            dao.updateUdhar(record.copy(status = status(next, record.amountPaise)))
+            id
+        }
+    }
+
+    suspend fun editRepayment(repaymentId: Long, amountPaise: Long, paymentMode: String, note: String) {
+        require(amountPaise > 0L) { "राशि शून्य से अधिक होनी चाहिए" }
+        database.withTransaction {
+            val old = requireNotNull(dao.repayment(repaymentId)) { "भुगतान रिकॉर्ड नहीं मिला" }
+            val record = requireNotNull(dao.udhar(old.udharId)) { "मूल उधार रिकॉर्ड नहीं मिला" }
+            val paidWithoutOld = Math.subtractExact(dao.repaidAmount(old.udharId), old.amountPaise)
+            val next = Math.addExact(paidWithoutOld, amountPaise)
+            require(next <= record.amountPaise) { "भुगतान मूल उधार से अधिक नहीं हो सकता" }
+            dao.updateRepayment(old.copy(amountPaise = amountPaise, paymentMode = paymentMode, note = note))
+            dao.updateUdhar(record.copy(status = status(next, record.amountPaise)))
+        }
+    }
+
+    suspend fun deleteRepayment(repaymentId: Long) {
+        database.withTransaction {
+            val old = requireNotNull(dao.repayment(repaymentId)) { "भुगतान रिकॉर्ड नहीं मिला" }
+            val record = requireNotNull(dao.udhar(old.udharId)) { "मूल उधार रिकॉर्ड नहीं मिला" }
+            dao.deleteRepayment(old)
+            val remainingPaid = Math.subtractExact(dao.repaidAmount(old.udharId), 0L)
+            dao.updateUdhar(record.copy(status = status(remainingPaid, record.amountPaise)))
+        }
+    }
+
+    private fun status(paid: Long, principal: Long): String = when {
+        paid == 0L -> "PENDING"
+        paid == principal -> "COMPLETED"
+        paid in 1 until principal -> "PARTIAL"
+        else -> throw IllegalArgumentException("भुगतान राशि अमान्य है")
+    }
+}
