@@ -1,4 +1,4 @@
-package in.dailykhata.app
+package com.dailykhata.app
 import androidx.room.*
 import kotlinx.coroutines.flow.Flow
 @Entity(tableName="transactions", indices=[Index(value=["fingerprint"], unique=true)])
