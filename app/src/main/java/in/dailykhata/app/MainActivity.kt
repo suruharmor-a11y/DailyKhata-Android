@@ -59,7 +59,16 @@ class MainActivity:ComponentActivity() { override fun onCreate(savedInstanceStat
  val month=java.time.YearMonth.from(today)
  val daily=KhataAnalytics.summary(KhataAnalytics.forDay(rows,today,zone))
  val monthly=KhataAnalytics.summary(KhataAnalytics.forMonth(rows,month,zone))
+ val context=LocalContext.current
+ var shareDraft by remember { mutableStateOf("") }
+ var shareOpen by remember { mutableStateOf(false) }
+ val dailyText="DailyKhata • $today\\nआय ₹${daily.incomePaise/100.0}\\nखर्च ₹${daily.expensePaise/100.0}\\nCash ₹${daily.cashNetPaise/100.0}\\nUPI ₹${daily.upiNetPaise/100.0}\\nउधार दिया ₹${daily.udharGivenPaise/100.0}\\nउधार लिया ₹${daily.udharTakenPaise/100.0}\\nवसूली ₹${daily.recoveredPaise/100.0}"
+ val monthlyText="DailyKhata • $month\\nआय ₹${monthly.incomePaise/100.0}\\nखर्च ₹${monthly.expensePaise/100.0}\\nCash ₹${monthly.cashNetPaise/100.0}\\nUPI ₹${monthly.upiNetPaise/100.0}\\nउधार दिया ₹${monthly.udharGivenPaise/100.0}\\nउधार लिया ₹${monthly.udharTakenPaise/100.0}\\nवसूली ₹${monthly.recoveredPaise/100.0}"
  Column(mod.padding(14.dp)) {
+  Row(horizontalArrangement=Arrangement.spacedBy(8.dp)) {
+   Button(onClick={shareDraft=dailyText;shareOpen=true}) { Text("दैनिक शेयर") }
+   Button(onClick={shareDraft=monthlyText;shareOpen=true}) { Text("मासिक शेयर") }
+  }
   Text("दैनिक रिपोर्ट",style=MaterialTheme.typography.headlineSmall)
   listOf("आज की आय" to daily.incomePaise,"आज का खर्च" to daily.expensePaise,"आज का Cash Net" to daily.cashNetPaise,"आज का UPI Net" to daily.upiNetPaise,"आज उधार दिया" to daily.udharGivenPaise,"आज उधार लिया" to daily.udharTakenPaise,"आज वसूली" to daily.recoveredPaise,"आज भुगतान" to daily.paidPaise).forEach {
    ListItem(headlineContent={Text(it.first)},trailingContent={Text("₹"+ "%.2f".format(it.second/100.0))})
@@ -70,6 +79,13 @@ class MainActivity:ComponentActivity() { override fun onCreate(savedInstanceStat
    ListItem(headlineContent={Text(it.first)},trailingContent={Text("₹"+ "%.2f".format(it.second/100.0))})
   }
  }
+ if(shareOpen) AlertDialog(
+  onDismissRequest={shareOpen=false},
+  title={Text("शेयर संदेश")},
+  text={OutlinedTextField(shareDraft,{shareDraft=it},modifier=Modifier.fillMaxWidth(),minLines=5)},
+  confirmButton={TextButton(onClick={ShareHelper.shareText(context,"DailyKhata रिपोर्ट",shareDraft);shareOpen=false}) { Text("शेयर करें") }},
+  dismissButton={TextButton(onClick={shareOpen=false}) { Text("रद्द") }}
+ )
 }
 @Composable fun EntryDialog(old:KhataTransaction?,dismiss:()->Unit,save:(KhataTransaction)->Unit) {
  var amount by remember{mutableStateOf(if(old==null)"" else (old.amountPaise/100.0).toString())};var party by remember{mutableStateOf(old?.party.orEmpty())};var note by remember{mutableStateOf(old?.note.orEmpty())};var kind by remember{mutableStateOf(old?.kind?:"INCOME")};var mode by remember{mutableStateOf(old?.paymentMode?:"CASH")}
