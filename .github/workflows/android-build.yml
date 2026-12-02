@@ -38,7 +38,7 @@ jobs:
           cp gradle/wrapper/* "$GITHUB_WORKSPACE/gradle/wrapper/"
       - name: Verify wrapper
         run: ./gradlew --version
-      - name: Resolve dependencies
+      - name: Clean previous outputs\n        run: ./gradlew --no-daemon clean\n      - name: Resolve dependencies
         run: ./gradlew --no-daemon :app:dependencies
       - name: Unit tests
         run: ./gradlew --no-daemon :app:testDebugUnitTest
@@ -60,7 +60,7 @@ jobs:
             app/build/reports/androidTests/**
             app/build/outputs/androidTest-results/**
           if-no-files-found: ignore
-          retention-days: 30
+          retention-days: 90
       - name: Build APK
         run: ./gradlew --no-daemon :app:assembleDebug
       - name: Verify APK, checksum and source archive
