@@ -241,6 +241,7 @@ jobs:
       contents: write
       actions: read
     steps:
+      - uses: actions/checkout@v4
       - name: Download verified APK artifact
         uses: actions/download-artifact@v4
         with:
@@ -279,4 +280,4 @@ jobs:
             release-assets/SHA256SUMS.txt \
             release-assets/DailyKhata-Test-Reports.zip \
             --title "DailyKhata v${VERSION_NAME} verified build ${GITHUB_RUN_NUMBER}" \
-            --notes "Automated release from commit ${GITHUB_SHA}. APK and source artifacts were signature/hash checked by CI. Instrumentation and JVM unit tests both completed successfully for this release."
+            --notes "Automated release from commit ${GITHUB_SHA}. APK and source artifacts were signature/hash checked by CI. Room migration, repository integrity, UI instrumentation and JVM unit tests all completed successfully for this release."

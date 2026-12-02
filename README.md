@@ -58,8 +58,7 @@ The Android instrumentation suite includes real Room `MigrationTestHelper` upgra
 
 ## Known verification gaps
 
-- Room schema snapshots for database versions 1, 2 and 3 are stored under `app/schemas/com.dailykhata.app.KhataDatabase/`. Instrumentation migration tests create real historical SQLite databases, insert legacy rows, execute 1→2, 2→3 and 1→3 upgrades, then validate retained data, columns, indexes and foreign keys with `MigrationTestHelper`.
-- Instrumentation tests currently cover critical UI smoke flows only; the emulator runner must pass independently before the Android UI test suite can be considered green.
+- Emulator instrumentation now covers critical UI smoke flows, real Room 1→2 / 2→3 / 1→3 migrations, repository repayment invariants, duplicate protection, restore rollback and explicit UPI approval. Each final CI run must pass these tests before release.
 - UPI notification parsing is heuristic and cannot guarantee correct payment direction or counterparty; manual correction and explicit confirmation are required.
 - The debug APK is signed with the Android debug key and is intended for testing/sideload installation, not Play Store production distribution.
 - No claim of physical-device installation verification is made by CI.
