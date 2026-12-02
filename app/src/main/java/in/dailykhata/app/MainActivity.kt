@@ -65,6 +65,10 @@ class MainActivity:ComponentActivity() { override fun onCreate(savedInstanceStat
  val context=LocalContext.current
  var shareDraft by remember { mutableStateOf("") }
  var shareOpen by remember { mutableStateOf(false) }
+ var startText by remember { mutableStateOf(today.withDayOfMonth(1).toString()) }
+ var endText by remember { mutableStateOf(today.toString()) }
+ var rangeError by remember { mutableStateOf("") }
+ var rangeRows by remember { mutableStateOf<List<KhataTransaction>?>(null) }
  val dailyText = listOf(
   "DailyKhata • $today",
   "आय ₹${daily.incomePaise / 100.0}",
@@ -98,6 +102,27 @@ class MainActivity:ComponentActivity() { override fun onCreate(savedInstanceStat
   Text("मासिक रिपोर्ट • $month",style=MaterialTheme.typography.headlineSmall)
   listOf("मासिक आय" to monthly.incomePaise,"मासिक खर्च" to monthly.expensePaise,"Cash Net" to monthly.cashNetPaise,"UPI Net" to monthly.upiNetPaise,"उधार दिया" to monthly.udharGivenPaise,"उधार लिया" to monthly.udharTakenPaise,"कुल वसूली" to monthly.recoveredPaise,"कुल भुगतान" to monthly.paidPaise).forEach {
    ListItem(headlineContent={Text(it.first)},trailingContent={Text("₹"+ "%.2f".format(it.second/100.0))})
+  }
+  Divider()
+  Text("कस्टम तारीख रिपोर्ट",style=MaterialTheme.typography.titleLarge)
+  OutlinedTextField(startText,{startText=it;rangeRows=null},label={Text("शुरुआती तारीख (YYYY-MM-DD)")},singleLine=true)
+  OutlinedTextField(endText,{endText=it;rangeRows=null},label={Text("अंतिम तारीख (YYYY-MM-DD)")},singleLine=true)
+  Button(onClick={
+   runCatching {
+    KhataAnalytics.forDateRange(rows,java.time.LocalDate.parse(startText.trim()),java.time.LocalDate.parse(endText.trim()),zone)
+   }.onSuccess { rangeRows=it;rangeError="" }.onFailure { rangeRows=null;rangeError=it.message ?: "तारीख सही लिखें" }
+  }) { Text("रिपोर्ट दिखाएँ") }
+  if(rangeError.isNotBlank()) Text(rangeError,color=MaterialTheme.colorScheme.error)
+  rangeRows?.let { filtered ->
+   val summary=KhataAnalytics.summary(filtered)
+   Text("चुनी अवधि: $startText से $endText")
+   listOf("लेन-देन" to filtered.size.toLong(),"आय" to summary.incomePaise,"खर्च" to summary.expensePaise,"Cash Net" to summary.cashNetPaise,"UPI Net" to summary.upiNetPaise).forEach {
+    ListItem(headlineContent={Text(it.first)},trailingContent={Text(if(it.first=="लेन-देन") it.second.toString() else "₹"+ "%.2f".format(it.second/100.0))})
+   }
+   OutlinedButton(onClick={
+    shareDraft=listOf("DailyKhata • $startText से $endText","आय ₹${summary.incomePaise/100.0}","खर्च ₹${summary.expensePaise/100.0}","Cash Net ₹${summary.cashNetPaise/100.0}","UPI Net ₹${summary.upiNetPaise/100.0}").joinToString("\n")
+    shareOpen=true
+   }) { Text("कस्टम रिपोर्ट शेयर करें") }
   }
   Divider()
   Text("श्रेणी के अनुसार कुल राशि",style=MaterialTheme.typography.titleLarge)
