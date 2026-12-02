@@ -42,6 +42,25 @@ jobs:
         run: ./gradlew --no-daemon :app:dependencies
       - name: Unit tests
         run: ./gradlew --no-daemon :app:testDebugUnitTest
+      - name: Android instrumentation tests
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 35
+          target: google_apis
+          arch: x86_64
+          profile: pixel_2
+          script: ./gradlew --no-daemon :app:connectedDebugAndroidTest
+      - name: Upload test reports
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: DailyKhata-Test-Reports
+          path: |
+            app/build/reports/tests/**
+            app/build/reports/androidTests/**
+            app/build/outputs/androidTest-results/**
+          if-no-files-found: ignore
+          retention-days: 30
       - name: Build APK
         run: ./gradlew --no-daemon :app:assembleDebug
       - name: Verify APK, checksum and source archive
