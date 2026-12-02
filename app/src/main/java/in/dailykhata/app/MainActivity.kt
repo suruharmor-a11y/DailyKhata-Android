@@ -25,13 +25,13 @@ class MainActivity:ComponentActivity() { override fun onCreate(savedInstanceStat
  var add by remember { mutableStateOf(false) }; var page by remember { mutableStateOf("होम") }; var edit by remember { mutableStateOf<KhataTransaction?>(null) }
  MaterialTheme(colorScheme=darkColorScheme(primary=androidx.compose.ui.graphics.Color(0xFFE4B94F),background=androidx.compose.ui.graphics.Color(0xFF101B35),surface=androidx.compose.ui.graphics.Color(0xFF1C2B49))) {
   Scaffold(topBar={ TopAppBar(title={Text("DailyKhata • v0.4.0")}) },floatingActionButton={FloatingActionButton(onClick={edit=null;add=true}){Text("+")}},
-   bottomBar={NavigationBar{listOf("होम","पार्टी","उधार","लेजर","रिपोर्ट","UPI Inbox").forEach{NavigationBarItem(selected=page==it,onClick={page=it},icon={Text(it.take(1))},label={Text(it)})}}}){pad->
+   bottomBar={NavigationBar{listOf("होम","पार्टी","उधार","लेजर","रिपोर्ट","UPI Inbox","Backup").forEach{NavigationBarItem(selected=page==it,onClick={page=it},icon={Text(it.take(1))},label={Text(it)})}}}){pad->
    when(page) {
     "पार्टी"->PartyManagementScreen(dao,repository,Modifier.padding(pad))
     "उधार"->UdharManagementScreen(dao,repository,Modifier.padding(pad))
     "लेजर"->Ledger(rows,Modifier.padding(pad))
     "रिपोर्ट"->Reports(rows,Modifier.padding(pad))
-    "UPI Inbox"->UpiReviewScreen(dao,repository,Modifier.padding(pad))
+    "UPI Inbox"->UpiReviewScreen(dao,repository,Modifier.padding(pad))\n    "Backup"->BackupRestoreScreen(repository,Modifier.padding(pad))
     else->Home(rows,Modifier.padding(pad),{edit=it;add=true},{scope.launch{dao.delete(it)}})
    }
   }
