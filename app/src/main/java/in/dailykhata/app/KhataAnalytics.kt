@@ -16,6 +16,18 @@ data class KhataSummary(
     val paidPaise: Long
 )
 
+data class UdharBalanceSummary(
+    val givenPaise: Long,
+    val takenPaise: Long,
+    val recoveredPaise: Long,
+    val paidPaise: Long,
+    val receivablePaise: Long,
+    val payablePaise: Long
+) {
+    val outstandingPaise: Long get() = Math.addExact(receivablePaise, payablePaise)
+    val netPaise: Long get() = receivablePaise - payablePaise
+}
+
 data class PartyLedgerSummary(
     val party: String,
     val udharGivenPaise: Long,
@@ -68,6 +80,19 @@ object KhataAnalytics {
             recoveredPaise = sum(matching, "REPAYMENT_IN"),
             paidPaise = sum(matching, "REPAYMENT_OUT")
         )
+    }
+
+    fun udharBalance(records: List<UdharRecord>, repayments: List<Repayment>): UdharBalanceSummary {
+        val givenIds = records.filter { it.kind == "UDHAR_GIVEN" }.mapTo(HashSet()) { it.id }
+        val takenIds = records.filter { it.kind == "UDHAR_TAKEN" }.mapTo(HashSet()) { it.id }
+        fun total(values: Sequence<Long>): Long = values.fold(0L) { acc, amount -> Math.addExact(acc, amount) }
+        val given = total(records.asSequence().filter { it.kind == "UDHAR_GIVEN" }.map { it.amountPaise })
+        val taken = total(records.asSequence().filter { it.kind == "UDHAR_TAKEN" }.map { it.amountPaise })
+        val recovered = total(repayments.asSequence().filter { it.udharId in givenIds }.map { it.amountPaise })
+        val paid = total(repayments.asSequence().filter { it.udharId in takenIds }.map { it.amountPaise })
+        val receivable = Math.subtractExact(given, recovered).coerceAtLeast(0L)
+        val payable = Math.subtractExact(taken, paid).coerceAtLeast(0L)
+        return UdharBalanceSummary(given, taken, recovered, paid, receivable, payable)
     }
 
     fun categoryTotals(rows: List<KhataTransaction>): Map<String, Long> =
