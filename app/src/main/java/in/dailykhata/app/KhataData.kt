@@ -30,7 +30,7 @@ data class Party(
 @Entity(
     tableName = "udhar_records",
     foreignKeys = [ForeignKey(entity = Party::class, parentColumns = ["id"], childColumns = ["partyId"], onDelete = ForeignKey.RESTRICT)],
-    indices = [Index("partyId"), Index("createdAt"), Index("status")]
+    indices = [Index(value = ["partyId"]), Index(value = ["createdAt"]), Index(value = ["status"])]
 )
 data class UdharRecord(
     @PrimaryKey(autoGenerate = true) val id: Long = 0,
@@ -46,7 +46,7 @@ data class UdharRecord(
 @Entity(
     tableName = "repayments",
     foreignKeys = [ForeignKey(entity = UdharRecord::class, parentColumns = ["id"], childColumns = ["udharId"], onDelete = ForeignKey.CASCADE)],
-    indices = [Index("udharId"), Index("paidAt")]
+    indices = [Index(value = ["udharId"]), Index(value = ["paidAt"])]
 )
 data class Repayment(
     @PrimaryKey(autoGenerate = true) val id: Long = 0,
@@ -57,7 +57,7 @@ data class Repayment(
     val note: String = ""
 )
 
-@Entity(tableName = "upi_reviews", indices = [Index(value = ["fingerprint"], unique = true), Index("createdAt")])
+@Entity(tableName = "upi_reviews", indices = [Index(value = ["fingerprint"], unique = true), Index(value = ["createdAt"])])
 data class UpiReview(
     @PrimaryKey(autoGenerate = true) val id: Long = 0,
     val fingerprint: String,
