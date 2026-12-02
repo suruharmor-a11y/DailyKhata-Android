@@ -38,7 +38,9 @@ jobs:
           cp gradle/wrapper/* "$GITHUB_WORKSPACE/gradle/wrapper/"
       - name: Verify wrapper
         run: ./gradlew --version
-      - name: Clean previous outputs\n        run: ./gradlew --no-daemon clean\n      - name: Resolve dependencies
+      - name: Clean previous outputs
+        run: ./gradlew --no-daemon clean
+      - name: Resolve dependencies
         run: ./gradlew --no-daemon :app:dependencies
       - name: Unit tests
         run: ./gradlew --no-daemon :app:testDebugUnitTest
