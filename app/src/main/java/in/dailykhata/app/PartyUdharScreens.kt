@@ -1,0 +1,132 @@
+package com.dailykhata.app
+
+import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.material3.*
+import androidx.compose.runtime.*
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import kotlinx.coroutines.launch
+
+@Composable
+fun PartyManagementScreen(dao: KhataDao, repository: KhataRepository, modifier: Modifier = Modifier) {
+    val parties by dao.observeParties().collectAsStateWithLifecycle(emptyList())
+    val scope = rememberCoroutineScope()
+    var editing by remember { mutableStateOf<Party?>(null) }
+    var show by remember { mutableStateOf(false) }
+    var name by remember { mutableStateOf("") }
+    var mobile by remember { mutableStateOf("") }
+    var error by remember { mutableStateOf("") }
+    Column(modifier.fillMaxSize().padding(12.dp)) {
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+            Text("पार्टी प्रबंधन", style = MaterialTheme.typography.headlineSmall)
+            Button(onClick = { editing = null; name = ""; mobile = ""; error = ""; show = true }) { Text("नई पार्टी +") }
+        }
+        LazyColumn {
+            items(parties, key = { it.id }) { party ->
+                Card(Modifier.fillMaxWidth().padding(vertical = 4.dp)) {
+                    Row(Modifier.padding(12.dp), horizontalArrangement = Arrangement.SpaceBetween) {
+                        Column(Modifier.weight(1f)) {
+                            Text(party.name, style = MaterialTheme.typography.titleMedium)
+                            Text(party.mobile.ifBlank { "मोबाइल नहीं दिया" })
+                        }
+                        TextButton(onClick = { editing = party; name = party.name; mobile = party.mobile; error = ""; show = true }) { Text("बदलें") }
+                        TextButton(onClick = { scope.launch { runCatching { dao.deleteParty(party) }.onFailure { error = "इस पार्टी से उधार रिकॉर्ड जुड़े हैं; पहले रिकॉर्ड निपटाएँ" } } }) { Text("हटाएँ") }
+                    }
+                }
+            }
+        }
+        if (error.isNotBlank()) Text(error, color = MaterialTheme.colorScheme.error)
+    }
+    if (show) AlertDialog(
+        onDismissRequest = { show = false },
+        title = { Text(if (editing == null) "नई पार्टी" else "पार्टी बदलें") },
+        text = { Column {
+            OutlinedTextField(name, { name = it }, label = { Text("पार्टी का नाम") })
+            OutlinedTextField(mobile, { mobile = it }, label = { Text("मोबाइल (वैकल्पिक)") }, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Phone))
+            if (error.isNotBlank()) Text(error, color = MaterialTheme.colorScheme.error)
+        } },
+        confirmButton = { TextButton(onClick = {
+            scope.launch {
+                runCatching {
+                    if (editing == null) repository.addParty(name, mobile)
+                    else repository.updateParty(editing!!, name, mobile, "")
+                }.onSuccess { show = false }.onFailure { error = it.message ?: "सेव नहीं हुआ" }
+            }
+        }) { Text("सेव") } },
+        dismissButton = { TextButton(onClick = { show = false }) { Text("रद्द") } }
+    )
+}
+
+@Composable
+fun UdharManagementScreen(dao: KhataDao, repository: KhataRepository, modifier: Modifier = Modifier) {
+    val parties by dao.observeParties().collectAsStateWithLifecycle(emptyList())
+    val records by dao.observeAllUdhar().collectAsStateWithLifecycle(emptyList())
+    val scope = rememberCoroutineScope()
+    var partyId by remember { mutableStateOf("") }
+    var amount by remember { mutableStateOf("") }
+    var kind by remember { mutableStateOf("UDHAR_GIVEN") }
+    var note by remember { mutableStateOf("") }
+    var error by remember { mutableStateOf("") }
+    var repaymentFor by remember { mutableStateOf<UdharRecord?>(null) }
+    var repaymentAmount by remember { mutableStateOf("") }
+    Column(modifier.fillMaxSize().padding(12.dp)) {
+        Text("उधार और भुगतान", style = MaterialTheme.typography.headlineSmall)
+        Text("पार्टी चुनें")
+        parties.forEach { p -> FilterChip(selected = partyId == p.id.toString(), onClick = { partyId = p.id.toString() }, label = { Text(p.name) }) }
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            FilterChip(selected = kind == "UDHAR_GIVEN", onClick = { kind = "UDHAR_GIVEN" }, label = { Text("उधार दिया") })
+            FilterChip(selected = kind == "UDHAR_TAKEN", onClick = { kind = "UDHAR_TAKEN" }, label = { Text("उधार लिया") })
+        }
+        OutlinedTextField(amount, { amount = it }, label = { Text("राशि ₹") }, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal))
+        OutlinedTextField(note, { note = it }, label = { Text("विवरण") })
+        Button(onClick = {
+            val id = partyId.toLongOrNull()
+            val paise = amount.toBigDecimalOrNull()?.movePointRight(2)?.toLong()
+            if (id == null || paise == null || paise <= 0) error = "पार्टी और सही राशि चुनें"
+            else scope.launch {
+                runCatching { repository.addUdhar(id, kind, paise, note = note) }
+                    .onSuccess { amount = ""; note = ""; error = "" }
+                    .onFailure { error = it.message ?: "उधार सेव नहीं हुआ" }
+            }
+        }) { Text("उधार सेव करें") }
+        if (error.isNotBlank()) Text(error, color = MaterialTheme.colorScheme.error)
+        Divider(Modifier.padding(vertical = 8.dp))
+        Text("उधार रिकॉर्ड", style = MaterialTheme.typography.titleLarge)
+        LazyColumn {
+            items(records, key = { it.id }) { record ->
+                val party = parties.firstOrNull { it.id == record.partyId }?.name ?: "Party #${record.partyId}"
+                val direction = if (record.kind == "UDHAR_GIVEN") "दिया" else "लिया"
+                Card(Modifier.fillMaxWidth().padding(vertical = 4.dp)) {
+                    Column(Modifier.padding(10.dp)) {
+                        Text("$party • $direction", style = MaterialTheme.typography.titleMedium)
+                        Text("₹" + "%.2f".format(record.amountPaise / 100.0) + " • " + record.status)
+                        Text(record.note)
+                        TextButton(onClick = { repaymentFor = record; repaymentAmount = "" }) { Text(if (record.kind == "UDHAR_GIVEN") "वसूली दर्ज करें" else "भुगतान दर्ज करें") }
+                    }
+                }
+            }
+        }
+    }
+    repaymentFor?.let { record ->
+        AlertDialog(
+            onDismissRequest = { repaymentFor = null },
+            title = { Text("भुगतान / वसूली") },
+            text = { OutlinedTextField(repaymentAmount, { repaymentAmount = it }, label = { Text("राशि ₹") }, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal)) },
+            confirmButton = { TextButton(onClick = {
+                val paise = repaymentAmount.toBigDecimalOrNull()?.movePointRight(2)?.toLong()
+                if (paise == null || paise <= 0) error = "सही राशि लिखें"
+                else scope.launch {
+                    runCatching { repository.addRepayment(record.id, paise, "CASH") }
+                        .onSuccess { repaymentFor = null; error = "" }
+                        .onFailure { error = it.message ?: "भुगतान सेव नहीं हुआ" }
+                }
+            }) { Text("सेव") } },
+            dismissButton = { TextButton(onClick = { repaymentFor = null }) { Text("रद्द") } }
+        )
+    }
+}
