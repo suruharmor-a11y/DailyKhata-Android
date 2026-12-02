@@ -52,9 +52,13 @@ Run instrumentation tests on an Android 34 Google APIs x86_64 emulator:
 ./gradlew :app:connectedDebugAndroidTest
 ```
 
+## Migration and integrity tests
+
+The Android instrumentation suite includes real Room `MigrationTestHelper` upgrades for 1→2, 2→3 and 1→3, plus repository tests for repayment overpayment, negative repayments, duplicate transaction fingerprints, transactional restore rollback and explicit UPI approval. Run them with `./gradlew :app:connectedDebugAndroidTest` on an Android emulator.
+
 ## Known verification gaps
 
-- The migration paths are implemented but dedicated Room migration integration tests and committed Room schema snapshots still need to be generated and verified against real historical database files.
+- Room schema snapshots for database versions 1, 2 and 3 are stored under `app/schemas/com.dailykhata.app.KhataDatabase/`. Instrumentation migration tests create real historical SQLite databases, insert legacy rows, execute 1→2, 2→3 and 1→3 upgrades, then validate retained data, columns, indexes and foreign keys with `MigrationTestHelper`.
 - Instrumentation tests currently cover critical UI smoke flows only; the emulator runner must pass independently before the Android UI test suite can be considered green.
 - UPI notification parsing is heuristic and cannot guarantee correct payment direction or counterparty; manual correction and explicit confirmation are required.
 - The debug APK is signed with the Android debug key and is intended for testing/sideload installation, not Play Store production distribution.

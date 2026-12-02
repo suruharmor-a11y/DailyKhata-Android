@@ -54,7 +54,7 @@ fun PartyManagementScreen(dao: KhataDao, repository: KhataRepository, modifier: 
             scope.launch {
                 runCatching {
                     if (editing == null) repository.addParty(name, mobile)
-                    else repository.updateParty(editing!!, name, mobile, "")
+                    else repository.updateParty(editing!!, name, mobile, editing!!.notes)
                 }.onSuccess { show = false }.onFailure { error = it.message ?: "सेव नहीं हुआ" }
             }
         }) { Text("सेव") } },

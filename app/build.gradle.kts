@@ -5,6 +5,7 @@ plugins {
  id("org.jetbrains.kotlin.kapt")
 }
 android {
+ sourceSets { getByName("androidTest").assets.srcDir("$projectDir/schemas") }
  namespace = "com.dailykhata.app"
  compileSdk = 35
  defaultConfig { applicationId = "com.dailykhata.app"; minSdk = 24; targetSdk = 35; versionCode = 4; versionName = "0.4.0"; testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner" }
@@ -27,6 +28,8 @@ dependencies {
  testImplementation("junit:junit:4.13.2")
  androidTestImplementation("androidx.test.ext:junit:1.2.1")
  androidTestImplementation("androidx.test:runner:1.6.2")
+ androidTestImplementation("androidx.room:room-testing:2.6.1")
+ androidTestImplementation("androidx.sqlite:sqlite-framework:2.4.0")
  androidTestImplementation("androidx.test.espresso:espresso-core:3.6.1")
  androidTestImplementation(platform("androidx.compose:compose-bom:2024.09.00"))
  androidTestImplementation("androidx.compose.ui:ui-test-junit4")
