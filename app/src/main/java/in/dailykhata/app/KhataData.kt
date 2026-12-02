@@ -1,24 +1,157 @@
 package com.dailykhata.app
+
+import android.content.Context
 import androidx.room.*
+import androidx.room.migration.Migration
+import androidx.sqlite.db.SupportSQLiteDatabase
 import kotlinx.coroutines.flow.Flow
-@Entity(tableName="transactions", indices=[Index(value=["fingerprint"], unique=true)])
-data class KhataTransaction(@PrimaryKey(autoGenerate=true) val id:Long=0, val amountPaise:Long, val kind:String, val paymentMode:String, val party:String="", val note:String="", val createdAt:Long=System.currentTimeMillis(), val fingerprint:String="")
-@Dao interface KhataDao {
- @Query("SELECT * FROM transactions ORDER BY createdAt DESC") fun observeAll():Flow<List<KhataTransaction>>
- @Query("SELECT * FROM transactions ORDER BY createdAt DESC") suspend fun all():List<KhataTransaction>
- @Insert(onConflict=OnConflictStrategy.IGNORE) suspend fun insert(item:KhataTransaction):Long
- @Update suspend fun update(item:KhataTransaction)
- @Delete suspend fun delete(item:KhataTransaction)
+
+@Entity(tableName = "transactions", indices = [Index(value = ["fingerprint"], unique = true)])
+data class KhataTransaction(
+    @PrimaryKey(autoGenerate = true) val id: Long = 0,
+    val amountPaise: Long,
+    val kind: String,
+    val paymentMode: String,
+    val party: String = "",
+    val note: String = "",
+    val createdAt: Long = System.currentTimeMillis(),
+    val fingerprint: String = ""
+)
+
+@Entity(tableName = "parties", indices = [Index(value = ["name"]), Index(value = ["mobile"], unique = true)])
+data class Party(
+    @PrimaryKey(autoGenerate = true) val id: Long = 0,
+    val name: String,
+    val mobile: String = "",
+    val notes: String = "",
+    val createdAt: Long = System.currentTimeMillis()
+)
+
+@Entity(
+    tableName = "udhar_records",
+    foreignKeys = [ForeignKey(entity = Party::class, parentColumns = ["id"], childColumns = ["partyId"], onDelete = ForeignKey.RESTRICT)],
+    indices = [Index("partyId"), Index("createdAt"), Index("status")]
+)
+data class UdharRecord(
+    @PrimaryKey(autoGenerate = true) val id: Long = 0,
+    val partyId: Long,
+    val kind: String,
+    val amountPaise: Long,
+    val dueAt: Long? = null,
+    val note: String = "",
+    val createdAt: Long = System.currentTimeMillis(),
+    val status: String = "PENDING"
+)
+
+@Entity(
+    tableName = "repayments",
+    foreignKeys = [ForeignKey(entity = UdharRecord::class, parentColumns = ["id"], childColumns = ["udharId"], onDelete = ForeignKey.CASCADE)],
+    indices = [Index("udharId"), Index("paidAt")]
+)
+data class Repayment(
+    @PrimaryKey(autoGenerate = true) val id: Long = 0,
+    val udharId: Long,
+    val amountPaise: Long,
+    val paidAt: Long = System.currentTimeMillis(),
+    val paymentMode: String = "CASH",
+    val note: String = ""
+)
+
+@Entity(tableName = "upi_reviews", indices = [Index(value = ["fingerprint"], unique = true), Index("createdAt")])
+data class UpiReview(
+    @PrimaryKey(autoGenerate = true) val id: Long = 0,
+    val fingerprint: String,
+    val amountPaise: Long,
+    val direction: String = "UNKNOWN",
+    val counterparty: String = "",
+    val paymentApp: String = "",
+    val createdAt: Long = System.currentTimeMillis(),
+    val status: String = "PENDING"
+)
+
+@Entity(tableName = "app_settings")
+data class AppSetting(@PrimaryKey val key: String, val value: String)
+
+@Dao
+interface KhataDao {
+    @Query("SELECT * FROM transactions ORDER BY createdAt DESC") fun observeAll(): Flow<List<KhataTransaction>>
+    @Query("SELECT * FROM transactions ORDER BY createdAt DESC") suspend fun all(): List<KhataTransaction>
+    @Insert(onConflict = OnConflictStrategy.IGNORE) suspend fun insert(item: KhataTransaction): Long
+    @Update suspend fun update(item: KhataTransaction)
+    @Delete suspend fun delete(item: KhataTransaction)
+
+    @Insert(onConflict = OnConflictStrategy.ABORT) suspend fun insertParty(item: Party): Long
+    @Update suspend fun updateParty(item: Party)
+    @Delete suspend fun deleteParty(item: Party)
+    @Query("SELECT * FROM parties ORDER BY name COLLATE NOCASE") fun observeParties(): Flow<List<Party>>
+    @Query("SELECT * FROM parties WHERE name LIKE '%' || :query || '%' OR mobile LIKE '%' || :query || '%' ORDER BY name") suspend fun searchParties(query: String): List<Party>
+    @Query("SELECT * FROM parties WHERE id = :partyId LIMIT 1") suspend fun party(partyId: Long): Party?
+
+    @Insert(onConflict = OnConflictStrategy.ABORT) suspend fun insertUdhar(item: UdharRecord): Long
+    @Update suspend fun updateUdhar(item: UdharRecord)
+    @Query("SELECT * FROM udhar_records WHERE partyId = :partyId ORDER BY createdAt DESC") fun observeUdharForParty(partyId: Long): Flow<List<UdharRecord>>
+    @Query("SELECT * FROM udhar_records ORDER BY createdAt DESC") fun observeAllUdhar(): Flow<List<UdharRecord>>
+    @Query("SELECT * FROM udhar_records WHERE id = :id LIMIT 1") suspend fun udhar(id: Long): UdharRecord?
+
+    @Insert(onConflict = OnConflictStrategy.ABORT) suspend fun insertRepayment(item: Repayment): Long
+    @Update suspend fun updateRepayment(item: Repayment)
+    @Delete suspend fun deleteRepayment(item: Repayment)
+    @Query("SELECT * FROM repayments WHERE udharId = :udharId ORDER BY paidAt DESC") fun observeRepayments(udharId: Long): Flow<List<Repayment>>
+    @Query("SELECT COALESCE(SUM(amountPaise), 0) FROM repayments WHERE udharId = :udharId") suspend fun repaidAmount(udharId: Long): Long
+
+    @Insert(onConflict = OnConflictStrategy.IGNORE) suspend fun insertUpiReview(item: UpiReview): Long
+    @Query("SELECT * FROM upi_reviews WHERE status = 'PENDING' ORDER BY createdAt DESC") fun observePendingUpiReviews(): Flow<List<UpiReview>>
+    @Update suspend fun updateUpiReview(item: UpiReview)
+
+    @Insert(onConflict = OnConflictStrategy.REPLACE) suspend fun putSetting(item: AppSetting)
+    @Query("SELECT * FROM app_settings ORDER BY key") fun observeSettings(): Flow<List<AppSetting>>
 }
-@Database(entities=[KhataTransaction::class],version=1,exportSchema=true)
-abstract class KhataDatabase:RoomDatabase() {
- abstract fun dao():KhataDao
- companion object {
-  @Volatile private var instance:KhataDatabase?=null
-  fun get(context:android.content.Context):KhataDatabase = instance ?: synchronized(this) { instance ?: Room.databaseBuilder(context.applicationContext,KhataDatabase::class.java,"dailykhata.db").build().also { instance=it } }
- }
+
+@Database(
+    entities = [KhataTransaction::class, Party::class, UdharRecord::class, Repayment::class, UpiReview::class, AppSetting::class],
+    version = 2,
+    exportSchema = true
+)
+abstract class KhataDatabase : RoomDatabase() {
+    abstract fun dao(): KhataDao
+
+    companion object {
+        val MIGRATION_1_2: Migration = object : Migration(1, 2) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL("CREATE TABLE IF NOT EXISTS parties (id INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, name TEXT NOT NULL, mobile TEXT NOT NULL, notes TEXT NOT NULL, createdAt INTEGER NOT NULL)")
+                db.execSQL("CREATE INDEX IF NOT EXISTS index_parties_name ON parties(name)")
+                db.execSQL("CREATE UNIQUE INDEX IF NOT EXISTS index_parties_mobile ON parties(mobile)")
+                db.execSQL("CREATE TABLE IF NOT EXISTS udhar_records (id INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, partyId INTEGER NOT NULL, kind TEXT NOT NULL, amountPaise INTEGER NOT NULL, dueAt INTEGER, note TEXT NOT NULL, createdAt INTEGER NOT NULL, status TEXT NOT NULL, FOREIGN KEY(partyId) REFERENCES parties(id) ON UPDATE NO ACTION ON DELETE RESTRICT)")
+                db.execSQL("CREATE INDEX IF NOT EXISTS index_udhar_records_partyId ON udhar_records(partyId)")
+                db.execSQL("CREATE INDEX IF NOT EXISTS index_udhar_records_createdAt ON udhar_records(createdAt)")
+                db.execSQL("CREATE INDEX IF NOT EXISTS index_udhar_records_status ON udhar_records(status)")
+                db.execSQL("CREATE TABLE IF NOT EXISTS repayments (id INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, udharId INTEGER NOT NULL, amountPaise INTEGER NOT NULL, paidAt INTEGER NOT NULL, paymentMode TEXT NOT NULL, note TEXT NOT NULL, FOREIGN KEY(udharId) REFERENCES udhar_records(id) ON UPDATE NO ACTION ON DELETE CASCADE)")
+                db.execSQL("CREATE INDEX IF NOT EXISTS index_repayments_udharId ON repayments(udharId)")
+                db.execSQL("CREATE INDEX IF NOT EXISTS index_repayments_paidAt ON repayments(paidAt)")
+                db.execSQL("CREATE TABLE IF NOT EXISTS upi_reviews (id INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, fingerprint TEXT NOT NULL, amountPaise INTEGER NOT NULL, direction TEXT NOT NULL, counterparty TEXT NOT NULL, paymentApp TEXT NOT NULL, createdAt INTEGER NOT NULL, status TEXT NOT NULL)")
+                db.execSQL("CREATE UNIQUE INDEX IF NOT EXISTS index_upi_reviews_fingerprint ON upi_reviews(fingerprint)")
+                db.execSQL("CREATE INDEX IF NOT EXISTS index_upi_reviews_createdAt ON upi_reviews(createdAt)")
+                db.execSQL("CREATE TABLE IF NOT EXISTS app_settings (key TEXT NOT NULL PRIMARY KEY, value TEXT NOT NULL)")
+            }
+        }
+
+        @Volatile private var instance: KhataDatabase? = null
+        fun get(context: Context): KhataDatabase = instance ?: synchronized(this) {
+            instance ?: Room.databaseBuilder(context.applicationContext, KhataDatabase::class.java, "dailykhata.db")
+                .addMigrations(MIGRATION_1_2)
+                .build().also { instance = it }
+        }
+    }
 }
+
 object MoneyMath {
- fun balance(rows:List<KhataTransaction>):Long=rows.fold(0L) { total, row -> Math.addExact(total, when(row.kind) { "INCOME","UDHAR_TAKEN","REPAYMENT_IN" -> row.amountPaise; "EXPENSE","UDHAR_GIVEN","REPAYMENT_OUT" -> -row.amountPaise; else -> 0L }) }
- fun total(rows:List<KhataTransaction>,kind:String):Long=rows.filter { it.kind==kind }.sumOf { it.amountPaise }
+    fun balance(rows: List<KhataTransaction>): Long = rows.fold(0L) { total, row ->
+        Math.addExact(total, when (row.kind) {
+            "INCOME", "UDHAR_TAKEN", "REPAYMENT_IN" -> row.amountPaise
+            "EXPENSE", "UDHAR_GIVEN", "REPAYMENT_OUT" -> -row.amountPaise
+            else -> 0L
+        })
+    }
+    fun total(rows: List<KhataTransaction>, kind: String): Long =
+        rows.filter { it.kind == kind }.fold(0L) { total, row -> Math.addExact(total, row.amountPaise) }
 }
