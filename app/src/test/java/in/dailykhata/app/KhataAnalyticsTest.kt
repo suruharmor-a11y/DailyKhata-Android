@@ -33,6 +33,23 @@ class KhataAnalyticsTest {
         assertEquals(1, KhataAnalytics.forMonth(listOf(jan, feb), YearMonth.of(2025, 2), zone).size)
     }
 
+    @Test fun customDateRangeIncludesBothBoundaryDates() {
+        val zone = ZoneId.of("UTC")
+        val first = row(100, "INCOME", at = java.time.Instant.parse("2025-01-01T00:00:00Z").toEpochMilli())
+        val middle = row(200, "EXPENSE", at = java.time.Instant.parse("2025-01-15T12:00:00Z").toEpochMilli())
+        val last = row(300, "INCOME", at = java.time.Instant.parse("2025-01-31T23:59:59Z").toEpochMilli())
+        val outside = row(400, "INCOME", at = java.time.Instant.parse("2025-02-01T00:00:00Z").toEpochMilli())
+        assertEquals(listOf(first, middle, last), KhataAnalytics.forDateRange(
+            listOf(first, middle, last, outside), LocalDate.of(2025, 1, 1), LocalDate.of(2025, 1, 31), zone
+        ))
+    }
+
+    @Test fun customDateRangeRejectsReversedDates() {
+        assertThrows(IllegalArgumentException::class.java) {
+            KhataAnalytics.forDateRange(emptyList(), LocalDate.of(2025, 2, 1), LocalDate.of(2025, 1, 1), ZoneId.of("UTC"))
+        }
+    }
+
     @Test fun duplicateUpiFingerprintIsDetectedOnlyWhenPresent() {
         val rows = listOf(row(100, "UPI_REVIEW", fingerprint = "abc"))
         assertTrue(KhataAnalytics.isDuplicateUpi(rows, "abc"))
