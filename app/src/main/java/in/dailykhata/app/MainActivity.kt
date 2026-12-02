@@ -63,22 +63,26 @@ class MainActivity:ComponentActivity() { override fun onCreate(savedInstanceStat
  val context=LocalContext.current
  var shareDraft by remember { mutableStateOf("") }
  var shareOpen by remember { mutableStateOf(false) }
- val dailyText="DailyKhata • $today
-आय ₹${daily.incomePaise/100.0}
-खर्च ₹${daily.expensePaise/100.0}
-Cash ₹${daily.cashNetPaise/100.0}
-UPI ₹${daily.upiNetPaise/100.0}
-उधार दिया ₹${daily.udharGivenPaise/100.0}
-उधार लिया ₹${daily.udharTakenPaise/100.0}
-वसूली ₹${daily.recoveredPaise/100.0}"
- val monthlyText="DailyKhata • $month
-आय ₹${monthly.incomePaise/100.0}
-खर्च ₹${monthly.expensePaise/100.0}
-Cash ₹${monthly.cashNetPaise/100.0}
-UPI ₹${monthly.upiNetPaise/100.0}
-उधार दिया ₹${monthly.udharGivenPaise/100.0}
-उधार लिया ₹${monthly.udharTakenPaise/100.0}
-वसूली ₹${monthly.recoveredPaise/100.0}"
+ val dailyText = listOf(
+  "DailyKhata • $today",
+  "आय ₹${daily.incomePaise / 100.0}",
+  "खर्च ₹${daily.expensePaise / 100.0}",
+  "Cash ₹${daily.cashNetPaise / 100.0}",
+  "UPI ₹${daily.upiNetPaise / 100.0}",
+  "उधार दिया ₹${daily.udharGivenPaise / 100.0}",
+  "उधार लिया ₹${daily.udharTakenPaise / 100.0}",
+  "वसूली ₹${daily.recoveredPaise / 100.0}"
+ ).joinToString("\n")
+ val monthlyText = listOf(
+  "DailyKhata • $month",
+  "आय ₹${monthly.incomePaise / 100.0}",
+  "खर्च ₹${monthly.expensePaise / 100.0}",
+  "Cash ₹${monthly.cashNetPaise / 100.0}",
+  "UPI ₹${monthly.upiNetPaise / 100.0}",
+  "उधार दिया ₹${monthly.udharGivenPaise / 100.0}",
+  "उधार लिया ₹${monthly.udharTakenPaise / 100.0}",
+  "वसूली ₹${monthly.recoveredPaise / 100.0}"
+ ).joinToString("\n")
  Column(mod.padding(14.dp)) {
   Row(horizontalArrangement=Arrangement.spacedBy(8.dp)) {
    Button(onClick={shareDraft=dailyText;shareOpen=true}) { Text("दैनिक शेयर") }
