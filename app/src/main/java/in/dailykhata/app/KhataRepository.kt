@@ -9,6 +9,35 @@ import androidx.room.withTransaction
 class KhataRepository(private val database: KhataDatabase) {
     private val dao = database.dao()
 
+    suspend fun createBackupSnapshot(): BackupSnapshot = database.withTransaction {
+        BackupSnapshot(
+            transactions = dao.all(),
+            parties = dao.allParties(),
+            udharRecords = dao.allUdhar(),
+            repayments = dao.allRepayments(),
+            upiReviews = dao.allUpiReviews(),
+            settings = dao.allSettings()
+        )
+    }
+
+    suspend fun restoreBackupSnapshot(snapshot: BackupSnapshot) {
+        snapshot.validate()
+        database.withTransaction {
+            dao.clearRepayments()
+            dao.clearUdhar()
+            dao.clearParties()
+            dao.clearTransactions()
+            dao.clearUpiReviews()
+            dao.clearSettings()
+            if (snapshot.parties.isNotEmpty()) dao.insertParties(snapshot.parties)
+            if (snapshot.transactions.isNotEmpty()) dao.insertTransactions(snapshot.transactions)
+            if (snapshot.udharRecords.isNotEmpty()) dao.insertUdharRecords(snapshot.udharRecords)
+            if (snapshot.repayments.isNotEmpty()) dao.insertRepayments(snapshot.repayments)
+            if (snapshot.upiReviews.isNotEmpty()) dao.insertUpiReviews(snapshot.upiReviews)
+            if (snapshot.settings.isNotEmpty()) dao.insertSettings(snapshot.settings)
+        }
+    }
+
     suspend fun addParty(name: String, mobile: String = "", notes: String = ""): Long {
         require(name.isNotBlank()) { "पार्टी का नाम जरूरी है" }
         return dao.insertParty(Party(name = name.trim(), mobile = mobile.trim(), notes = notes.trim()))
