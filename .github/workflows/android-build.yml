@@ -173,10 +173,12 @@ jobs:
     name: Android instrumentation tests (isolated emulator)
     needs: compile-and-unit
     runs-on: ubuntu-latest
-    timeout-minutes: 50
+    timeout-minutes: 60
     concurrency:
       group: dailykhata-emulator
       cancel-in-progress: false
+    env:
+      ANDROID_I_WANT_MY_TCG: "yes"
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-java@v4
@@ -189,8 +191,8 @@ jobs:
           cmdline-tools-version: 12266719
           accept-android-sdk-licenses: true
           packages: platform-tools
-      - name: Install Android 34 emulator image and build tools
-        run: sdkmanager "platforms;android-35" "build-tools;35.0.0" "platforms;android-34" "system-images;android-34;google_apis;x86_64"
+      - name: Install Android emulator image and build tools
+        run: sdkmanager "platforms;android-35" "build-tools;35.0.0" "platforms;android-34" "system-images;android-30;google_apis;x86"
       - uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: '8.7'
@@ -210,12 +212,12 @@ jobs:
       - name: Android instrumentation tests
         uses: reactivecircus/android-emulator-runner@v2
         with:
-          api-level: 34
+          api-level: 30
           target: google_apis
-          arch: x86_64
+          arch: x86
           profile: pixel_2
-          cores: 2
-          emulator-boot-timeout: 900
+          cores: 1
+          emulator-boot-timeout: 1800
           emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -noaudio -no-boot-anim
           disable-animations: true
           script: adb start-server && adb wait-for-device && adb shell getprop ro.build.version.sdk && adb shell pm list packages >/dev/null && adb devices -l && ./gradlew --no-daemon :app:connectedDebugAndroidTest
