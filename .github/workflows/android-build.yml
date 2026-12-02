@@ -1,0 +1,47 @@
+name: DailyKhata Android Build
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  android:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: android-actions/setup-android@v3
+      - name: Install Android SDK
+        run: sdkmanager "platforms;android-35" "build-tools;35.0.0"
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.7'
+      - name: Generate Gradle Wrapper
+        run: gradle wrapper --gradle-version 8.7 --distribution-type bin
+      - name: Verify wrapper
+        run: ./gradlew --version
+      - name: Resolve dependencies
+        run: ./gradlew --no-daemon :app:dependencies
+      - name: Unit tests
+        run: ./gradlew --no-daemon :app:testDebugUnitTest
+      - name: Build APK
+        run: ./gradlew --no-daemon :app:assembleDebug
+      - name: Verify APK and checksum
+        run: |
+          set -euo pipefail
+          APK=app/build/outputs/apk/debug/app-debug.apk
+          test -s "$APK"
+          mkdir -p release
+          cp "$APK" release/DailyKhata-v0.4.0-debug.apk
+          sha256sum release/DailyKhata-v0.4.0-debug.apk | tee release/SHA256SUMS.txt
+          stat -c 'APK_SIZE_BYTES=%s' release/DailyKhata-v0.4.0-debug.apk | tee release/BUILD-INFO.txt
+      - uses: actions/upload-artifact@v4
+        with:
+          name: DailyKhata-v0.4.0-debug
+          path: release/*
+          if-no-files-found: error
+          retention-days: 30
