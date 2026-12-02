@@ -14,7 +14,7 @@ data class KhataTransaction(
     val paymentMode: String,
     val party: String = "",
     val note: String = "",
-    @ColumnInfo(defaultValue = "'OTHER'") val category: String = "OTHER",
+    val category: String = "OTHER",
     val createdAt: Long = System.currentTimeMillis(),
     val fingerprint: String = ""
 )
@@ -166,7 +166,13 @@ abstract class KhataDatabase : RoomDatabase() {
                 // Rebuild the index before Room validates the v3 schema.
                 db.execSQL("DROP INDEX IF EXISTS index_parties_mobile")
                 db.execSQL("CREATE INDEX IF NOT EXISTS index_parties_mobile ON parties(mobile)")
-                db.execSQL("ALTER TABLE transactions ADD COLUMN category TEXT NOT NULL DEFAULT 'OTHER'")
+                // Rebuild without a SQL DEFAULT so the persisted v3 schema matches the Room entity.
+                // Preserve primary keys, timestamps, fingerprints and all historical transaction values.
+                db.execSQL("CREATE TABLE IF NOT EXISTS transactions_new (id INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, amountPaise INTEGER NOT NULL, kind TEXT NOT NULL, paymentMode TEXT NOT NULL, party TEXT NOT NULL, note TEXT NOT NULL, category TEXT NOT NULL, createdAt INTEGER NOT NULL, fingerprint TEXT NOT NULL)")
+                db.execSQL("INSERT INTO transactions_new (id, amountPaise, kind, paymentMode, party, note, category, createdAt, fingerprint) SELECT id, amountPaise, kind, paymentMode, party, note, 'OTHER', createdAt, fingerprint FROM transactions")
+                db.execSQL("DROP TABLE transactions")
+                db.execSQL("ALTER TABLE transactions_new RENAME TO transactions")
+                db.execSQL("CREATE UNIQUE INDEX IF NOT EXISTS index_transactions_fingerprint ON transactions(fingerprint)")
             }
         }
 
