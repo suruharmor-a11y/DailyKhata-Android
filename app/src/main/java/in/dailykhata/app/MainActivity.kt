@@ -101,7 +101,7 @@ class MainActivity:ComponentActivity() { override fun onCreate(savedInstanceStat
   }
   Divider()
   Text("श्रेणी के अनुसार कुल राशि",style=MaterialTheme.typography.titleLarge)
-  categoryTotals.forEach { (category,total) -> ListItem(headlineContent={Text(category)},trailingContent={Text("₹"+ "%.2f".format(total/100.0))}) }
+  KhataAnalytics.categoryTotals(rows).forEach { (category,total) -> ListItem(headlineContent={Text(category)},trailingContent={Text("₹"+ "%.2f".format(total/100.0))}) }
  }
  if(shareOpen) AlertDialog(
   onDismissRequest={shareOpen=false},
