@@ -31,7 +31,8 @@ class MainActivity:ComponentActivity() { override fun onCreate(savedInstanceStat
     "उधार"->UdharManagementScreen(dao,repository,Modifier.padding(pad))
     "लेजर"->Ledger(rows,Modifier.padding(pad))
     "रिपोर्ट"->Reports(rows,Modifier.padding(pad))
-    "UPI Inbox"->UpiReviewScreen(dao,repository,Modifier.padding(pad))\n    "Backup"->BackupRestoreScreen(repository,Modifier.padding(pad))
+    "UPI Inbox"->UpiReviewScreen(dao,repository,Modifier.padding(pad))
+    "Backup"->BackupRestoreScreen(repository,Modifier.padding(pad))
     else->Home(rows,Modifier.padding(pad),{edit=it;add=true},{scope.launch{dao.delete(it)}})
    }
   }
@@ -62,8 +63,22 @@ class MainActivity:ComponentActivity() { override fun onCreate(savedInstanceStat
  val context=LocalContext.current
  var shareDraft by remember { mutableStateOf("") }
  var shareOpen by remember { mutableStateOf(false) }
- val dailyText="DailyKhata • $today\nआय ₹${daily.incomePaise/100.0}\nखर्च ₹${daily.expensePaise/100.0}\nCash ₹${daily.cashNetPaise/100.0}\nUPI ₹${daily.upiNetPaise/100.0}\nउधार दिया ₹${daily.udharGivenPaise/100.0}\nउधार लिया ₹${daily.udharTakenPaise/100.0}\nवसूली ₹${daily.recoveredPaise/100.0}"
- val monthlyText="DailyKhata • $month\nआय ₹${monthly.incomePaise/100.0}\nखर्च ₹${monthly.expensePaise/100.0}\nCash ₹${monthly.cashNetPaise/100.0}\nUPI ₹${monthly.upiNetPaise/100.0}\nउधार दिया ₹${monthly.udharGivenPaise/100.0}\nउधार लिया ₹${monthly.udharTakenPaise/100.0}\nवसूली ₹${monthly.recoveredPaise/100.0}"
+ val dailyText="DailyKhata • $today
+आय ₹${daily.incomePaise/100.0}
+खर्च ₹${daily.expensePaise/100.0}
+Cash ₹${daily.cashNetPaise/100.0}
+UPI ₹${daily.upiNetPaise/100.0}
+उधार दिया ₹${daily.udharGivenPaise/100.0}
+उधार लिया ₹${daily.udharTakenPaise/100.0}
+वसूली ₹${daily.recoveredPaise/100.0}"
+ val monthlyText="DailyKhata • $month
+आय ₹${monthly.incomePaise/100.0}
+खर्च ₹${monthly.expensePaise/100.0}
+Cash ₹${monthly.cashNetPaise/100.0}
+UPI ₹${monthly.upiNetPaise/100.0}
+उधार दिया ₹${monthly.udharGivenPaise/100.0}
+उधार लिया ₹${monthly.udharTakenPaise/100.0}
+वसूली ₹${monthly.recoveredPaise/100.0}"
  Column(mod.padding(14.dp)) {
   Row(horizontalArrangement=Arrangement.spacedBy(8.dp)) {
    Button(onClick={shareDraft=dailyText;shareOpen=true}) { Text("दैनिक शेयर") }
