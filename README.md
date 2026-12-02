@@ -1,0 +1,4 @@
+# DailyKhata v0.4.0 — Fresh Reconstruction
+Fresh Kotlin/Compose/Room reconstruction from requirements; not an exact recovery of earlier source ZIPs.
+Included: Hindi dashboard; income/expense; cash/UPI/other; udhar given/taken; repayment in/out; party summary ledger; monthly category totals; transaction add/edit/delete; notification-listener UPI review queue; Room unique fingerprint; AES-GCM encrypted JSON backup core; arithmetic unit tests.
+Limitations: backup file-picker/export and restore UI not wired; WhatsApp/SMS sharing UI not implemented; UPI parser is heuristic and requires user-granted Notification Access and review; approval currently classifies as UPI expense; ledger is aggregate only; reports are basic; no historical data migration. Backup key derivation uses SHA-256(passphrase+salt), not PBKDF2/Argon2 or Android Keystore. Debug APK is for testing.
