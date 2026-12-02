@@ -1,4 +1,4 @@
-package in.dailykhata.app
+package com.dailykhata.app
 import org.junit.Assert.assertEquals
 import org.junit.Test
 class MoneyMathTest {
