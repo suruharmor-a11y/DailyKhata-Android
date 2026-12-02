@@ -36,7 +36,7 @@ class MainActivity:ComponentActivity() { override fun onCreate(savedInstanceStat
    }
   }
  }
- if(add) EntryDialog(edit,{add=false}){item->scope.launch{if(item.id==0L)dao.insert(item)else dao.update(item)};add=false}
+ if(add) EntryDialog(edit,{add=false}){item->scope.launch{if(item.id==0L)dao.insert(item.copy(fingerprint=item.fingerprint.ifBlank { java.util.UUID.randomUUID().toString() }))else dao.update(item)};add=false}
 }
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable fun Home(rows:List<KhataTransaction>,mod:Modifier,onEdit:(KhataTransaction)->Unit,onDelete:(KhataTransaction)->Unit) {
