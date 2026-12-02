@@ -11,7 +11,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import kotlinx.coroutines.launch
 
 @Composable
-fun UpiReviewScreen(dao: KhataDao, modifier: Modifier = Modifier) {
+fun UpiReviewScreen(dao: KhataDao, repository: KhataRepository, modifier: Modifier = Modifier) {
     val reviews by dao.observePendingUpiReviews().collectAsStateWithLifecycle(emptyList())
     val scope = rememberCoroutineScope()
     Column(modifier.fillMaxSize().padding(12.dp)) {
@@ -29,18 +29,16 @@ fun UpiReviewScreen(dao: KhataDao, modifier: Modifier = Modifier) {
                         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                             Button(onClick = {
                                 scope.launch {
-                                    val id = dao.insert(KhataTransaction(amountPaise = review.amountPaise, kind = "INCOME", paymentMode = "UPI", party = review.counterparty, note = "UPI पुष्टि: " + review.paymentApp, createdAt = review.createdAt, fingerprint = "UPI:" + review.fingerprint))
-                                    if (id > 0L) dao.updateUpiReview(review.copy(direction = "INCOME", status = "APPROVED"))
+                                    repository.approveUpiReview(review.id, "INCOME")
                                 }
                             }) { Text("आय") }
                             Button(onClick = {
                                 scope.launch {
-                                    val id = dao.insert(KhataTransaction(amountPaise = review.amountPaise, kind = "EXPENSE", paymentMode = "UPI", party = review.counterparty, note = "UPI पुष्टि: " + review.paymentApp, createdAt = review.createdAt, fingerprint = "UPI:" + review.fingerprint))
-                                    if (id > 0L) dao.updateUpiReview(review.copy(direction = "EXPENSE", status = "APPROVED"))
+                                    repository.approveUpiReview(review.id, "EXPENSE")
                                 }
                             }) { Text("खर्च") }
                             OutlinedButton(onClick = {
-                                scope.launch { dao.updateUpiReview(review.copy(status = "REJECTED")) }
+                                scope.launch { repository.rejectUpiReview(review.id) }
                             }) { Text("रद्द") }
                         }
                     }
