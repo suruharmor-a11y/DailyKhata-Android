@@ -19,6 +19,6 @@ abstract class KhataDatabase:RoomDatabase() {
  }
 }
 object MoneyMath {
- fun balance(rows:List<KhataTransaction>):Long=rows.sumOf { when(it.kind) { "INCOME","UDHAR_GIVEN","REPAYMENT_IN" -> it.amountPaise; "EXPENSE","UDHAR_TAKEN","REPAYMENT_OUT" -> -it.amountPaise; else -> 0L } }
+ fun balance(rows:List<KhataTransaction>):Long=rows.fold(0L) { total, row -> Math.addExact(total, when(row.kind) { "INCOME","UDHAR_TAKEN","REPAYMENT_IN" -> row.amountPaise; "EXPENSE","UDHAR_GIVEN","REPAYMENT_OUT" -> -row.amountPaise; else -> 0L }) }
  fun total(rows:List<KhataTransaction>,kind:String):Long=rows.filter { it.kind==kind }.sumOf { it.amountPaise }
 }
