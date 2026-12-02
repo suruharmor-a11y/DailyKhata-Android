@@ -9,6 +9,23 @@ import androidx.room.withTransaction
 class KhataRepository(private val database: KhataDatabase) {
     private val dao = database.dao()
 
+    suspend fun addParty(name: String, mobile: String = "", notes: String = ""): Long {
+        require(name.isNotBlank()) { "पार्टी का नाम जरूरी है" }
+        return dao.insertParty(Party(name = name.trim(), mobile = mobile.trim(), notes = notes.trim()))
+    }
+
+    suspend fun updateParty(party: Party, name: String, mobile: String, notes: String) {
+        require(name.isNotBlank()) { "पार्टी का नाम जरूरी है" }
+        dao.updateParty(party.copy(name = name.trim(), mobile = mobile.trim(), notes = notes.trim()))
+    }
+
+    suspend fun addUdhar(partyId: Long, kind: String, amountPaise: Long, dueAt: Long? = null, note: String = ""): Long {
+        require(kind == "UDHAR_GIVEN" || kind == "UDHAR_TAKEN") { "उधार का प्रकार अमान्य है" }
+        require(amountPaise > 0L) { "राशि शून्य से अधिक होनी चाहिए" }
+        require(dao.party(partyId) != null) { "पार्टी नहीं मिली" }
+        return dao.insertUdhar(UdharRecord(partyId = partyId, kind = kind, amountPaise = amountPaise, dueAt = dueAt, note = note.trim()))
+    }
+
     suspend fun addRepayment(udharId: Long, amountPaise: Long, paymentMode: String, note: String = "", paidAt: Long = System.currentTimeMillis()): Long {
         require(amountPaise > 0L) { "राशि शून्य से अधिक होनी चाहिए" }
         return database.withTransaction {
