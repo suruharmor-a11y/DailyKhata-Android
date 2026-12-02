@@ -25,8 +25,16 @@ jobs:
       - uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: '8.7'
-      - name: Generate Gradle Wrapper
-        run: gradle wrapper --gradle-version 8.7 --distribution-type bin
+      - name: Generate Gradle Wrapper outside project configuration
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p "$RUNNER_TEMP/gradle-wrapper"
+          cd "$RUNNER_TEMP/gradle-wrapper"
+          gradle wrapper --gradle-version 8.7 --distribution-type bin
+          cp gradlew gradlew.bat "$GITHUB_WORKSPACE/"
+          mkdir -p "$GITHUB_WORKSPACE/gradle/wrapper"
+          cp gradle/wrapper/* "$GITHUB_WORKSPACE/gradle/wrapper/"
       - name: Verify wrapper
         run: ./gradlew --version
       - name: Resolve dependencies
@@ -35,7 +43,8 @@ jobs:
         run: ./gradlew --no-daemon :app:testDebugUnitTest
       - name: Build APK
         run: ./gradlew --no-daemon :app:assembleDebug
-      - name: Verify APK and checksum
+      - name: Verify APK, checksum and source archive
+        shell: bash
         run: |
           set -euo pipefail
           APK=app/build/outputs/apk/debug/app-debug.apk
@@ -44,9 +53,11 @@ jobs:
           cp "$APK" release/DailyKhata-v0.4.0-debug.apk
           sha256sum release/DailyKhata-v0.4.0-debug.apk | tee release/SHA256SUMS.txt
           stat -c 'APK_SIZE_BYTES=%s' release/DailyKhata-v0.4.0-debug.apk | tee release/BUILD-INFO.txt
+          zip -r release/DailyKhata-v0.4.0-Final-Source.zip . -x './.git/*' './.gradle/*' './app/build/*' './release/*' './**/build/*'
+          test -s release/DailyKhata-v0.4.0-Final-Source.zip
       - uses: actions/upload-artifact@v4
         with:
-          name: DailyKhata-v0.4.0-debug
+          name: DailyKhata-v0.4.0-APK-and-Source
           path: release/*
           if-no-files-found: error
           retention-days: 30
