@@ -1,6 +1,6 @@
 package com.dailykhata.app
 
-import androidx.compose.ui.test.assertExists
+import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
@@ -16,14 +16,14 @@ class MainActivitySmokeTest {
 
     @Test
     fun dashboardLaunchesAndPartyNavigationWorks() {
-        composeRule.onNodeWithText("आपका हिसाब").assertExists()
+        composeRule.onNodeWithText("आपका हिसाब").assertIsDisplayed()
         composeRule.onNodeWithText("पार्टी").performClick()
-        composeRule.onNodeWithText("पार्टी प्रबंधन").assertExists()
+        composeRule.onNodeWithText("पार्टी प्रबंधन").assertIsDisplayed()
     }
 
     @Test
     fun backupScreenCanBeOpened() {
         composeRule.onNodeWithText("Backup").performClick()
-        composeRule.onNodeWithText("Backup और Restore").assertExists()
+        composeRule.onNodeWithText("Backup और Restore").assertIsDisplayed()
     }
 }
