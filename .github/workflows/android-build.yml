@@ -249,3 +249,53 @@ jobs:
             app/build/outputs/connected_android_test_additional_output/**
           if-no-files-found: ignore
           retention-days: 90
+
+  publish-github-release:
+    name: Publish verified GitHub Release
+    needs: [build-and-verify-apk, instrumentation-tests]
+    if: needs.build-and-verify-apk.result == 'success' && needs.instrumentation-tests.result == 'success'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write
+      actions: read
+    steps:
+      - name: Download verified APK artifact
+        uses: actions/download-artifact@v4
+        with:
+          name: DailyKhata-Android-Final-APK
+          path: release-assets
+      - name: Download verified source artifact
+        uses: actions/download-artifact@v4
+        with:
+          name: DailyKhata-Android-Final-Source
+          path: release-assets
+      - name: Download instrumentation reports
+        uses: actions/download-artifact@v4
+        with:
+          name: DailyKhata-Test-Reports
+          path: test-reports/instrumentation
+      - name: Download unit test reports
+        uses: actions/download-artifact@v4
+        with:
+          name: DailyKhata-Unit-Test-Reports
+          path: test-reports/unit
+      - name: Package test reports
+        run: zip -r release-assets/DailyKhata-Test-Reports.zip test-reports
+      - name: Publish APK and source as GitHub Release assets
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          VERSION_NAME="$(sed -n 's/^VERSION_NAME=//p' release-assets/BUILD-INFO.txt)"
+          test -n "$VERSION_NAME"
+          TAG="v${VERSION_NAME}-build-${GITHUB_RUN_NUMBER}"
+          gh release create "$TAG" \
+            release-assets/*.apk \
+            release-assets/DailyKhata-Android-Final-Source.zip \
+            release-assets/BUILD-INFO.txt \
+            release-assets/SHA256SUMS.txt \
+            release-assets/DailyKhata-Test-Reports.zip \
+            --title "DailyKhata v${VERSION_NAME} verified build ${GITHUB_RUN_NUMBER}" \
+            --notes "Automated release from commit ${GITHUB_SHA}. APK and source artifacts were signature/hash checked by CI. Instrumentation and JVM unit tests both completed successfully for this release."
