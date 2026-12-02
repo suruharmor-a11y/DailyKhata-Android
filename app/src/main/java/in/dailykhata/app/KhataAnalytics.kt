@@ -43,6 +43,11 @@ object KhataAnalytics {
     fun forMonth(rows: List<KhataTransaction>, month: YearMonth, zone: ZoneId = ZoneId.systemDefault()): List<KhataTransaction> =
         rows.filter { YearMonth.from(dateOf(it, zone)) == month }
 
+    fun forDateRange(rows: List<KhataTransaction>, start: LocalDate, end: LocalDate, zone: ZoneId = ZoneId.systemDefault()): List<KhataTransaction> {
+        require(!end.isBefore(start)) { "अंतिम तारीख शुरुआती तारीख से पहले नहीं हो सकती" }
+        return rows.filter { val date = dateOf(it, zone); !date.isBefore(start) && !date.isAfter(end) }
+    }
+
     fun summary(rows: List<KhataTransaction>): KhataSummary = KhataSummary(
         incomePaise = sum(rows, "INCOME"),
         expensePaise = sum(rows, "EXPENSE"),
