@@ -82,7 +82,7 @@ class MainActivity:AppCompatActivity() {
   ){pad->
    when(page) {
     "Transactions"->Transactions(rows,Modifier.padding(pad),{edit=it;add=true},{scope.launch{dao.delete(it)}})
-    "Khata"->PartyManagementScreen(dao,repository,Modifier.padding(pad))
+    "Khata"->PartyManagementScreen(dao,repository,onOpenUdhar={page="Udhar"},onOpenLedger={page="Ledger"},modifier=Modifier.padding(pad))
     "Udhar"->UdharManagementScreen(dao,repository,Modifier.padding(pad))
     "Ledger"->PartyLedgerScreen(dao,Modifier.padding(pad))
     "Reports"->Reports(rows,Modifier.padding(pad))
