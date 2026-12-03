@@ -14,7 +14,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import kotlinx.coroutines.launch
 
 @Composable
-fun PartyManagementScreen(dao: KhataDao, repository: KhataRepository, modifier: Modifier = Modifier) {
+fun PartyManagementScreen(dao: KhataDao, repository: KhataRepository, onOpenUdhar: () -> Unit = {}, onOpenLedger: () -> Unit = {}, modifier: Modifier = Modifier) {
     val parties by dao.observeParties().collectAsStateWithLifecycle(emptyList())
     val scope = rememberCoroutineScope()
     var editing by remember { mutableStateOf<Party?>(null) }
@@ -26,6 +26,14 @@ fun PartyManagementScreen(dao: KhataDao, repository: KhataRepository, modifier: 
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
             Text(stringResource(R.string.party_management), style = MaterialTheme.typography.headlineSmall)
             Button(onClick = { editing = null; name = ""; mobile = ""; error = ""; show = true }) { Text(stringResource(R.string.new_party)) }
+        }
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
+            OutlinedButton(onClick = onOpenUdhar, modifier = Modifier.weight(1f)) {
+                Text(stringResource(R.string.open_udhar))
+            }
+            OutlinedButton(onClick = onOpenLedger, modifier = Modifier.weight(1f)) {
+                Text(stringResource(R.string.open_ledger))
+            }
         }
         LazyColumn {
             items(parties, key = { it.id }) { party ->
