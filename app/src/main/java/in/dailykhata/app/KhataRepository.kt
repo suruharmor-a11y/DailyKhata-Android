@@ -46,6 +46,37 @@ class KhataRepository(private val database: KhataDatabase) {
         }
     }
 
+    suspend fun recordInternalTransfer(
+        fromAccount: String,
+        toAccount: String,
+        amountPaise: Long,
+        reference: String? = null,
+        note: String = "",
+        at: Long = System.currentTimeMillis()
+    ): String {
+        val supported = setOf("CASH", "UPI", "GOOGLE_PAY", "PHONEPE", "PAYTM", "BHIM", "BANK_TRANSFER", "OTHER")
+        require(fromAccount in supported && toAccount in supported) { "खाता माध्यम अमान्य है" }
+        require(fromAccount != toAccount) { "स्रोत और गंतव्य खाता अलग होने चाहिए" }
+        require(amountPaise > 0L) { "राशि शून्य से अधिक होनी चाहिए" }
+        val groupId = java.util.UUID.randomUUID().toString()
+        database.withTransaction {
+            val outId = dao.insert(KhataTransaction(
+                amountPaise = amountPaise, kind = "TRANSFER_OUT", paymentMode = fromAccount,
+                note = note.trim(), createdAt = at, fingerprint = "TRANSFER:$groupId:OUT",
+                reference = reference?.trim()?.ifBlank { null }, source = "INTERNAL_TRANSFER",
+                transferGroupId = groupId
+            ))
+            val inId = dao.insert(KhataTransaction(
+                amountPaise = amountPaise, kind = "TRANSFER_IN", paymentMode = toAccount,
+                note = note.trim(), createdAt = at, fingerprint = "TRANSFER:$groupId:IN",
+                reference = reference?.trim()?.ifBlank { null }, source = "INTERNAL_TRANSFER",
+                transferGroupId = groupId
+            ))
+            require(outId > 0L && inId > 0L) { "आंतरिक ट्रांसफर सेव नहीं हुआ" }
+        }
+        return groupId
+    }
+
     suspend fun addParty(name: String, mobile: String = "", notes: String = ""): Long {
         require(name.isNotBlank()) { "पार्टी का नाम जरूरी है" }
         return dao.insertParty(Party(name = name.trim(), mobile = mobile.trim(), notes = notes.trim()))
