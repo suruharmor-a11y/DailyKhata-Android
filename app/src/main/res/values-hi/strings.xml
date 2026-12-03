@@ -177,4 +177,11 @@
     <string name="period_transactions">अवधि में लेन-देन: %1$d • आय ₹%2$.2f • खर्च ₹%3$.2f</string>
     <string name="share_report">रिपोर्ट शेयर करें</string>
     <string name="party_report_title">पार्टी रिपोर्ट</string>
+    <string name="period_label">अवधि: %1$s से %2$s</string>
+    <string name="income_in_period">इस अवधि की आय: ₹%1$s</string>
+    <string name="expense_in_period">इस अवधि का खर्च: ₹%1$s</string>
+    <string name="remaining_receivable">बाकी लेना: ₹%1$s</string>
+    <string name="remaining_payable">बाकी देना: ₹%1$s</string>
+    <string name="credit_given_label">कुल उधार दिया: ₹%1$s</string>
+    <string name="credit_taken_label">कुल उधार लिया: ₹%1$s</string>
 </resources>
