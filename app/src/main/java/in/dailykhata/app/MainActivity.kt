@@ -26,18 +26,33 @@ class MainActivity:ComponentActivity() { override fun onCreate(savedInstanceStat
  val rows by dao.observeAll().collectAsStateWithLifecycle(emptyList())
  val udharRows by dao.observeAllUdhar().collectAsStateWithLifecycle(emptyList())
  val repaymentRows by dao.observeAllRepayments().collectAsStateWithLifecycle(emptyList())
- var add by remember { mutableStateOf(false) }; var page by remember { mutableStateOf("होम") }; var edit by remember { mutableStateOf<KhataTransaction?>(null) }
- MaterialTheme(colorScheme=darkColorScheme(primary=androidx.compose.ui.graphics.Color(0xFFE4B94F),background=androidx.compose.ui.graphics.Color(0xFF101B35),surface=androidx.compose.ui.graphics.Color(0xFF1C2B49))) {
-  Scaffold(topBar={ TopAppBar(title={Text("DailyKhata • v0.4.0")}) },floatingActionButton={FloatingActionButton(onClick={edit=null;add=true}){Text("+")}},
-   bottomBar={NavigationBar{listOf("होम","पार्टी","उधार","लेजर","रिपोर्ट","UPI Inbox","Backup","Settings").forEach{NavigationBarItem(selected=page==it,onClick={page=it},icon={Text(it.take(1))},label={Text(it)})}}}){pad->
+ var add by remember { mutableStateOf(false) }; var page by remember { mutableStateOf("Home") }; var edit by remember { mutableStateOf<KhataTransaction?>(null) }
+ MaterialTheme(colorScheme=darkColorScheme(
+  primary=androidx.compose.ui.graphics.Color(0xFFFFC94A),
+  onPrimary=androidx.compose.ui.graphics.Color(0xFF101827),
+  secondary=androidx.compose.ui.graphics.Color(0xFFD9AD45),
+  background=androidx.compose.ui.graphics.Color(0xFF071326),
+  surface=androidx.compose.ui.graphics.Color(0xFF12233D),
+  surfaceVariant=androidx.compose.ui.graphics.Color(0xFF1A2D49)
+ )) {
+  Scaffold(
+   containerColor=MaterialTheme.colorScheme.background,
+   topBar={ TopAppBar(
+    title={Column { Text("DAILY KHATA",style=MaterialTheme.typography.titleLarge); Text("Personal Finance • v0.4.0",style=MaterialTheme.typography.labelSmall,color=MaterialTheme.colorScheme.onSurfaceVariant) }},
+    colors=TopAppBarDefaults.topAppBarColors(containerColor=MaterialTheme.colorScheme.surface)
+   ) },
+   floatingActionButton={FloatingActionButton(onClick={edit=null;add=true},containerColor=MaterialTheme.colorScheme.primary,contentColor=MaterialTheme.colorScheme.onPrimary){Text("+")}},
+   bottomBar={NavigationBar(containerColor=MaterialTheme.colorScheme.surface){listOf("Home","Transactions","Khata","Reports","Settings").forEach{NavigationBarItem(selected=page==it,onClick={page=it},icon={Text(it.take(1))},label={Text(it)},colors=NavigationBarItemDefaults.colors(selectedIconColor=MaterialTheme.colorScheme.primary,selectedTextColor=MaterialTheme.colorScheme.primary,indicatorColor=MaterialTheme.colorScheme.surfaceVariant))}}}
+  ){pad->
    when(page) {
-    "पार्टी"->PartyManagementScreen(dao,repository,Modifier.padding(pad))
-    "उधार"->UdharManagementScreen(dao,repository,Modifier.padding(pad))
-    "लेजर"->PartyLedgerScreen(dao,Modifier.padding(pad))
-    "रिपोर्ट"->Reports(rows,Modifier.padding(pad))
+    "Transactions"->Transactions(rows,Modifier.padding(pad),{edit=it;add=true},{scope.launch{dao.delete(it)}})
+    "Khata"->PartyManagementScreen(dao,repository,Modifier.padding(pad))
+    "Udhar"->UdharManagementScreen(dao,repository,Modifier.padding(pad))
+    "Ledger"->PartyLedgerScreen(dao,Modifier.padding(pad))
+    "Reports"->Reports(rows,Modifier.padding(pad))
     "UPI Inbox"->UpiReviewScreen(dao,repository,Modifier.padding(pad))
     "Backup"->BackupRestoreScreen(repository,Modifier.padding(pad))
-    "Settings"->SettingsScreen(onOpenBackup={page="Backup"},Modifier.padding(pad))
+    "Settings"->SettingsScreen(onOpenBackup={page="Backup"},onOpenUpi={page="UPI Inbox"},modifier=Modifier.padding(pad))
     else->Home(rows,udharRows,repaymentRows,Modifier.padding(pad),{edit=it;add=true},{scope.launch{dao.delete(it)}})
    }
   }
