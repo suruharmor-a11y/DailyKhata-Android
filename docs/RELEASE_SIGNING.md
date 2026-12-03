@@ -10,7 +10,7 @@ The retained CI APKs were built with the Android debug certificate. A debug APK 
 
 1. Install JDK 17 and GitHub CLI on the Windows PC.
 2. Open PowerShell in the repository checkout on branch `main`.
-3. Authenticate GitHub CLI as a repository administrator: `gh auth login`.
+3. Authenticate GitHub CLI as a repository administrator with both repository and workflow scopes: `gh auth login -s repo -s workflow`.
 4. Run:
 
    ```powershell
