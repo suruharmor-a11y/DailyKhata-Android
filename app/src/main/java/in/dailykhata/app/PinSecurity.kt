@@ -39,22 +39,50 @@ class PinSecurity(context: Context) {
         prefs.edit()
             .putString("pin_salt", Base64.encodeToString(salt, Base64.NO_WRAP))
             .putString("pin_hash", Base64.encodeToString(hash, Base64.NO_WRAP))
+            .putInt("pin_failed_attempts", 0)
+            .putLong("pin_lock_until", 0L)
             .apply()
     }
 
     fun verifyPin(pin: String): Boolean {
         if (!hasPin() || !pin.matches(Regex("[0-9]{4,8}"))) return false
-        return runCatching {
+        val now = System.currentTimeMillis()
+        if (now < prefs.getLong("pin_lock_until", 0L)) return false
+
+        val verified = runCatching {
             val salt = Base64.decode(prefs.getString("pin_salt", null), Base64.NO_WRAP)
             val expected = Base64.decode(prefs.getString("pin_hash", null), Base64.NO_WRAP)
             MessageDigest.isEqual(expected, derive(pin, salt))
         }.getOrDefault(false)
+
+        if (verified) {
+            prefs.edit().putInt("pin_failed_attempts", 0).putLong("pin_lock_until", 0L).apply()
+            return true
+        }
+
+        val attempts = prefs.getInt("pin_failed_attempts", 0) + 1
+        val cooldownMillis = when {
+            attempts < 5 -> 0L
+            attempts == 5 -> 30_000L
+            attempts == 6 -> 60_000L
+            attempts == 7 -> 5 * 60_000L
+            else -> 15 * 60_000L
+        }
+        prefs.edit().putInt("pin_failed_attempts", attempts)
+            .putLong("pin_lock_until", if (cooldownMillis > 0L) now + cooldownMillis else 0L)
+            .apply()
+        return false
     }
+
+    fun remainingPinLockMillis(): Long =
+        (prefs.getLong("pin_lock_until", 0L) - System.currentTimeMillis()).coerceAtLeast(0L)
 
     fun removePin() {
         prefs.edit()
             .remove("pin_salt")
             .remove("pin_hash")
+            .remove("pin_failed_attempts")
+            .remove("pin_lock_until")
             .putBoolean("biometric_enabled", false)
             .apply()
     }
@@ -128,7 +156,13 @@ fun PinLockScreen(activity: FragmentActivity, onUnlocked: () -> Unit) {
         Button(
             onClick = {
                 if (security.verifyPin(pin)) onUnlocked()
-                else { message = activity.getString(R.string.pin_wrong); pin = "" }
+                else {
+                    val remaining = security.remainingPinLockMillis()
+                    message = if (remaining > 0L) {
+                        "कई गलत प्रयास हुए। ${(remaining + 999L) / 1000L} सेकंड बाद फिर प्रयास करें।"
+                    } else activity.getString(R.string.pin_wrong)
+                    pin = ""
+                }
             },
             modifier = Modifier.fillMaxWidth().padding(top = 12.dp)
         ) { Text(stringResource(R.string.unlock)) }
