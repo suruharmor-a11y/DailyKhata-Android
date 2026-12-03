@@ -68,6 +68,8 @@ jobs:
     needs: compile-and-unit
     runs-on: ubuntu-latest
     timeout-minutes: 25
+    outputs:
+      release_ready: ${{ steps.release_signing.outputs.release_ready }}
     permissions:
       contents: read
     steps:
@@ -101,6 +103,7 @@ jobs:
       - name: Build debug APK
         run: ./gradlew --no-daemon :app:assembleDebug
       - name: Build release APK when protected signing secrets are configured
+        id: release_signing
         env:
           DAILYKHATA_RELEASE_KEYSTORE_BASE64: ${{ secrets.DAILYKHATA_RELEASE_KEYSTORE_BASE64 }}
           DAILYKHATA_RELEASE_STORE_PASSWORD: ${{ secrets.DAILYKHATA_RELEASE_STORE_PASSWORD }}
@@ -110,7 +113,8 @@ jobs:
         run: |
           set -euo pipefail
           if [[ -z "${DAILYKHATA_RELEASE_KEYSTORE_BASE64:-}" || -z "${DAILYKHATA_RELEASE_STORE_PASSWORD:-}" || -z "${DAILYKHATA_RELEASE_KEY_ALIAS:-}" || -z "${DAILYKHATA_RELEASE_KEY_PASSWORD:-}" ]]; then
-            echo "Protected release signing secrets are not configured; only the debug validation APK will be produced."
+            echo "release_ready=false" >> "$GITHUB_OUTPUT"
+            echo "::warning::Protected release signing secrets are not configured; a debug validation APK will not be published as a production release."
             exit 0
           fi
           KEYSTORE="$RUNNER_TEMP/dailykhata-release.jks"
@@ -118,15 +122,18 @@ jobs:
           test -s "$KEYSTORE"
           export DAILYKHATA_RELEASE_STORE_FILE="$KEYSTORE"
           ./gradlew --no-daemon :app:assembleRelease
+          echo "release_ready=true" >> "$GITHUB_OUTPUT"
       - name: Verify APK and create source archive
         shell: bash
         run: |
           set -euo pipefail
           APK="app/build/outputs/apk/debug/app-debug.apk"
-          APK_SIGNATURE="verified (debug signing)"
+          APK_SIGNATURE="debug signing (validation only)"
+          APK_NAME="DailyKhata-Debug-Validation-APK.apk"
           if [ -s "app/build/outputs/apk/release/app-release.apk" ]; then
             APK="app/build/outputs/apk/release/app-release.apk"
             APK_SIGNATURE="verified (release signing)"
+            APK_NAME="DailyKhata-Production-APK.apk"
           fi
           test -s "$APK"
           BUILD_TOOLS="$ANDROID_HOME/build-tools/35.0.0"
@@ -144,7 +151,6 @@ jobs:
           "$BUILD_TOOLS/apksigner" verify --verbose --print-certs "$APK"
           APK_SIZE="$(stat -c '%s' "$APK")"
           test "$APK_SIZE" -gt 1000000
-          APK_NAME="DailyKhata-Final-APK.apk"
           SOURCE_NAME="DailyKhata-Complete-Source.zip"
           cp "$APK" "release/$APK_NAME"
           # Include Gradle wrapper generated above, all source/tests/resources and Room schemas.
@@ -172,12 +178,24 @@ jobs:
             echo "SOURCE_FILE=$SOURCE_NAME"
             echo "SOURCE_SHA256=$(sha256sum "release/$SOURCE_NAME" | cut -d' ' -f1)"
           } | tee release/BUILD-INFO.txt
-      - name: Upload APK artifact
+      - name: Upload signed production APK artifact
+        if: steps.release_signing.outputs.release_ready == 'true'
         uses: actions/upload-artifact@v4
         with:
           name: DailyKhata-Android-Final-APK
           path: |
-            release/*.apk
+            release/DailyKhata-Production-APK.apk
+            release/BUILD-INFO.txt
+            release/SHA256SUMS.txt
+          if-no-files-found: error
+          retention-days: 90
+      - name: Upload debug validation APK artifact
+        if: steps.release_signing.outputs.release_ready != 'true'
+        uses: actions/upload-artifact@v4
+        with:
+          name: DailyKhata-Android-Validation-APK
+          path: |
+            release/DailyKhata-Debug-Validation-APK.apk
             release/BUILD-INFO.txt
             release/SHA256SUMS.txt
           if-no-files-found: error
@@ -259,7 +277,7 @@ jobs:
   publish-github-release:
     name: Publish verified GitHub Release
     needs: [build-and-verify-apk, instrumentation-tests]
-    if: needs.build-and-verify-apk.result == 'success' && needs.instrumentation-tests.result == 'success'
+    if: needs.build-and-verify-apk.result == 'success' && needs.build-and-verify-apk.outputs.release_ready == 'true' && needs.instrumentation-tests.result == 'success'
     runs-on: ubuntu-latest
     timeout-minutes: 10
     permissions:
