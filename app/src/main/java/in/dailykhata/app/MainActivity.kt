@@ -213,7 +213,7 @@ class MainActivity:AppCompatActivity() {
   }
   Text(stringResource(R.string.daily_report),style=MaterialTheme.typography.headlineSmall)
   listOf(R.string.daily_income to daily.incomePaise,R.string.daily_expense to daily.expensePaise,R.string.daily_cash_net to daily.cashNetPaise,R.string.daily_upi_net to daily.upiNetPaise,R.string.daily_credit_given to daily.udharGivenPaise,R.string.daily_credit_taken to daily.udharTakenPaise,R.string.daily_recovered to daily.recoveredPaise,R.string.daily_paid to daily.paidPaise).forEach {
-   ListItem(headlineContent={Text(it.first)},trailingContent={Text("₹"+ "%.2f".format(it.second/100.0))})
+   ListItem(headlineContent={Text(stringResource(it.first))},trailingContent={Text("₹"+ "%.2f".format(it.second/100.0))})
   }
   Divider()
   Text(stringResource(R.string.monthly_report,month.toString()),style=MaterialTheme.typography.headlineSmall)
@@ -233,8 +233,9 @@ class MainActivity:AppCompatActivity() {
   rangeRows?.let { filtered ->
    val summary=KhataAnalytics.summary(filtered)
    Text(stringResource(R.string.selected_period,startText,endText))
-   listOf("लेन-देन" to filtered.size.toLong(),"आय" to summary.incomePaise,"खर्च" to summary.expensePaise,R.string.monthly_cash_net to summary.cashNetPaise,R.string.monthly_upi_net to summary.upiNetPaise).forEach {
-    ListItem(headlineContent={Text(it.first)},trailingContent={Text(if(it.first=="लेन-देन") it.second.toString() else "₹"+ "%.2f".format(it.second/100.0))})
+   Text(stringResource(R.string.transactions_count, filtered.size))
+   listOf(R.string.total_income to summary.incomePaise,R.string.total_expense to summary.expensePaise,R.string.monthly_cash_net to summary.cashNetPaise,R.string.monthly_upi_net to summary.upiNetPaise).forEach {
+    ListItem(headlineContent={Text(stringResource(it.first))},trailingContent={Text("₹"+ "%.2f".format(it.second/100.0))})
    }
    OutlinedButton(onClick={
     shareDraft=listOf("DailyKhata • $startText से $endText","आय ₹${summary.incomePaise/100.0}","खर्च ₹${summary.expensePaise/100.0}","Cash Net ₹${summary.cashNetPaise/100.0}","UPI Net ₹${summary.upiNetPaise/100.0}").joinToString("\n")
