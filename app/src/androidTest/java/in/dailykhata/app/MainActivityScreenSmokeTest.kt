@@ -30,4 +30,18 @@ class MainActivityScreenSmokeTest {
         composeRule.onNodeWithText("Language").assertExists()
         composeRule.onNodeWithText("App Lock & Biometric").assertExists()
     }
+
+    @Test
+    fun settingsLanguageSwitchUpdatesVisibleNavigationLabels() {
+        composeRule.onAllNodesWithText("Settings").onLast().performClick()
+        composeRule.onNodeWithText("Hindi").performClick()
+        composeRule.waitForIdle()
+        composeRule.onNodeWithText("रिपोर्ट").assertExists()
+
+        composeRule.onAllNodesWithText("सेटिंग्स").onLast().performClick()
+        composeRule.onNodeWithText("अंग्रेज़ी").performClick()
+        composeRule.waitForIdle()
+        composeRule.onNodeWithText("Reports").assertExists()
+    }
+
 }
