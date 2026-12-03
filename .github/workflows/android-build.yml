@@ -7,7 +7,7 @@ on:
 # Never cancel an active release candidate build. GitHub keeps one pending run
 # for this concurrency group and starts it after the active run finishes.
 concurrency:
-  group: dailykhata-android-${{ github.ref }}-${{ github.run_id }}
+  group: dailykhata-android-${{ github.ref }}
   cancel-in-progress: false
 
 permissions:
