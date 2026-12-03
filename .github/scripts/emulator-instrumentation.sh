@@ -14,12 +14,12 @@ wait_for_framework() {
   local attempt boot bootanim package_service settings_service activity_service pm_path stable
   stable=0
   for attempt in $(seq 1 120); do
-    boot="$(\"${ADB[@]}\" shell getprop sys.boot_completed 2>/dev/null | tr -d '\r' || true)"
-    bootanim="$(\"${ADB[@]}\" shell getprop init.svc.bootanim 2>/dev/null | tr -d '\r' || true)"
-    package_service="$(\"${ADB[@]}\" shell service check package 2>/dev/null | tr -d '\r' || true)"
-    settings_service="$(\"${ADB[@]}\" shell service check settings 2>/dev/null | tr -d '\r' || true)"
-    activity_service="$(\"${ADB[@]}\" shell service check activity 2>/dev/null | tr -d '\r' || true)"
-    pm_path="$(\"${ADB[@]}\" shell pm path android 2>/dev/null | tr -d '\r' || true)"
+    boot="$("${ADB[@]}" shell getprop sys.boot_completed 2>/dev/null | tr -d '\r' || true)"
+    bootanim="$("${ADB[@]}" shell getprop init.svc.bootanim 2>/dev/null | tr -d '\r' || true)"
+    package_service="$("${ADB[@]}" shell service check package 2>/dev/null | tr -d '\r' || true)"
+    settings_service="$("${ADB[@]}" shell service check settings 2>/dev/null | tr -d '\r' || true)"
+    activity_service="$("${ADB[@]}" shell service check activity 2>/dev/null | tr -d '\r' || true)"
+    pm_path="$("${ADB[@]}" shell pm path android 2>/dev/null | tr -d '\r' || true)"
     if [[ "$boot" == "1" && "$bootanim" == "stopped" && "$package_service" == *"found"* && "$settings_service" == *"found"* && "$activity_service" == *"found"* && "$pm_path" == package:* ]] && "${ADB[@]}" shell cmd package list packages >/dev/null 2>&1; then
       stable=$((stable + 1))
       if [[ "$stable" -ge 3 ]]; then
