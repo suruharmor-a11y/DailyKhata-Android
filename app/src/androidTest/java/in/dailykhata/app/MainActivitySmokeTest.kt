@@ -17,13 +17,14 @@ class MainActivitySmokeTest {
     @Test
     fun dashboardLaunchesAndPartyNavigationWorks() {
         composeRule.onNodeWithText("आपका हिसाब").assertIsDisplayed()
-        composeRule.onNodeWithText("पार्टी").performClick()
+        composeRule.onNodeWithText("Khata").performClick()
         composeRule.onNodeWithText("पार्टी प्रबंधन").assertIsDisplayed()
     }
 
     @Test
     fun backupScreenCanBeOpened() {
-        composeRule.onNodeWithText("Backup").performClick()
+        composeRule.onNodeWithText("Settings").performClick()
+        composeRule.onNodeWithText("Backup / Restore खोलें").performClick()
         composeRule.onNodeWithText("Backup और Restore").assertIsDisplayed()
     }
 }
