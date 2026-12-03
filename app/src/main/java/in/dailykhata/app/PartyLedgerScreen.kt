@@ -65,29 +65,29 @@ fun PartyLedgerScreen(dao: KhataDao, modifier: Modifier = Modifier) {
             rangeRows?.let { filtered ->
                 val reportIncome = MoneyMath.total(filtered, "INCOME")
                 val reportExpense = MoneyMath.total(filtered, "EXPENSE")
-                Text("अवधि में लेन-देन: ${filtered.size} • आय ₹" + "%.2f".format(reportIncome / 100.0) + " • खर्च ₹" + "%.2f".format(reportExpense / 100.0))
+                Text(stringResource(R.string.period_transactions, filtered.size, reportIncome / 100.0, reportExpense / 100.0))
                 OutlinedButton(onClick = {
                     shareText = listOf(
                         "DailyKhata • ${selected?.name.orEmpty()}",
-                        "अवधि: $startText से $endText",
-                        "इस अवधि की आय: ₹" + "%.2f".format(reportIncome / 100.0),
-                        "इस अवधि का खर्च: ₹" + "%.2f".format(reportExpense / 100.0),
-                        "कुल उधार दिया: ₹" + "%.2f".format(given / 100.0),
-                        "कुल वसूली: ₹" + "%.2f".format(recovered / 100.0),
-                        "बाकी लेना: ₹" + "%.2f".format((given - recovered) / 100.0),
-                        "कुल उधार लिया: ₹" + "%.2f".format(taken / 100.0),
-                        "कुल भुगतान: ₹" + "%.2f".format(paid / 100.0),
-                        "बाकी देना: ₹" + "%.2f".format((taken - paid) / 100.0)
+                        context.getString(R.string.period_label, startText, endText),
+                        context.getString(R.string.income_in_period, "%.2f".format(reportIncome / 100.0)),
+                        context.getString(R.string.expense_in_period, "%.2f".format(reportExpense / 100.0)),
+                        context.getString(R.string.credit_given_label, "%.2f".format(given / 100.0)),
+                        context.getString(R.string.total_recovered, "%.2f".format(recovered / 100.0)),
+                        context.getString(R.string.remaining_receivable, "%.2f".format((given - recovered) / 100.0)),
+                        context.getString(R.string.credit_taken_label, "%.2f".format(taken / 100.0)),
+                        context.getString(R.string.total_paid, "%.2f".format(paid / 100.0)),
+                        context.getString(R.string.remaining_payable, "%.2f".format((taken - paid) / 100.0))
                     ).joinToString("\n")
                     shareOpen = true
-                }) { Text("रिपोर्ट शेयर करें") }
+                }) { Text(stringResource(R.string.share_report)) }
             }
             Text(stringResource(R.string.credit_history), style = MaterialTheme.typography.titleMedium)
             LazyColumn {
                 items(udhar, key = { it.id }) { item ->
                     Card(Modifier.fillMaxWidth().padding(vertical = 3.dp)) {
                         Column(Modifier.padding(8.dp)) {
-                            Text(if (item.kind == "UDHAR_GIVEN") "उधार दिया" else "उधार लिया")
+                            Text(stringResource(if (item.kind == "UDHAR_GIVEN") R.string.udhar_given else R.string.udhar_taken))
                             Text("₹" + "%.2f".format(item.amountPaise / 100.0) + " • " + item.status)
                             Text(item.note)
                         }
@@ -99,5 +99,5 @@ fun PartyLedgerScreen(dao: KhataDao, modifier: Modifier = Modifier) {
             }
         }
     }
-    if (shareOpen) AlertDialog(onDismissRequest = { shareOpen = false }, title = { Text("पार्टी रिपोर्ट") }, text = { Text(shareText) }, confirmButton = { TextButton(onClick = { ShareHelper.shareText(context, "DailyKhata Party Report", shareText); shareOpen = false }) { Text(stringResource(R.string.share)) } }, dismissButton = { TextButton(onClick = { shareOpen = false }) { Text(stringResource(R.string.close)) } })
+    if (shareOpen) AlertDialog(onDismissRequest = { shareOpen = false }, title = { Text(stringResource(R.string.party_report_title)) }, text = { Text(shareText) }, confirmButton = { TextButton(onClick = { ShareHelper.shareText(context, "DailyKhata Party Report", shareText); shareOpen = false }) { Text(stringResource(R.string.share)) } }, dismissButton = { TextButton(onClick = { shareOpen = false }) { Text(stringResource(R.string.close)) } })
 }
