@@ -1,0 +1,24 @@
+# Android / Gradle build outputs
+.gradle/
+**/build/
+local.properties
+*.iml
+.idea/
+
+# Release signing material — never commit private keys or credentials
+*.jks
+*.keystore
+*.p12
+*.pfx
+*.pem
+*.key
+key.properties
+secrets.properties
+.env
+.env.*
+
+# Local packaging outputs
+/release/
+/artifacts/
+*.apk
+*.aab
