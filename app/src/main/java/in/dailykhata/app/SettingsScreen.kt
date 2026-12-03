@@ -12,10 +12,12 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 
 @Composable
-fun SettingsScreen(onOpenBackup: () -> Unit, onOpenUpi: () -> Unit, modifier: Modifier = Modifier) {
+fun SettingsScreen(onOpenBackup: () -> Unit, onOpenUpi: () -> Unit, onThemeChange: (String) -> Unit = {}, modifier: Modifier = Modifier) {
     val context = LocalContext.current
     val transactions by KhataDatabase.get(context).dao().observeAll().collectAsStateWithLifecycle(emptyList())
     val parties by KhataDatabase.get(context).dao().observeParties().collectAsStateWithLifecycle(emptyList())
+    val settings by KhataDatabase.get(context).dao().observeSettings().collectAsStateWithLifecycle(emptyList())
+    val selectedTheme = settings.firstOrNull { it.key == "theme" }?.value ?: "dark"
     val enabledListeners = Settings.Secure.getString(
         context.contentResolver,
         "enabled_notification_listeners"
@@ -35,6 +37,17 @@ fun SettingsScreen(onOpenBackup: () -> Unit, onOpenUpi: () -> Unit, modifier: Mo
         verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
         Text("सेटिंग्स", style = MaterialTheme.typography.headlineMedium)
+        Card(Modifier.fillMaxWidth()) {
+            Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Text("Appearance", style = MaterialTheme.typography.titleMedium)
+                Text("ऐप की रंग-थीम चुनें")
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    FilterChip(selected = selectedTheme == "dark", onClick = { onThemeChange("dark") }, label = { Text("Dark") })
+                    FilterChip(selected = selectedTheme == "light", onClick = { onThemeChange("light") }, label = { Text("Light") })
+                    FilterChip(selected = selectedTheme == "system", onClick = { onThemeChange("system") }, label = { Text("System") })
+                }
+            }
+        }
         Card(Modifier.fillMaxWidth()) {
             Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                 Text("Notification Access", style = MaterialTheme.typography.titleMedium)

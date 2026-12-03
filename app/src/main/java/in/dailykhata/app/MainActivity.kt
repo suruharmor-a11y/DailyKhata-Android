@@ -9,6 +9,13 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.*
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Home
+import androidx.compose.material.icons.filled.ReceiptLong
+import androidx.compose.material.icons.filled.People
+import androidx.compose.material.icons.filled.Assessment
+import androidx.compose.material.icons.filled.Settings
+import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
@@ -26,15 +33,26 @@ class MainActivity:ComponentActivity() { override fun onCreate(savedInstanceStat
  val rows by dao.observeAll().collectAsStateWithLifecycle(emptyList())
  val udharRows by dao.observeAllUdhar().collectAsStateWithLifecycle(emptyList())
  val repaymentRows by dao.observeAllRepayments().collectAsStateWithLifecycle(emptyList())
- var add by remember { mutableStateOf(false) }; var page by remember { mutableStateOf("Home") }; var edit by remember { mutableStateOf<KhataTransaction?>(null) }
- MaterialTheme(colorScheme=darkColorScheme(
-  primary=androidx.compose.ui.graphics.Color(0xFFFFC94A),
+ val settings by dao.observeSettings().collectAsStateWithLifecycle(emptyList())
+ val selectedTheme = settings.firstOrNull { it.key == "theme" }?.value ?: "dark"
+ val useDarkTheme = when (selectedTheme) { "light" -> false; "system" -> isSystemInDarkTheme(); else -> true }
+ val premiumColors = if (useDarkTheme) darkColorScheme(
+  primary=androidx.compose.ui.graphics.Color(0xFFF5C451),
   onPrimary=androidx.compose.ui.graphics.Color(0xFF101827),
-  secondary=androidx.compose.ui.graphics.Color(0xFFD9AD45),
+  secondary=androidx.compose.ui.graphics.Color(0xFFFFD978),
   background=androidx.compose.ui.graphics.Color(0xFF071326),
-  surface=androidx.compose.ui.graphics.Color(0xFF12233D),
-  surfaceVariant=androidx.compose.ui.graphics.Color(0xFF1A2D49)
- )) {
+  surface=androidx.compose.ui.graphics.Color(0xFF10213A),
+  surfaceVariant=androidx.compose.ui.graphics.Color(0xFF142844)
+ ) else lightColorScheme(
+  primary=androidx.compose.ui.graphics.Color(0xFF10213A),
+  onPrimary=androidx.compose.ui.graphics.Color(0xFFFFFFFF),
+  secondary=androidx.compose.ui.graphics.Color(0xFFB8860B),
+  background=androidx.compose.ui.graphics.Color(0xFFF4F6FA),
+  surface=androidx.compose.ui.graphics.Color(0xFFFFFFFF),
+  surfaceVariant=androidx.compose.ui.graphics.Color(0xFFE8EDF5)
+ )
+ var add by remember { mutableStateOf(false) }; var page by remember { mutableStateOf("Home") }; var edit by remember { mutableStateOf<KhataTransaction?>(null) }
+ MaterialTheme(colorScheme=premiumColors) {
   Scaffold(
    containerColor=MaterialTheme.colorScheme.background,
    topBar={ TopAppBar(
@@ -42,7 +60,7 @@ class MainActivity:ComponentActivity() { override fun onCreate(savedInstanceStat
     colors=TopAppBarDefaults.topAppBarColors(containerColor=MaterialTheme.colorScheme.surface)
    ) },
    floatingActionButton={FloatingActionButton(onClick={edit=null;add=true},containerColor=MaterialTheme.colorScheme.primary,contentColor=MaterialTheme.colorScheme.onPrimary){Text("+")}},
-   bottomBar={NavigationBar(containerColor=MaterialTheme.colorScheme.surface){listOf("Home","Transactions","Khata","Reports","Settings").forEach{NavigationBarItem(selected=page==it,onClick={page=it},icon={Text(it.take(1))},label={Text(it)},colors=NavigationBarItemDefaults.colors(selectedIconColor=MaterialTheme.colorScheme.primary,selectedTextColor=MaterialTheme.colorScheme.primary,indicatorColor=MaterialTheme.colorScheme.surfaceVariant))}}}
+   bottomBar={NavigationBar(containerColor=MaterialTheme.colorScheme.surface){listOf("Home","Transactions","Khata","Reports","Settings").forEach{NavigationBarItem(selected=page==it,onClick={page=it},icon={ Icon(imageVector=when(it) { "Home" -> Icons.Filled.Home; "Transactions" -> Icons.Filled.ReceiptLong; "Khata" -> Icons.Filled.People; "Reports" -> Icons.Filled.Assessment; else -> Icons.Filled.Settings }, contentDescription=it) },label={Text(it)},colors=NavigationBarItemDefaults.colors(selectedIconColor=MaterialTheme.colorScheme.primary,selectedTextColor=MaterialTheme.colorScheme.primary,indicatorColor=MaterialTheme.colorScheme.surfaceVariant))}}}
   ){pad->
    when(page) {
     "Transactions"->Transactions(rows,Modifier.padding(pad),{edit=it;add=true},{scope.launch{dao.delete(it)}})
@@ -52,7 +70,7 @@ class MainActivity:ComponentActivity() { override fun onCreate(savedInstanceStat
     "Reports"->Reports(rows,Modifier.padding(pad))
     "UPI Inbox"->UpiReviewScreen(dao,repository,Modifier.padding(pad))
     "Backup"->BackupRestoreScreen(repository,Modifier.padding(pad))
-    "Settings"->SettingsScreen(onOpenBackup={page="Backup"},onOpenUpi={page="UPI Inbox"},modifier=Modifier.padding(pad))
+    "Settings"->SettingsScreen(onOpenBackup={page="Backup"},onOpenUpi={page="UPI Inbox"},onThemeChange={value->scope.launch{dao.putSetting(AppSetting("theme",value))}},modifier=Modifier.padding(pad))
     else->Home(rows,udharRows,repaymentRows,Modifier.padding(pad),{edit=it;add=true},{scope.launch{dao.delete(it)}})
    }
   }
