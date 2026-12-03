@@ -6,7 +6,7 @@ import androidx.room.migration.Migration
 import androidx.sqlite.db.SupportSQLiteDatabase
 import kotlinx.coroutines.flow.Flow
 
-@Entity(tableName = "transactions", indices = [Index(value = ["fingerprint"], unique = true)])
+@Entity(tableName = "transactions", indices = [Index(value = ["fingerprint"], unique = true), Index(value = ["reference"], unique = true), Index(value = ["transferGroupId"])])
 data class KhataTransaction(
     @PrimaryKey(autoGenerate = true) val id: Long = 0,
     val amountPaise: Long,
@@ -190,7 +190,7 @@ abstract class KhataDatabase : RoomDatabase() {
                 db.execSQL("ALTER TABLE transactions ADD COLUMN source TEXT NOT NULL DEFAULT 'MANUAL'")
                 db.execSQL("ALTER TABLE transactions ADD COLUMN businessReceipt INTEGER NOT NULL DEFAULT 0")
                 db.execSQL("ALTER TABLE transactions ADD COLUMN transferGroupId TEXT")
-                db.execSQL("CREATE INDEX IF NOT EXISTS index_transactions_reference ON transactions(reference)")
+                db.execSQL("CREATE UNIQUE INDEX IF NOT EXISTS index_transactions_reference ON transactions(reference)")
                 db.execSQL("CREATE INDEX IF NOT EXISTS index_transactions_transferGroupId ON transactions(transferGroupId)")
             }
         }
