@@ -164,7 +164,7 @@ jobs:
         with:
           name: DailyKhata-Android-Final-Source
           path: |
-            release/DailyKhata-Android-Final-Source.zip
+            release/DailyKhata-Complete-Source.zip
             release/SHA256SUMS.txt
           if-no-files-found: error
           retention-days: 90
@@ -216,9 +216,9 @@ jobs:
           target: google_apis
           arch: x86
           profile: pixel_2
-          cores: 1
+          cores: 2
           emulator-boot-timeout: 1800
-          emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -noaudio -no-boot-anim
+          emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -noaudio -no-boot-anim -memory 4096
           disable-animations: false
           script: adb start-server && adb wait-for-device && adb shell getprop ro.build.version.sdk && adb devices -l && adb install -r app/build/outputs/apk/debug/app-debug.apk && adb shell monkey -p com.dailykhata.app 1 && sleep 15 && ./gradlew --no-daemon :app:connectedDebugAndroidTest
       - name: Upload instrumentation test reports
