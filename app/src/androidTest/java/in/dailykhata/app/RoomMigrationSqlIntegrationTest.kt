@@ -68,6 +68,44 @@ class RoomMigrationSqlIntegrationTest {
     }
 
     @Test
+    fun migration3To4AddsFinancialMetadataWithoutChangingLegacyRows() {
+        val context = ApplicationProvider.getApplicationContext<Context>()
+        val helper = FrameworkSQLiteOpenHelperFactory().create(
+            SupportSQLiteOpenHelper.Configuration.builder(context)
+                .name(null)
+                .callback(object : SupportSQLiteOpenHelper.Callback(3) {
+                    override fun onCreate(db: SupportSQLiteDatabase) {
+                        db.execSQL("CREATE TABLE transactions (id INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, amountPaise INTEGER NOT NULL, kind TEXT NOT NULL, paymentMode TEXT NOT NULL, party TEXT NOT NULL, note TEXT NOT NULL, category TEXT NOT NULL, createdAt INTEGER NOT NULL, fingerprint TEXT NOT NULL)")
+                        db.execSQL("CREATE UNIQUE INDEX index_transactions_fingerprint ON transactions(fingerprint)")
+                        db.execSQL("INSERT INTO transactions VALUES (17, 25000, 'INCOME', 'UPI', 'ग्राहक', 'पुराना रिकॉर्ड', 'SALES', 1700000000000, 'legacy-17')")
+                    }
+                    override fun onUpgrade(db: SupportSQLiteDatabase, oldVersion: Int, newVersion: Int) = Unit
+                }).build()
+        )
+        try {
+            val db = helper.writableDatabase
+            KhataDatabase.MIGRATION_3_4.migrate(db)
+            db.query("SELECT amountPaise, party, fingerprint, reference, transactionStatus, source, businessReceipt FROM transactions WHERE id = 17").use { c ->
+                assertTrue(c.moveToFirst())
+                assertEquals(25000L, c.getLong(0))
+                assertEquals("ग्राहक", c.getString(1))
+                assertEquals("legacy-17", c.getString(2))
+                assertTrue(c.isNull(3))
+                assertEquals("SUCCESS", c.getString(4))
+                assertEquals("MANUAL", c.getString(5))
+                assertEquals(0, c.getInt(6))
+            }
+            db.execSQL("UPDATE transactions SET reference='UTR-123', transactionStatus='PENDING', businessReceipt=1 WHERE id=17")
+            db.query("SELECT reference, transactionStatus, businessReceipt FROM transactions WHERE id = 17").use { c ->
+                assertTrue(c.moveToFirst())
+                assertEquals("UTR-123", c.getString(0))
+                assertEquals("PENDING", c.getString(1))
+                assertEquals(1, c.getInt(2))
+            }
+        } finally { helper.close() }
+    }
+
+    @Test
     fun migration2To3PreservesRowsAndReplacesUniqueMobileIndex() {
         val context = ApplicationProvider.getApplicationContext<Context>()
         val helper = FrameworkSQLiteOpenHelperFactory().create(
