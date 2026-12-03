@@ -20,7 +20,7 @@ data class BackupSnapshot(
         requireUnique(repayments.map { it.id }, "Repayment")
         requireUnique(upiReviews.map { it.id }, "UPI Review")
         requireUnique(settings.map { it.key }, "Setting")
-        require(transactions.all { it.amountPaise > 0L && it.kind.isNotBlank() && it.paymentMode.isNotBlank() && it.transactionStatus in setOf("SUCCESS", "PENDING", "FAILED") }) { "Transaction डेटा अमान्य है" }
+        require(transactions.all { it.amountPaise > 0L && it.kind.isNotBlank() && it.paymentMode.isNotBlank() && (it.transactionStatus == null || it.transactionStatus in setOf("SUCCESS", "PENDING", "FAILED")) }) { "Transaction डेटा अमान्य है" }
         require(parties.all { it.name.isNotBlank() }) { "Party नाम अमान्य है" }
         require(udharRecords.all { it.amountPaise > 0L && it.kind in setOf("UDHAR_GIVEN", "UDHAR_TAKEN") && parties.any { p -> p.id == it.partyId } }) { "Udhar डेटा या Party Link अमान्य है" }
         require(repayments.all { it.amountPaise > 0L && udharRecords.any { u -> u.id == it.udharId } }) { "Repayment Link अमान्य है" }
