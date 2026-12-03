@@ -184,4 +184,5 @@
     <string name="remaining_payable">Remaining to pay: ₹%1$s</string>
     <string name="credit_given_label">Credit given: ₹%1$s</string>
     <string name="credit_taken_label">Credit taken: ₹%1$s</string>
+    <string name="payment_amount_mode">Payment: ₹%1$.2f • %2$s</string>
 </resources>
