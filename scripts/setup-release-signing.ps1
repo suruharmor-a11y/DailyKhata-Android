@@ -62,8 +62,9 @@ try {
         $StorePath = Join-Path $Temp "store-password.txt"
         $KeyPath = Join-Path $Temp "key-password.txt"
         $AliasPath = Join-Path $Temp "key-alias.txt"
-        [IO.File]::WriteAllText($StorePath, $StorePass, [Text.Encoding]::UTF8)
-        [IO.File]::WriteAllText($KeyPath, $KeyPass, [Text.Encoding]::UTF8)
+        $Utf8NoBom = New-Object System.Text.UTF8Encoding($false)
+        [IO.File]::WriteAllText($StorePath, $StorePass, $Utf8NoBom)
+        [IO.File]::WriteAllText($KeyPath, $KeyPass, $Utf8NoBom)
         [IO.File]::WriteAllText($AliasPath, $Alias, [Text.Encoding]::ASCII)
 
         Set-GitHubSecretFromFile "DAILYKHATA_RELEASE_KEYSTORE_BASE64" $Base64Path
@@ -74,10 +75,12 @@ try {
         Remove-Item -LiteralPath $Temp -Recurse -Force -ErrorAction SilentlyContinue
     }
 
-    $Configured = & gh secret list --repo $Repo --json name --jq '.[].name'
+    $Configured = & gh secret list --repo $Repo
+    if ($LASTEXITCODE -ne 0) { throw "Could not verify configured GitHub Actions secret names." }
+    $ConfiguredText = $Configured -join "`n"
     $Required = @("DAILYKHATA_RELEASE_KEYSTORE_BASE64","DAILYKHATA_RELEASE_STORE_PASSWORD","DAILYKHATA_RELEASE_KEY_ALIAS","DAILYKHATA_RELEASE_KEY_PASSWORD")
     foreach ($Name in $Required) {
-        if ($Configured -notcontains $Name) { throw "Secret name not present after upload: $Name" }
+        if ($ConfiguredText -notmatch [regex]::Escape($Name)) { throw "Secret name not present after upload: $Name" }
     }
 
     Write-Host "Release signing secrets are configured. Secret values were not printed." -ForegroundColor Green
