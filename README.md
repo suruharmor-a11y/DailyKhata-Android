@@ -56,13 +56,12 @@ Run instrumentation tests on an Android 34 Google APIs x86_64 emulator:
 
 The Android instrumentation suite includes real Room `MigrationTestHelper` upgrades for 1→2, 2→3 and 1→3, plus repository tests for repayment overpayment, negative repayments, duplicate transaction fingerprints, transactional restore rollback and explicit UPI approval. Run them with `./gradlew :app:connectedDebugAndroidTest` on an Android emulator.
 
-## Known verification gaps
+## Release signing
 
-- Emulator instrumentation now covers critical UI smoke flows, real Room 1→2 / 2→3 / 1→3 migrations, repository repayment invariants, duplicate protection, restore rollback and explicit UPI approval. Each final CI run must pass these tests before release.
-- UPI notification parsing is heuristic and cannot guarantee correct payment direction or counterparty; manual correction and explicit confirmation are required.
-- The debug APK is signed with the Android debug key and is intended for testing/sideload installation, not Play Store production distribution.
-- No claim of physical-device installation verification is made by CI.
+A Windows PowerShell helper is provided at `scripts/setup-release-signing.ps1`. It generates a new JKS on the owner's PC, verifies the certificate, and uploads the four required GitHub Actions Secrets using GitHub CLI standard input. The private keystore remains on the owner's PC and is never committed or uploaded as an artifact. See [docs/RELEASE_SIGNING.md](docs/RELEASE_SIGNING.md).
 
-## Privacy and signing
+**Important compatibility warning:** previously generated CI APKs were signed with the Android debug key, not a persistent release key. A newly generated release key cannot update an app installed with a different signing certificate. Before replacing such an installation, export a fresh encrypted DailyKhata backup and verify that you can restore it. Do not uninstall until the backup is verified. Future updates must keep the same JKS and passwords.
 
-Do not commit local.properties, credentials, signing keys, keystores or passwords. CI produces a debug-signed APK when no release signing key is configured.
+## Privacy
+
+Do not commit local.properties, credentials, signing keys, keystores or passwords. CI refuses to label a debug-signed APK as a production release.

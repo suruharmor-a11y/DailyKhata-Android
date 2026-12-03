@@ -75,7 +75,7 @@ class MainActivity:AppCompatActivity() {
   Scaffold(
    containerColor=MaterialTheme.colorScheme.background,
    topBar={ TopAppBar(
-    title={Row(verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.spacedBy(8.dp)) { Image(painter=painterResource(R.drawable.tez_infotech_logo),contentDescription="TEZ INFOTECH",modifier=Modifier.size(40.dp)); Column { Text("DAILY KHATA",style=MaterialTheme.typography.titleLarge); Text("Personal Finance • v0.4.0",style=MaterialTheme.typography.labelSmall,color=MaterialTheme.colorScheme.onSurfaceVariant) } }},
+    title={Row(verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.spacedBy(8.dp)) { Image(painter=painterResource(R.drawable.tez_infotech_logo),contentDescription="TEZ INFOTECH",modifier=Modifier.size(40.dp)); Column { Text("DAILY KHATA",style=MaterialTheme.typography.titleLarge); Text("Personal Finance • v0.4.1",style=MaterialTheme.typography.labelSmall,color=MaterialTheme.colorScheme.onSurfaceVariant) } }},
     navigationIcon={
      if (page in setOf("Udhar","Ledger","UPI Inbox","Backup")) {
       IconButton(onClick={page=if(page=="Udhar"||page=="Ledger") "Khata" else "Settings"}) {

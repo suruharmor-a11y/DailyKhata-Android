@@ -8,7 +8,7 @@ android {
  sourceSets { getByName("androidTest").assets.srcDir("$projectDir/schemas") }
  namespace = "com.dailykhata.app"
  compileSdk = 35
- defaultConfig { applicationId = "com.dailykhata.app"; minSdk = 24; targetSdk = 35; versionCode = 4; versionName = "0.4.0"; testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner" }
+ defaultConfig { applicationId = "com.dailykhata.app"; minSdk = 24; targetSdk = 35; versionCode = 5; versionName = "0.4.1"; testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner" }
  compileOptions { sourceCompatibility = JavaVersion.VERSION_17; targetCompatibility = JavaVersion.VERSION_17 }
  kotlinOptions { jvmTarget = "17" }
  signingConfigs {
