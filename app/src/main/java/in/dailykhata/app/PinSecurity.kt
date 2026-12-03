@@ -21,6 +21,7 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.res.stringResource
 import java.security.MessageDigest
 import java.security.SecureRandom
 import javax.crypto.SecretKeyFactory
@@ -106,11 +107,11 @@ fun PinLockScreen(activity: FragmentActivity, onUnlocked: () -> Unit) {
         verticalArrangement = Arrangement.Center
     ) {
         Text("DailyKhata", style = MaterialTheme.typography.headlineLarge)
-        Text("अपना PIN डालकर ऐप खोलें", style = MaterialTheme.typography.bodyLarge)
+        Text(stringResource(R.string.pin_prompt), style = MaterialTheme.typography.bodyLarge)
         OutlinedTextField(
             value = pin,
             onValueChange = { if (it.length <= 8 && it.all(Char::isDigit)) pin = it },
-            label = { Text("4–8 अंकों का PIN") },
+            label = { Text(stringResource(R.string.pin_label)) },
             visualTransformation = PasswordVisualTransformation(),
             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.NumberPassword),
             singleLine = true,
@@ -119,15 +120,15 @@ fun PinLockScreen(activity: FragmentActivity, onUnlocked: () -> Unit) {
         Button(
             onClick = {
                 if (security.verifyPin(pin)) onUnlocked()
-                else { message = "गलत PIN"; pin = "" }
+                else { message = activity.getString(R.string.pin_wrong); pin = "" }
             },
             modifier = Modifier.fillMaxWidth().padding(top = 12.dp)
-        ) { Text("Unlock") }
+        ) { Text(stringResource(R.string.unlock)) }
         if (security.biometricEnabled()) {
             Button(
                 onClick = { authenticateBiometric(activity, onUnlocked) { message = it } },
                 modifier = Modifier.fillMaxWidth().padding(top = 8.dp)
-            ) { Text("Biometric से Unlock करें") }
+            ) { Text(stringResource(R.string.biometric_unlock)) }
         }
         if (message.isNotBlank()) Text(message, color = MaterialTheme.colorScheme.error)
     }
