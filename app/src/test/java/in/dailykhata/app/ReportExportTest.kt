@@ -1,6 +1,9 @@
 package com.dailykhata.app
 
 import org.junit.Assert.assertTrue
+import org.junit.Assert.assertEquals
+import java.io.ByteArrayOutputStream
+import java.nio.charset.StandardCharsets
 import org.junit.Test
 
 class ReportExportTest {
@@ -75,6 +78,30 @@ class ReportExportTest {
         )
         assertTrue(csv.contains("सुरेश मीणा"))
         assertTrue(csv.contains("हिंदी विवरण"))
+    }
+
+
+    @Test
+    fun csvStreamWritesUtf8BomAndValidUtf8Content() {
+        val output = ByteArrayOutputStream()
+        val row = KhataTransaction(
+            id = 10,
+            amountPaise = 5050,
+            kind = "INCOME",
+            paymentMode = "CASH",
+            party = "मोहन",
+            note = "हिंदी",
+            category = "OTHER",
+            createdAt = 3L,
+            fingerprint = "stream-test"
+        )
+        ReportExport.writeCsv(output, listOf(row))
+        val bytes = output.toByteArray()
+        assertTrue(bytes.size > 3)
+        assertEquals(0xEF, bytes[0].toInt() and 0xFF)
+        assertEquals(0xBB, bytes[1].toInt() and 0xFF)
+        assertEquals(0xBF, bytes[2].toInt() and 0xFF)
+        assertTrue(String(bytes, StandardCharsets.UTF_8).contains("मोहन"))
     }
 
 }
