@@ -33,7 +33,7 @@
     <string name="udhar_taken_remaining">Payable</string>
     <string name="total_outstanding">Total Outstanding</string>
     <string name="net_status">Net position: %1$s</string>
-    <string name="today_summary">Today's Summary • %1$s</string>
+    <string name="today_summary">Today\'s Summary • %1$s</string>
     <string name="income_expense_summary">Income %1$s • Expense %2$s</string>
     <string name="month_summary">Monthly Summary • %1$s</string>
     <string name="recent_transactions">Recent Transactions</string>
@@ -80,12 +80,12 @@
     <string name="data_management">Data Management</string>
     <string name="transactions_label">Transactions: %1$d</string>
     <string name="parties_label">Parties: %1$d</string>
-    <string name="room_storage_note">Data is stored in this device's Room database.</string>
+    <string name="room_storage_note">Data is stored in this device\'s Room database.</string>
     <string name="data_security_info">Data Security Information</string>
     <string name="app_information">App Information</string>
     <string name="android_app_info">Open Android App Info</string>
     <string name="your_data">Your Data</string>
-    <string name="data_privacy_text">Data is stored in this phone's private app storage. Create a backup before uninstalling. Restore replaces existing data after confirmation.</string>
+    <string name="data_privacy_text">Data is stored in this phone\'s private app storage. Create a backup before uninstalling. Restore replaces existing data after confirmation.</string>
     <string name="party_management">Party Management</string>
     <string name="new_party">New Party +</string>
     <string name="no_mobile">No mobile number</string>
