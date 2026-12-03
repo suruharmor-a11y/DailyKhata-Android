@@ -6,6 +6,7 @@ import android.graphics.Typeface
 import android.graphics.pdf.PdfDocument
 import android.net.Uri
 import java.io.OutputStreamWriter
+import java.io.OutputStream
 import java.nio.charset.StandardCharsets
 import java.text.SimpleDateFormat
 import java.util.Date
@@ -45,6 +46,12 @@ object ReportExport {
     }
 
     fun writePdf(context: Context, uri: Uri, rows: List<KhataTransaction>) {
+        val output = context.contentResolver.openOutputStream(uri)
+            ?: error("PDF file could not be opened")
+        output.use { writePdf(it, rows) }
+    }
+
+    fun writePdf(output: OutputStream, rows: List<KhataTransaction>) {
         val document = PdfDocument()
         val titlePaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
             typeface = Typeface.create(Typeface.DEFAULT, Typeface.BOLD)
@@ -86,9 +93,7 @@ object ReportExport {
                 canvas.drawText("Page ${pageNumber + 1} of $pages  •  Records: ${sorted.size}", 32f, 820f, bodyPaint)
                 document.finishPage(page)
             }
-            val output = context.contentResolver.openOutputStream(uri)
-                ?: error("PDF file could not be opened")
-            output.use { document.writeTo(it) }
+            document.writeTo(output)
         } finally {
             document.close()
         }
