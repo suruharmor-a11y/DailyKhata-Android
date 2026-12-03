@@ -23,9 +23,15 @@ function Set-GitHubSecretFromFile([string]$Name, [string]$Path) {
 Write-Host "DailyKhata new release signing setup" -ForegroundColor Cyan
 Write-Warning "A new signing key cannot update an app signed by a different certificate."
 Write-Warning "Export and verify an encrypted DailyKhata backup before replacing an existing installation."
-$Confirm = Read-Host "Type CREATE NEW KEY to create a new persistent release identity"
-if ($Confirm -cne "CREATE NEW KEY") { throw "Cancelled. No key was generated." }
-if (Test-Path $KeyStore) { throw "Keystore already exists at $KeyStore. Refusing to overwrite it." }
+$ReuseExisting = Test-Path $KeyStore
+if ($ReuseExisting) {
+    Write-Warning "An existing JKS was found. Reusing it preserves the signing identity."
+    $Confirm = Read-Host "Type REUSE EXISTING KEY to reuse the existing JKS"
+    if ($Confirm -cne "REUSE EXISTING KEY") { throw "Cancelled. Existing JKS was not changed." }
+} else {
+    $Confirm = Read-Host "Type CREATE NEW KEY to create a new persistent release identity"
+    if ($Confirm -cne "CREATE NEW KEY") { throw "Cancelled. No key was generated." }
+}
 
 $Keytool = if ($env:JAVA_HOME) { Join-Path $env:JAVA_HOME "bin\keytool.exe" } else { (Get-Command keytool.exe -ErrorAction Stop).Source }
 if (-not (Test-Path $Keytool)) { throw "JDK keytool.exe not found. Install JDK 17 and set JAVA_HOME." }
@@ -43,16 +49,23 @@ if ($StorePass.Length -lt 12 -or $KeyPass.Length -lt 12) { throw "Use passwords 
 if ($StorePass -ne $KeyPass -and $KeyPass.Length -lt 12) { throw "Private-key password is too short." }
 
 New-Item -ItemType Directory -Force -Path $KeyStoreDir | Out-Null
-& icacls.exe $KeyStoreDir /inheritance:r /grant:r "$($env:USERNAME):(OI)(CI)F" | Out-Null
+$CurrentSid = [Security.Principal.WindowsIdentity]::GetCurrent().User.Value
+$AclGrant = "*$($CurrentSid):(OI)(CI)F"
+& icacls.exe $KeyStoreDir /inheritance:r /grant:r $AclGrant | Out-Null
 if ($LASTEXITCODE -ne 0) { throw "Could not restrict the keystore folder permissions." }
 
 $env:DK_STOREPASS = $StorePass
 $env:DK_KEYPASS = $KeyPass
 try {
-    & $Keytool -genkeypair -v -keystore $KeyStore -storetype JKS -alias $Alias -keyalg RSA -keysize 3072 -validity 10000 -dname "CN=DailyKhata Android Release, OU=Mobile, O=DailyKhata, L=Jaipur, ST=Rajasthan, C=IN" -storepass:env DK_STOREPASS -keypass:env DK_KEYPASS
-    if ($LASTEXITCODE -ne 0 -or -not (Test-Path $KeyStore)) { throw "JKS generation failed." }
-    & $Keytool -list -v -keystore $KeyStore -storetype JKS -alias $Alias -storepass:env DK_STOREPASS
-    if ($LASTEXITCODE -ne 0) { throw "JKS verification failed." }
+    if ($ReuseExisting) {
+        & $Keytool -list -v -keystore $KeyStore -storetype JKS -alias $Alias -storepass:env DK_STOREPASS
+        if ($LASTEXITCODE -ne 0) { throw "Existing JKS verification failed. No new key was generated." }
+    } else {
+        & $Keytool -genkeypair -v -keystore $KeyStore -storetype JKS -alias $Alias -keyalg RSA -keysize 3072 -validity 10000 -dname "CN=DailyKhata Android Release, OU=Mobile, O=DailyKhata, L=Jaipur, ST=Rajasthan, C=IN" -storepass:env DK_STOREPASS -keypass:env DK_KEYPASS
+        if ($LASTEXITCODE -ne 0 -or -not (Test-Path $KeyStore)) { throw "JKS generation failed." }
+        & $Keytool -list -v -keystore $KeyStore -storetype JKS -alias $Alias -storepass:env DK_STOREPASS
+        if ($LASTEXITCODE -ne 0) { throw "JKS verification failed." }
+    }
 
     $Temp = Join-Path $env:TEMP ("dailykhata-secret-" + [guid]::NewGuid().ToString("N"))
     New-Item -ItemType Directory -Path $Temp | Out-Null
