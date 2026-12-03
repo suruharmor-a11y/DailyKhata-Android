@@ -152,4 +152,7 @@
     <string name="credit_history">उधार इतिहास</string>
     <string name="open_udhar">उधार खोलें</string>
     <string name="open_ledger">पार्टी लेजर खोलें</string>
+    <string name="current_pin">वर्तमान PIN</string>
+    <string name="change_pin">PIN बदलें</string>
+    <string name="disable_pin">PIN लॉक बंद करें</string>
 </resources>
