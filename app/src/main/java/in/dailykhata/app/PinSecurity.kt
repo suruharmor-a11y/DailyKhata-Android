@@ -22,9 +22,17 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.res.stringResource
+import android.os.Build
+import android.security.keystore.KeyGenParameterSpec
+import android.security.keystore.KeyProperties
+import java.security.KeyStore
 import java.security.MessageDigest
 import java.security.SecureRandom
+import javax.crypto.Cipher
+import javax.crypto.KeyGenerator
+import javax.crypto.SecretKey
 import javax.crypto.SecretKeyFactory
+import javax.crypto.spec.GCMParameterSpec
 import javax.crypto.spec.PBEKeySpec
 
 class PinSecurity(context: Context) {
@@ -84,13 +92,97 @@ class PinSecurity(context: Context) {
             .remove("pin_failed_attempts")
             .remove("pin_lock_until")
             .putBoolean("biometric_enabled", false)
+            .remove("biometric_iv")
+            .remove("biometric_ciphertext")
+            .apply()
+        runCatching {
+            val keyStore = KeyStore.getInstance("AndroidKeyStore").apply { load(null) }
+            keyStore.deleteEntry(BIOMETRIC_KEY_ALIAS)
+        }
+    }
+
+    fun biometricEnabled(): Boolean =
+        prefs.getBoolean("biometric_enabled", false) && hasPin() &&
+            prefs.getString("biometric_ciphertext", null) != null
+
+    /**
+     * Creates a biometric-per-use AES key protected by Android Keystore.
+     * The key is invalidated when a new biometric is enrolled.
+     */
+    fun setBiometricEnabled(enabled: Boolean) {
+        if (!enabled) {
+            disableBiometric()
+            return
+        }
+        require(hasPin()) { "पहले PIN सेट करें" }
+        val cipher = newBiometricCipher(Cipher.ENCRYPT_MODE)
+        val ciphertext = cipher.doFinal(BIOMETRIC_PROOF)
+        prefs.edit()
+            .putString("biometric_iv", Base64.encodeToString(cipher.iv, Base64.NO_WRAP))
+            .putString("biometric_ciphertext", Base64.encodeToString(ciphertext, Base64.NO_WRAP))
+            .putBoolean("biometric_enabled", true)
             .apply()
     }
 
-    fun biometricEnabled(): Boolean = prefs.getBoolean("biometric_enabled", false)
+    fun disableBiometric() {
+        prefs.edit().remove("biometric_iv").remove("biometric_ciphertext")
+            .putBoolean("biometric_enabled", false).apply()
+        runCatching {
+            val keyStore = KeyStore.getInstance("AndroidKeyStore").apply { load(null) }
+            keyStore.deleteEntry(BIOMETRIC_KEY_ALIAS)
+        }
+    }
 
-    fun setBiometricEnabled(enabled: Boolean) {
-        prefs.edit().putBoolean("biometric_enabled", enabled && hasPin()).apply()
+    fun biometricCipherForAuthentication(): Cipher {
+        check(biometricEnabled()) { "Biometric unlock सक्षम नहीं है" }
+        val iv = Base64.decode(prefs.getString("biometric_iv", null), Base64.NO_WRAP)
+        return newBiometricCipher(Cipher.DECRYPT_MODE, iv)
+    }
+
+    fun verifyBiometricResult(cipher: Cipher?): Boolean {
+        if (cipher == null || !biometricEnabled()) return false
+        return runCatching {
+            val encrypted = Base64.decode(prefs.getString("biometric_ciphertext", null), Base64.NO_WRAP)
+            MessageDigest.isEqual(BIOMETRIC_PROOF, cipher.doFinal(encrypted))
+        }.getOrDefault(false)
+    }
+
+    private fun newBiometricCipher(mode: Int, iv: ByteArray? = null): Cipher {
+        val keyStore = KeyStore.getInstance("AndroidKeyStore").apply { load(null) }
+        val key = (keyStore.getKey(BIOMETRIC_KEY_ALIAS, null) as? SecretKey)
+            ?: generateBiometricKey()
+        return Cipher.getInstance("AES/GCM/NoPadding").apply {
+            if (mode == Cipher.ENCRYPT_MODE) init(mode, key)
+            else init(mode, key, GCMParameterSpec(128, requireNotNull(iv)))
+        }
+    }
+
+    private fun generateBiometricKey(): SecretKey {
+        val generator = KeyGenerator.getInstance(KeyProperties.KEY_ALGORITHM_AES, "AndroidKeyStore")
+        val builder = KeyGenParameterSpec.Builder(
+            BIOMETRIC_KEY_ALIAS,
+            KeyProperties.PURPOSE_ENCRYPT or KeyProperties.PURPOSE_DECRYPT
+        ).setBlockModes(KeyProperties.BLOCK_MODE_GCM)
+            .setEncryptionPaddings(KeyProperties.ENCRYPTION_PADDING_NONE)
+            .setKeySize(256)
+            .setUserAuthenticationRequired(true)
+            .setInvalidatedByBiometricEnrollment(true)
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+            builder.setUserAuthenticationParameters(
+                0,
+                KeyProperties.AUTH_BIOMETRIC_STRONG
+            )
+        } else {
+            @Suppress("DEPRECATION")
+            builder.setUserAuthenticationValidityDurationSeconds(-1)
+        }
+        generator.init(builder.build())
+        return generator.generateKey()
+    }
+
+    companion object {
+        private const val BIOMETRIC_KEY_ALIAS = "dailykhata_biometric_unlock_v1"
+        private val BIOMETRIC_PROOF = "DailyKhata biometric unlock v1".toByteArray(Charsets.UTF_8)
     }
 
     private fun derive(pin: String, salt: ByteArray): ByteArray {
@@ -103,18 +195,36 @@ class PinSecurity(context: Context) {
     }
 }
 
-fun authenticateBiometric(activity: FragmentActivity, onSuccess: () -> Unit, onError: (String) -> Unit = {}) {
+fun authenticateBiometric(
+    activity: FragmentActivity,
+    security: PinSecurity,
+    onSuccess: () -> Unit,
+    onError: (String) -> Unit = {}
+) {
     val manager = BiometricManager.from(activity)
     val availability = manager.canAuthenticate(BiometricManager.Authenticators.BIOMETRIC_STRONG)
     if (availability != BiometricManager.BIOMETRIC_SUCCESS) {
         onError("इस डिवाइस पर मजबूत Biometric उपलब्ध या नामांकित नहीं है")
         return
     }
+    val cipher = try {
+        security.biometricCipherForAuthentication()
+    } catch (error: Exception) {
+        security.disableBiometric()
+        onError("Biometric key उपलब्ध नहीं है। Settings में इसे फिर से चालू करें।")
+        return
+    }
     val prompt = BiometricPrompt(
         activity,
         ContextCompat.getMainExecutor(activity),
         object : BiometricPrompt.AuthenticationCallback() {
-            override fun onAuthenticationSucceeded(result: BiometricPrompt.AuthenticationResult) = onSuccess()
+            override fun onAuthenticationSucceeded(result: BiometricPrompt.AuthenticationResult) {
+                if (security.verifyBiometricResult(result.cryptoObject?.cipher)) onSuccess()
+                else {
+                    security.disableBiometric()
+                    onError("Biometric key सत्यापन विफल। Settings में इसे फिर से चालू करें।")
+                }
+            }
             override fun onAuthenticationError(errorCode: Int, errString: CharSequence) {
                 if (errorCode != BiometricPrompt.ERROR_NEGATIVE_BUTTON &&
                     errorCode != BiometricPrompt.ERROR_USER_CANCELED &&
@@ -130,7 +240,7 @@ fun authenticateBiometric(activity: FragmentActivity, onSuccess: () -> Unit, onE
         .setNegativeButtonText("PIN इस्तेमाल करें")
         .setAllowedAuthenticators(BiometricManager.Authenticators.BIOMETRIC_STRONG)
         .build()
-    prompt.authenticate(info)
+    prompt.authenticate(info, BiometricPrompt.CryptoObject(cipher))
 }
 
 @Composable
@@ -168,7 +278,7 @@ fun PinLockScreen(activity: FragmentActivity, onUnlocked: () -> Unit) {
         ) { Text(stringResource(R.string.unlock)) }
         if (security.biometricEnabled()) {
             Button(
-                onClick = { authenticateBiometric(activity, onUnlocked) { message = it } },
+                onClick = { authenticateBiometric(activity, security, onUnlocked) { message = it } },
                 modifier = Modifier.fillMaxWidth().padding(top = 8.dp)
             ) { Text(stringResource(R.string.biometric_unlock)) }
         }
