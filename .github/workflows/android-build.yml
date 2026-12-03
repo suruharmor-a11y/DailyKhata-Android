@@ -215,7 +215,7 @@ jobs:
           accept-android-sdk-licenses: true
           packages: platform-tools
       - name: Install Android emulator image and build tools
-        run: sdkmanager "platforms;android-35" "build-tools;35.0.0" "platforms;android-34" "system-images;android-30;google_apis;x86_64"
+        run: sdkmanager "platforms;android-35" "build-tools;35.0.0" "platforms;android-34" "system-images;android-34;google_apis;x86_64"
       - uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: '8.7'
@@ -235,7 +235,7 @@ jobs:
       - name: Android instrumentation tests
         uses: reactivecircus/android-emulator-runner@v2
         with:
-          api-level: 30
+          api-level: 34
           target: google_apis
           arch: x86_64
           profile: pixel_2
