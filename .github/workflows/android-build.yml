@@ -233,10 +233,17 @@ jobs:
       - name: Resolve Android test dependencies
         run: ./gradlew --no-daemon :app:assembleDebug :app:assembleDebugAndroidTest
       - name: Android instrumentation tests
-        shell: bash
-        run: |
-          set -euo pipefail
-          bash .github/scripts/emulator-instrumentation.sh
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 34
+          target: google_apis
+          arch: x86_64
+          profile: pixel_2
+          cores: 2
+          emulator-boot-timeout: 1800
+          emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -wipe-data -noaudio -no-boot-anim -memory 4096
+          disable-animations: false
+          script: exec bash .github/scripts/emulator-instrumentation.sh
       - name: Upload instrumentation test reports
         if: always()
         uses: actions/upload-artifact@v4
