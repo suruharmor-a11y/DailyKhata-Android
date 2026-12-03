@@ -184,9 +184,29 @@ fun SettingsScreen(onOpenBackup: () -> Unit, onOpenUpi: () -> Unit, onThemeChang
                         Switch(
                             checked = biometricEnabled,
                             enabled = biometricAvailable,
-                            onCheckedChange = {
-                                biometricEnabled = it
-                                pinSecurity.setBiometricEnabled(it)
+                            onCheckedChange = { enabled ->
+                                if (!enabled) {
+                                    pinSecurity.setBiometricEnabled(false)
+                                    biometricEnabled = false
+                                } else {
+                                    val host = context as? androidx.fragment.app.FragmentActivity
+                                    if (host == null) {
+                                        securityMessage = "Biometric setup के लिए Activity उपलब्ध नहीं है"
+                                    } else {
+                                        enrollBiometric(
+                                            host,
+                                            pinSecurity,
+                                            onComplete = {
+                                                biometricEnabled = true
+                                                securityMessage = "Biometric सुरक्षा चालू है"
+                                            },
+                                            onError = { error ->
+                                                biometricEnabled = false
+                                                securityMessage = error
+                                            }
+                                        )
+                                    }
+                                }
                             }
                         )
                     }
