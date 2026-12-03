@@ -155,4 +155,5 @@
     <string name="current_pin">वर्तमान PIN</string>
     <string name="change_pin">PIN बदलें</string>
     <string name="disable_pin">PIN लॉक बंद करें</string>
+    <string name="lock_now">ऐप अभी लॉक करें</string>
 </resources>
