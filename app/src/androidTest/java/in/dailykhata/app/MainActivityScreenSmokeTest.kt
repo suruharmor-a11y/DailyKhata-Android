@@ -1,7 +1,6 @@
 package com.dailykhata.app
 
-import androidx.compose.ui.test.assertExists
-import androidx.compose.ui.test.onAllNodesWithText
+import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
@@ -17,31 +16,30 @@ class MainActivityScreenSmokeTest {
 
     @Test
     fun homePartiesReportsAndSettingsScreensRenderAndNavigate() {
-        composeRule.onNodeWithText("Your Ledger").assertExists()
+        composeRule.onNodeWithText("Your Ledger").assertIsDisplayed()
 
-        composeRule.onAllNodesWithText("Parties").onLast().performClick()
-        composeRule.onNodeWithText("Party Management").assertExists()
+        composeRule.onNodeWithText("Parties").performClick()
+        composeRule.onNodeWithText("Party Management").assertIsDisplayed()
 
-        composeRule.onAllNodesWithText("Reports").onLast().performClick()
-        composeRule.onNodeWithText("Export CSV").assertExists()
-        composeRule.onNodeWithText("Export PDF").assertExists()
+        composeRule.onNodeWithText("Reports").performClick()
+        composeRule.onNodeWithText("Export CSV").assertIsDisplayed()
+        composeRule.onNodeWithText("Export PDF").assertIsDisplayed()
 
-        composeRule.onAllNodesWithText("Settings").onLast().performClick()
-        composeRule.onNodeWithText("Language").assertExists()
-        composeRule.onNodeWithText("App Lock & Biometric").assertExists()
+        composeRule.onNodeWithText("Settings").performClick()
+        composeRule.onNodeWithText("Language").assertIsDisplayed()
+        composeRule.onNodeWithText("App Lock & Biometric").assertIsDisplayed()
     }
 
     @Test
     fun settingsLanguageSwitchUpdatesVisibleNavigationLabels() {
-        composeRule.onAllNodesWithText("Settings").onLast().performClick()
+        composeRule.onNodeWithText("Settings").performClick()
         composeRule.onNodeWithText("Hindi").performClick()
         composeRule.waitForIdle()
-        composeRule.onNodeWithText("रिपोर्ट").assertExists()
+        composeRule.onNodeWithText("रिपोर्ट").assertIsDisplayed()
 
-        composeRule.onAllNodesWithText("सेटिंग्स").onLast().performClick()
+        composeRule.onNodeWithText("सेटिंग्स").performClick()
         composeRule.onNodeWithText("अंग्रेज़ी").performClick()
         composeRule.waitForIdle()
-        composeRule.onNodeWithText("Reports").assertExists()
+        composeRule.onNodeWithText("Reports").assertIsDisplayed()
     }
-
 }
