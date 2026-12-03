@@ -18,9 +18,9 @@ data class KhataTransaction(
     val createdAt: Long = System.currentTimeMillis(),
     val fingerprint: String = "",
     val reference: String? = null,
-    val transactionStatus: String = "SUCCESS",
+    @ColumnInfo(defaultValue = "'SUCCESS'") val transactionStatus: String? = "SUCCESS",
     val receiptUri: String? = null,
-    val source: String = "MANUAL",
+    @ColumnInfo(defaultValue = "'MANUAL'") val source: String? = "MANUAL",
     val businessReceipt: Boolean = false,
     val transferGroupId: String? = null
 )
@@ -185,9 +185,9 @@ abstract class KhataDatabase : RoomDatabase() {
         val MIGRATION_3_4: Migration = object : Migration(3, 4) {
             override fun migrate(db: SupportSQLiteDatabase) {
                 db.execSQL("ALTER TABLE transactions ADD COLUMN reference TEXT")
-                db.execSQL("ALTER TABLE transactions ADD COLUMN transactionStatus TEXT NOT NULL DEFAULT 'SUCCESS'")
+                db.execSQL("ALTER TABLE transactions ADD COLUMN transactionStatus TEXT DEFAULT 'SUCCESS'")
                 db.execSQL("ALTER TABLE transactions ADD COLUMN receiptUri TEXT")
-                db.execSQL("ALTER TABLE transactions ADD COLUMN source TEXT NOT NULL DEFAULT 'MANUAL'")
+                db.execSQL("ALTER TABLE transactions ADD COLUMN source TEXT DEFAULT 'MANUAL'")
                 db.execSQL("ALTER TABLE transactions ADD COLUMN businessReceipt INTEGER NOT NULL DEFAULT 0")
                 db.execSQL("ALTER TABLE transactions ADD COLUMN transferGroupId TEXT")
                 db.execSQL("CREATE UNIQUE INDEX IF NOT EXISTS index_transactions_reference ON transactions(reference)")
