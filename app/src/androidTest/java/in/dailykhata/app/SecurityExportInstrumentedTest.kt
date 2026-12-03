@@ -265,7 +265,8 @@ class SecurityExportInstrumentedTest {
         "remaining_receivable",
         "remaining_payable",
         "credit_given_label",
-        "credit_taken_label"
+        "credit_taken_label",
+        "payment_amount_mode"
     )
 
     @Test
@@ -274,7 +275,7 @@ class SecurityExportInstrumentedTest {
         val englishConfig = Configuration(context.resources.configuration).apply { setLocale(Locale.forLanguageTag("en")) }
         val hindi = context.createConfigurationContext(hindiConfig)
         val english = context.createConfigurationContext(englishConfig)
-        assertEquals(185, allStringKeys.size)
+        assertEquals(186, allStringKeys.size)
         allStringKeys.forEach { key ->
             val id = context.resources.getIdentifier(key, "string", context.packageName)
             assertTrue("Missing default string resource: $key", id != 0)
