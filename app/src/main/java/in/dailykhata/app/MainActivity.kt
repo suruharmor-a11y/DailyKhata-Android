@@ -184,40 +184,40 @@ class MainActivity:AppCompatActivity() {
  var rangeRows by remember { mutableStateOf<List<KhataTransaction>?>(null) }
  val dailyText = listOf(
   "DailyKhata • $today",
-  "आय ₹${daily.incomePaise / 100.0}",
-  "खर्च ₹${daily.expensePaise / 100.0}",
-  "Cash ₹${daily.cashNetPaise / 100.0}",
-  "UPI ₹${daily.upiNetPaise / 100.0}",
-  "उधार दिया ₹${daily.udharGivenPaise / 100.0}",
-  "उधार लिया ₹${daily.udharTakenPaise / 100.0}",
-  "वसूली ₹${daily.recoveredPaise / 100.0}"
+  context.getString(R.string.daily_income) + " ₹${daily.incomePaise / 100.0}",
+  context.getString(R.string.daily_expense) + " ₹${daily.expensePaise / 100.0}",
+  context.getString(R.string.daily_cash_net) + " ₹${daily.cashNetPaise / 100.0}",
+  context.getString(R.string.daily_upi_net) + " ₹${daily.upiNetPaise / 100.0}",
+  context.getString(R.string.daily_credit_given) + " ₹${daily.udharGivenPaise / 100.0}",
+  context.getString(R.string.daily_credit_taken) + " ₹${daily.udharTakenPaise / 100.0}",
+  context.getString(R.string.daily_recovered) + " ₹${daily.recoveredPaise / 100.0}"
  ).joinToString("\n")
  val monthlyText = listOf(
   "DailyKhata • $month",
-  "आय ₹${monthly.incomePaise / 100.0}",
-  "खर्च ₹${monthly.expensePaise / 100.0}",
-  "Cash ₹${monthly.cashNetPaise / 100.0}",
-  "UPI ₹${monthly.upiNetPaise / 100.0}",
-  "उधार दिया ₹${monthly.udharGivenPaise / 100.0}",
-  "उधार लिया ₹${monthly.udharTakenPaise / 100.0}",
-  "वसूली ₹${monthly.recoveredPaise / 100.0}"
+  context.getString(R.string.monthly_income) + " ₹${monthly.incomePaise / 100.0}",
+  context.getString(R.string.monthly_expense) + " ₹${monthly.expensePaise / 100.0}",
+  context.getString(R.string.monthly_cash_net) + " ₹${monthly.cashNetPaise / 100.0}",
+  context.getString(R.string.monthly_upi_net) + " ₹${monthly.upiNetPaise / 100.0}",
+  context.getString(R.string.monthly_credit_given) + " ₹${monthly.udharGivenPaise / 100.0}",
+  context.getString(R.string.monthly_credit_taken) + " ₹${monthly.udharTakenPaise / 100.0}",
+  context.getString(R.string.monthly_recovered) + " ₹${monthly.recoveredPaise / 100.0}"
  ).joinToString("\n")
  Column(mod.verticalScroll(rememberScrollState()).padding(14.dp)) {
   Row(horizontalArrangement=Arrangement.spacedBy(8.dp)) {
-   Button(onClick={shareDraft=dailyText;shareOpen=true}) { Text("दैनिक शेयर") }
-   Button(onClick={shareDraft=monthlyText;shareOpen=true}) { Text("मासिक शेयर") }
+   Button(onClick={shareDraft=dailyText;shareOpen=true}) { Text(stringResource(R.string.daily_share)) }
+   Button(onClick={shareDraft=monthlyText;shareOpen=true}) { Text(stringResource(R.string.monthly_share)) }
   }
   Row(horizontalArrangement=Arrangement.spacedBy(8.dp)) {
    OutlinedButton(onClick={csvLauncher.launch("DailyKhata-Transactions.csv")}) { Text(stringResource(R.string.csv_export)) }
    OutlinedButton(onClick={pdfLauncher.launch("DailyKhata-Report.pdf")}) { Text(stringResource(R.string.pdf_export)) }
   }
   Text(stringResource(R.string.daily_report),style=MaterialTheme.typography.headlineSmall)
-  listOf("आज की आय" to daily.incomePaise,"आज का खर्च" to daily.expensePaise,"आज का Cash Net" to daily.cashNetPaise,"आज का UPI Net" to daily.upiNetPaise,"आज उधार दिया" to daily.udharGivenPaise,"आज उधार लिया" to daily.udharTakenPaise,"आज वसूली" to daily.recoveredPaise,"आज भुगतान" to daily.paidPaise).forEach {
+  listOf(R.string.daily_income to daily.incomePaise,R.string.daily_expense to daily.expensePaise,R.string.daily_cash_net to daily.cashNetPaise,R.string.daily_upi_net to daily.upiNetPaise,R.string.daily_credit_given to daily.udharGivenPaise,R.string.daily_credit_taken to daily.udharTakenPaise,R.string.daily_recovered to daily.recoveredPaise,R.string.daily_paid to daily.paidPaise).forEach {
    ListItem(headlineContent={Text(it.first)},trailingContent={Text("₹"+ "%.2f".format(it.second/100.0))})
   }
   Divider()
   Text(stringResource(R.string.monthly_report,month.toString()),style=MaterialTheme.typography.headlineSmall)
-  listOf("मासिक आय" to monthly.incomePaise,"मासिक खर्च" to monthly.expensePaise,"Cash Net" to monthly.cashNetPaise,"UPI Net" to monthly.upiNetPaise,"उधार दिया" to monthly.udharGivenPaise,"उधार लिया" to monthly.udharTakenPaise,"कुल वसूली" to monthly.recoveredPaise,"कुल भुगतान" to monthly.paidPaise).forEach {
+  listOf(R.string.monthly_income to monthly.incomePaise,R.string.monthly_expense to monthly.expensePaise,R.string.monthly_cash_net to monthly.cashNetPaise,R.string.monthly_upi_net to monthly.upiNetPaise,R.string.monthly_credit_given to monthly.udharGivenPaise,R.string.monthly_credit_taken to monthly.udharTakenPaise,R.string.monthly_recovered to monthly.recoveredPaise,R.string.monthly_paid to monthly.paidPaise).forEach {
    ListItem(headlineContent={Text(it.first)},trailingContent={Text("₹"+ "%.2f".format(it.second/100.0))})
   }
   Divider()
@@ -233,7 +233,7 @@ class MainActivity:AppCompatActivity() {
   rangeRows?.let { filtered ->
    val summary=KhataAnalytics.summary(filtered)
    Text(stringResource(R.string.selected_period,startText,endText))
-   listOf("लेन-देन" to filtered.size.toLong(),"आय" to summary.incomePaise,"खर्च" to summary.expensePaise,"Cash Net" to summary.cashNetPaise,"UPI Net" to summary.upiNetPaise).forEach {
+   listOf("लेन-देन" to filtered.size.toLong(),"आय" to summary.incomePaise,"खर्च" to summary.expensePaise,R.string.monthly_cash_net to summary.cashNetPaise,R.string.monthly_upi_net to summary.upiNetPaise).forEach {
     ListItem(headlineContent={Text(it.first)},trailingContent={Text(if(it.first=="लेन-देन") it.second.toString() else "₹"+ "%.2f".format(it.second/100.0))})
    }
    OutlinedButton(onClick={
