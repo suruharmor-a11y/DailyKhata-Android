@@ -112,19 +112,19 @@ fun UdharManagementScreen(dao: KhataDao, repository: KhataRepository, modifier: 
         LazyColumn {
             items(records, key = { it.id }) { record ->
                 val party = parties.firstOrNull { it.id == record.partyId }?.name ?: "Party #${record.partyId}"
-                val direction = if (record.kind == "UDHAR_GIVEN") "दिया" else "लिया"
+                val direction = context.getString(if (record.kind == "UDHAR_GIVEN") R.string.udhar_given else R.string.udhar_taken)
                 val repayments by dao.observeRepayments(record.id).collectAsStateWithLifecycle(emptyList())
                 val paid = repayments.sumOf { it.amountPaise }
                 val remaining = record.amountPaise - paid
                 Card(Modifier.fillMaxWidth().padding(vertical = 4.dp)) {
                     Column(Modifier.padding(10.dp)) {
                         Text("$party • $direction", style = MaterialTheme.typography.titleMedium)
-                        Text("मूल राशि ₹" + "%.2f".format(record.amountPaise / 100.0) + " • " + record.status)
-                        Text("जमा/भुगतान ₹" + "%.2f".format(paid / 100.0) + " • बाकी ₹" + "%.2f".format(remaining / 100.0))
+                        Text(stringResource(R.string.original_amount) + " " + "%.2f".format(record.amountPaise / 100.0) + " • " + record.status)
+                        Text(stringResource(R.string.paid_remaining, paid / 100.0, remaining / 100.0))
                         Text(record.note)
                         repayments.forEach { payment ->
                             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                                Text("भुगतान: ₹" + "%.2f".format(payment.amountPaise / 100.0) + " • " + payment.paymentMode, modifier = Modifier.weight(1f))
+                                Text(stringResource(R.string.payment_amount_mode, payment.amountPaise / 100.0, payment.paymentMode), modifier = Modifier.weight(1f))
                                 TextButton(onClick = { editingRepayment = payment; editRepaymentAmount = "%.2f".format(payment.amountPaise / 100.0) }) { Text(stringResource(R.string.change)) }
                                 TextButton(onClick = { deletingRepayment = payment }) { Text(stringResource(R.string.remove)) }
                             }
@@ -163,15 +163,15 @@ fun UdharManagementScreen(dao: KhataDao, repository: KhataRepository, modifier: 
                         .onSuccess { deletingRepayment = null; error = "" }
                         .onFailure { error = it.message ?: "भुगतान नहीं हटाया गया" }
                 }
-            }) { Text("हटाएँ") } },
-            dismissButton = { TextButton(onClick = { deletingRepayment = null }) { Text("रद्द") } }
+            }) { Text(stringResource(R.string.remove)) } },
+            dismissButton = { TextButton(onClick = { deletingRepayment = null }) { Text(stringResource(R.string.cancel)) } }
         )
     }
     repaymentFor?.let { record ->
         AlertDialog(
             onDismissRequest = { repaymentFor = null },
             title = { Text(stringResource(R.string.payment_collection)) },
-            text = { OutlinedTextField(repaymentAmount, { repaymentAmount = it }, label = { Text("राशि ₹") }, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal)) },
+            text = { OutlinedTextField(repaymentAmount, { repaymentAmount = it }, label = { Text(stringResource(R.string.amount)) }, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal)) },
             confirmButton = { TextButton(onClick = {
                 val paise = MoneyInput.parsePaise(repaymentAmount)
                 if (paise == null || paise <= 0) error = "सही राशि लिखें"
@@ -180,7 +180,7 @@ fun UdharManagementScreen(dao: KhataDao, repository: KhataRepository, modifier: 
                         .onSuccess { repaymentFor = null; error = "" }
                         .onFailure { error = it.message ?: "भुगतान सेव नहीं हुआ" }
                 }
-            }) { Text("सेव") } },
+            }) { Text(stringResource(R.string.save)) } },
             dismissButton = { TextButton(onClick = { repaymentFor = null }) { Text("रद्द") } }
         )
     }
