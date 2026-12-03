@@ -220,6 +220,10 @@ jobs:
       cancel-in-progress: false
     env:
       ANDROID_I_WANT_MY_TCG: "yes"
+      DAILYKHATA_RELEASE_KEYSTORE_BASE64: ${{ secrets.DAILYKHATA_RELEASE_KEYSTORE_BASE64 }}
+      DAILYKHATA_RELEASE_STORE_PASSWORD: ${{ secrets.DAILYKHATA_RELEASE_STORE_PASSWORD }}
+      DAILYKHATA_RELEASE_KEY_ALIAS: ${{ secrets.DAILYKHATA_RELEASE_KEY_ALIAS }}
+      DAILYKHATA_RELEASE_KEY_PASSWORD: ${{ secrets.DAILYKHATA_RELEASE_KEY_PASSWORD }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-java@v4
@@ -250,6 +254,23 @@ jobs:
           cp gradle/wrapper/* "$GITHUB_WORKSPACE/gradle/wrapper/"
       - name: Resolve Android test dependencies
         run: ./gradlew --no-daemon :app:assembleDebug :app:assembleDebugAndroidTest
+      - name: Build signed release APK for emulator install verification
+        id: release_emulator
+        shell: bash
+        run: |
+          set -euo pipefail
+          if [[ -z "${DAILYKHATA_RELEASE_KEYSTORE_BASE64:-}" || -z "${DAILYKHATA_RELEASE_STORE_PASSWORD:-}" || -z "${DAILYKHATA_RELEASE_KEY_ALIAS:-}" || -z "${DAILYKHATA_RELEASE_KEY_PASSWORD:-}" ]]; then
+            echo "release_ready=false" >> "$GITHUB_OUTPUT"
+            echo "Persistent release signing is not configured; release install verification will run after the owner configures the signing secrets."
+            exit 0
+          fi
+          KEYSTORE="$RUNNER_TEMP/dailykhata-release.jks"
+          printf '%s' "$DAILYKHATA_RELEASE_KEYSTORE_BASE64" | base64 --decode > "$KEYSTORE"
+          test -s "$KEYSTORE"
+          export DAILYKHATA_RELEASE_STORE_FILE="$KEYSTORE"
+          ./gradlew --no-daemon :app:assembleRelease
+          echo "release_ready=true" >> "$GITHUB_OUTPUT"
+          echo "DAILYKHATA_RELEASE_APK=$GITHUB_WORKSPACE/app/build/outputs/apk/release/app-release.apk" >> "$GITHUB_ENV"
       - name: Android instrumentation tests
         uses: reactivecircus/android-emulator-runner@v2
         with:
