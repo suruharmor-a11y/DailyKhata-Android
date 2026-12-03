@@ -150,4 +150,6 @@
     <string name="net_balance_amount">Net balance: ₹%1$s</string>
     <string name="party_report_date">Party Report • By Date</string>
     <string name="credit_history">Credit History</string>
+    <string name="open_udhar">Open Credit</string>
+    <string name="open_ledger">Open Party Ledger</string>
 </resources>
