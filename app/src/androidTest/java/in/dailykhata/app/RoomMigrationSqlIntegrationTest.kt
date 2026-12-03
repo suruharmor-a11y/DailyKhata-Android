@@ -96,6 +96,21 @@ class RoomMigrationSqlIntegrationTest {
                 assertEquals(0, c.getInt(6))
             }
             db.execSQL("UPDATE transactions SET reference='UTR-123', transactionStatus='PENDING', businessReceipt=1 WHERE id=17")
+            var uniqueReferenceIndexFound = false
+            db.query("PRAGMA index_list('transactions')").use { cursor ->
+                while (cursor.moveToNext()) {
+                    if (cursor.getString(cursor.getColumnIndexOrThrow("name")) == "index_transactions_reference") {
+                        uniqueReferenceIndexFound = true
+                        assertEquals(1, cursor.getInt(cursor.getColumnIndexOrThrow("unique")))
+                    }
+                }
+            }
+            assertTrue(uniqueReferenceIndexFound)
+            var duplicateReferenceRejected = false
+            try {
+                db.execSQL("INSERT INTO transactions (amountPaise, kind, paymentMode, party, note, category, createdAt, fingerprint, reference, transactionStatus, source, businessReceipt) VALUES (100, 'INCOME', 'UPI', '', '', 'OTHER', 1700000000001, 'legacy-18', 'UTR-123', 'SUCCESS', 'MANUAL', 0)")
+            } catch (_: android.database.SQLException) { duplicateReferenceRejected = true }
+            assertTrue(duplicateReferenceRejected)
             db.query("SELECT reference, transactionStatus, businessReceipt FROM transactions WHERE id = 17").use { c ->
                 assertTrue(c.moveToFirst())
                 assertEquals("UTR-123", c.getString(0))
