@@ -69,7 +69,7 @@ class KhataRepository(private val database: KhataDatabase) {
             val inId = dao.insert(KhataTransaction(
                 amountPaise = amountPaise, kind = "TRANSFER_IN", paymentMode = toAccount,
                 note = note.trim(), createdAt = at, fingerprint = "TRANSFER:$groupId:IN",
-                reference = reference?.trim()?.ifBlank { null }, source = "INTERNAL_TRANSFER",
+                reference = null, source = "INTERNAL_TRANSFER",
                 transferGroupId = groupId
             ))
             require(outId > 0L && inId > 0L) { "आंतरिक ट्रांसफर सेव नहीं हुआ" }
