@@ -177,4 +177,11 @@
     <string name="period_transactions">Transactions in period: %1$d • Income ₹%2$.2f • Expense ₹%3$.2f</string>
     <string name="share_report">Share Report</string>
     <string name="party_report_title">Party Report</string>
+    <string name="period_label">Period: %1$s to %2$s</string>
+    <string name="income_in_period">Income in period: ₹%1$s</string>
+    <string name="expense_in_period">Expense in period: ₹%1$s</string>
+    <string name="remaining_receivable">Remaining to receive: ₹%1$s</string>
+    <string name="remaining_payable">Remaining to pay: ₹%1$s</string>
+    <string name="credit_given_label">Credit given: ₹%1$s</string>
+    <string name="credit_taken_label">Credit taken: ₹%1$s</string>
 </resources>
