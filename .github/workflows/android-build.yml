@@ -273,6 +273,10 @@ jobs:
         run: |
           set -euo pipefail
           VERSION_NAME="$(sed -n 's/^VERSION_NAME=//p' release-assets/BUILD-INFO.txt)"
+          if ! grep -qx "APK_SIGNATURE=verified (release signing)" release-assets/BUILD-INFO.txt; then
+            echo "::error::Refusing to publish a debug-signed APK as a production release. Configure the approved persistent release keystore secrets first."
+            exit 1
+          fi
           test -n "$VERSION_NAME"
           TAG="v${VERSION_NAME}-build-${GITHUB_RUN_NUMBER}"
           ASSETS=(
