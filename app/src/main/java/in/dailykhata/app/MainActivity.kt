@@ -69,14 +69,28 @@ class MainActivity:ComponentActivity() { override fun onCreate(savedInstanceStat
  val udharSummary=KhataAnalytics.udharBalance(udharRows,repaymentRows)
  val receivable=udharSummary.receivablePaise
  val payable=udharSummary.payablePaise
+ val cashBalance=MoneyMath.balance(rows.filter{it.paymentMode=="CASH"})
+ val upiBalance=MoneyMath.balance(rows.filter{it.paymentMode in setOf("UPI","GOOGLE_PAY","PHONEPE","PAYTM")})
+ val bankBalance=MoneyMath.balance(rows.filter{it.paymentMode=="BANK_TRANSFER"})
+ val netBalance=MoneyMath.balance(rows)
  fun money(value:Long)="₹"+String.format(Locale.US,"%.2f",value/100.0)
  Column(mod.fillMaxSize().padding(14.dp)) {
   Text("आपका हिसाब",style=MaterialTheme.typography.headlineMedium)
+  Card(Modifier.fillMaxWidth().padding(vertical=6.dp),colors=CardDefaults.cardColors(containerColor=MaterialTheme.colorScheme.surfaceVariant)) {
+   Column(Modifier.padding(16.dp)) {
+    Text("कुल शुद्ध बैलेंस",style=MaterialTheme.typography.titleMedium,color=MaterialTheme.colorScheme.onSurfaceVariant)
+    Text(money(netBalance),style=MaterialTheme.typography.headlineLarge,color=MaterialTheme.colorScheme.primary)
+   }
+  }
   Row {
    Card(Modifier.weight(1f).padding(4.dp)){Column(Modifier.padding(12.dp)){Text("कुल आय");Text(money(MoneyMath.total(rows,"INCOME"))) }}
    Card(Modifier.weight(1f).padding(4.dp)){Column(Modifier.padding(12.dp)){Text("कुल खर्च");Text(money(MoneyMath.total(rows,"EXPENSE"))) }}
   }
-  Card(Modifier.fillMaxWidth().padding(4.dp)){Column(Modifier.padding(12.dp)){Text("Cash Balance");Text(money(MoneyMath.balance(rows.filter{it.paymentMode=="CASH"})),style=MaterialTheme.typography.headlineSmall)}}
+  Row {
+   Card(Modifier.weight(1f).padding(3.dp)){Column(Modifier.padding(10.dp)){Text("Cash");Text(money(cashBalance),style=MaterialTheme.typography.titleMedium)}}
+   Card(Modifier.weight(1f).padding(3.dp)){Column(Modifier.padding(10.dp)){Text("UPI");Text(money(upiBalance),style=MaterialTheme.typography.titleMedium)}}
+   Card(Modifier.weight(1f).padding(3.dp)){Column(Modifier.padding(10.dp)){Text("Bank");Text(money(bankBalance),style=MaterialTheme.typography.titleMedium)}}
+  }
   Row {
    Card(Modifier.weight(1f).padding(4.dp)){Column(Modifier.padding(10.dp)){Text("उधार दिया बाकी");Text(money(receivable))}}
    Card(Modifier.weight(1f).padding(4.dp)){Column(Modifier.padding(10.dp)){Text("उधार लिया बाकी");Text(money(payable))}}
