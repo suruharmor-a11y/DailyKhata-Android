@@ -2,6 +2,8 @@ name: DailyKhata Android Build
 on:
   push:
     branches: [main]
+  pull_request:
+    branches: [main]
   workflow_dispatch:
 
 # Never cancel an active release candidate build. GitHub keeps one pending run
@@ -298,7 +300,7 @@ jobs:
   publish-github-release:
     name: Publish verified GitHub Release
     needs: [build-and-verify-apk, instrumentation-tests]
-    if: needs.build-and-verify-apk.result == 'success' && needs.build-and-verify-apk.outputs.release_ready == 'true' && needs.instrumentation-tests.result == 'success'
+    if: github.event_name != 'pull_request' && needs.build-and-verify-apk.result == 'success' && needs.build-and-verify-apk.outputs.release_ready == 'true' && needs.instrumentation-tests.result == 'success'
     runs-on: ubuntu-latest
     timeout-minutes: 10
     permissions:
