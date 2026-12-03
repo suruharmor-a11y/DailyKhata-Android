@@ -78,7 +78,7 @@ class MainActivity:AppCompatActivity() {
     colors=TopAppBarDefaults.topAppBarColors(containerColor=MaterialTheme.colorScheme.surface)
    ) },
    floatingActionButton={FloatingActionButton(onClick={edit=null;add=true},containerColor=MaterialTheme.colorScheme.primary,contentColor=MaterialTheme.colorScheme.onPrimary){Text("+")}},
-   bottomBar={NavigationBar(containerColor=MaterialTheme.colorScheme.surface){listOf("Home","Transactions","Khata","Reports","Settings").forEach{NavigationBarItem(selected=page==it,onClick={page=it},icon={ Icon(imageVector=when(it) { "Home" -> Icons.Filled.Home; "Transactions" -> Icons.Filled.ReceiptLong; "Khata" -> Icons.Filled.People; "Reports" -> Icons.Filled.Assessment; else -> Icons.Filled.Settings }, contentDescription=it) },label={Text(it)},colors=NavigationBarItemDefaults.colors(selectedIconColor=MaterialTheme.colorScheme.primary,selectedTextColor=MaterialTheme.colorScheme.primary,indicatorColor=MaterialTheme.colorScheme.surfaceVariant))}}}
+   bottomBar={NavigationBar(containerColor=MaterialTheme.colorScheme.surface){listOf("Home" to R.string.nav_home,"Transactions" to R.string.nav_transactions,"Khata" to R.string.nav_khata,"Reports" to R.string.nav_reports,"Settings" to R.string.nav_settings).forEach{(route,labelRes)->NavigationBarItem(selected=page==route,onClick={page=route},icon={ Icon(imageVector=when(route) { "Home" -> Icons.Filled.Home; "Transactions" -> Icons.Filled.ReceiptLong; "Khata" -> Icons.Filled.People; "Reports" -> Icons.Filled.Assessment; else -> Icons.Filled.Settings }, contentDescription=stringResource(labelRes)) },label={Text(stringResource(labelRes))},colors=NavigationBarItemDefaults.colors(selectedIconColor=MaterialTheme.colorScheme.primary,selectedTextColor=MaterialTheme.colorScheme.primary,indicatorColor=MaterialTheme.colorScheme.surfaceVariant))}}}
   ){pad->
    when(page) {
     "Transactions"->Transactions(rows,Modifier.padding(pad),{edit=it;add=true},{scope.launch{dao.delete(it)}})
@@ -111,41 +111,41 @@ class MainActivity:AppCompatActivity() {
  val netBalance=MoneyMath.balance(rows)
  fun money(value:Long)="₹"+String.format(Locale.US,"%.2f",value/100.0)
  Column(mod.fillMaxSize().padding(14.dp)) {
-  Text("आपका हिसाब",style=MaterialTheme.typography.headlineMedium)
+  Text(stringResource(R.string.home_title),style=MaterialTheme.typography.headlineMedium)
   Card(Modifier.fillMaxWidth().padding(vertical=6.dp),colors=CardDefaults.cardColors(containerColor=MaterialTheme.colorScheme.surfaceVariant)) {
    Column(Modifier.padding(16.dp)) {
-    Text("कुल शुद्ध बैलेंस",style=MaterialTheme.typography.titleMedium,color=MaterialTheme.colorScheme.onSurfaceVariant)
+    Text(stringResource(R.string.net_balance),style=MaterialTheme.typography.titleMedium,color=MaterialTheme.colorScheme.onSurfaceVariant)
     Text(money(netBalance),style=MaterialTheme.typography.headlineLarge,color=MaterialTheme.colorScheme.primary)
    }
   }
   Row {
-   Card(Modifier.weight(1f).padding(4.dp)){Column(Modifier.padding(12.dp)){Text("कुल आय");Text(money(MoneyMath.total(rows,"INCOME"))) }}
-   Card(Modifier.weight(1f).padding(4.dp)){Column(Modifier.padding(12.dp)){Text("कुल खर्च");Text(money(MoneyMath.total(rows,"EXPENSE"))) }}
+   Card(Modifier.weight(1f).padding(4.dp)){Column(Modifier.padding(12.dp)){Text(stringResource(R.string.total_income));Text(money(MoneyMath.total(rows,"INCOME"))) }}
+   Card(Modifier.weight(1f).padding(4.dp)){Column(Modifier.padding(12.dp)){Text(stringResource(R.string.total_expense));Text(money(MoneyMath.total(rows,"EXPENSE"))) }}
   }
   Row {
-   Card(Modifier.weight(1f).padding(3.dp)){Column(Modifier.padding(10.dp)){Text("Cash");Text(money(cashBalance),style=MaterialTheme.typography.titleMedium)}}
-   Card(Modifier.weight(1f).padding(3.dp)){Column(Modifier.padding(10.dp)){Text("UPI");Text(money(upiBalance),style=MaterialTheme.typography.titleMedium)}}
-   Card(Modifier.weight(1f).padding(3.dp)){Column(Modifier.padding(10.dp)){Text("Bank");Text(money(bankBalance),style=MaterialTheme.typography.titleMedium)}}
+   Card(Modifier.weight(1f).padding(3.dp)){Column(Modifier.padding(10.dp)){Text(stringResource(R.string.cash));Text(money(cashBalance),style=MaterialTheme.typography.titleMedium)}}
+   Card(Modifier.weight(1f).padding(3.dp)){Column(Modifier.padding(10.dp)){Text(stringResource(R.string.upi));Text(money(upiBalance),style=MaterialTheme.typography.titleMedium)}}
+   Card(Modifier.weight(1f).padding(3.dp)){Column(Modifier.padding(10.dp)){Text(stringResource(R.string.bank));Text(money(bankBalance),style=MaterialTheme.typography.titleMedium)}}
   }
   Row {
-   Card(Modifier.weight(1f).padding(4.dp)){Column(Modifier.padding(10.dp)){Text("उधार दिया बाकी");Text(money(receivable))}}
-   Card(Modifier.weight(1f).padding(4.dp)){Column(Modifier.padding(10.dp)){Text("उधार लिया बाकी");Text(money(payable))}}
+   Card(Modifier.weight(1f).padding(4.dp)){Column(Modifier.padding(10.dp)){Text(stringResource(R.string.udhar_given_remaining));Text(money(receivable))}}
+   Card(Modifier.weight(1f).padding(4.dp)){Column(Modifier.padding(10.dp)){Text(stringResource(R.string.udhar_taken_remaining));Text(money(payable))}}
   }
-  Card(Modifier.fillMaxWidth().padding(4.dp)){Column(Modifier.padding(12.dp)){Text("कुल Outstanding");Text(money(receivable+payable),style=MaterialTheme.typography.headlineSmall);Text("Net स्थिति: "+money(receivable-payable))}}
-  Text("आज का सारांश • "+today,style=MaterialTheme.typography.titleLarge)
-  Text("आय "+money(todaySummary.incomePaise)+"  •  खर्च "+money(todaySummary.expensePaise))
-  Text("मासिक सारांश • "+month,style=MaterialTheme.typography.titleMedium)
-  Text("आय "+money(monthSummary.incomePaise)+"  •  खर्च "+money(monthSummary.expensePaise))
-  Text("हाल के लेन-देन",style=MaterialTheme.typography.titleLarge)
+  Card(Modifier.fillMaxWidth().padding(4.dp)){Column(Modifier.padding(12.dp)){Text(stringResource(R.string.total_outstanding));Text(money(receivable+payable),style=MaterialTheme.typography.headlineSmall);Text(stringResource(R.string.net_status,money(receivable-payable)))}}
+  Text(stringResource(R.string.today_summary,today.toString()),style=MaterialTheme.typography.titleLarge)
+  Text(stringResource(R.string.income_expense_summary,money(todaySummary.incomePaise),money(todaySummary.expensePaise)))
+  Text(stringResource(R.string.month_summary,month.toString()),style=MaterialTheme.typography.titleMedium)
+  Text(stringResource(R.string.income_expense_summary,money(monthSummary.incomePaise),money(monthSummary.expensePaise)))
+  Text(stringResource(R.string.recent_transactions),style=MaterialTheme.typography.titleLarge)
   Transactions(rows.take(150),Modifier.weight(1f),onEdit,onDelete)
  }
 }
 
 @Composable fun Transactions(rows:List<KhataTransaction>,mod:Modifier,onEdit:(KhataTransaction)->Unit,onDelete:(KhataTransaction)->Unit) {
- LazyColumn(mod){items(rows,key={it.id}){x->Card(Modifier.fillMaxWidth().padding(4.dp)){Row(Modifier.padding(8.dp)){Column(Modifier.weight(1f)){Text(x.party.ifBlank{x.kind});Text(x.note);Text(SimpleDateFormat("dd-MM-yyyy",Locale.getDefault()).format(Date(x.createdAt)))};Text("₹"+x.amountPaise/100.0);TextButton(onClick={onEdit(x)}){Text("Edit")};TextButton(onClick={onDelete(x)}){Text("Del")}}}}}
+ LazyColumn(mod){items(rows,key={it.id}){x->Card(Modifier.fillMaxWidth().padding(4.dp)){Row(Modifier.padding(8.dp)){Column(Modifier.weight(1f)){Text(x.party.ifBlank{x.kind});Text(x.note);Text(SimpleDateFormat("dd-MM-yyyy",Locale.getDefault()).format(Date(x.createdAt)))};Text("₹"+x.amountPaise/100.0);TextButton(onClick={onEdit(x)}){Text(stringResource(R.string.edit))};TextButton(onClick={onDelete(x)}){Text(stringResource(R.string.delete))}}}}}
 }
 @Composable fun Ledger(rows:List<KhataTransaction>,mod:Modifier) {
- Column(mod.padding(14.dp)){Text("पार्टी लेजर",style=MaterialTheme.typography.headlineSmall);val grouped=rows.filter{it.party.isNotBlank()}.groupBy{it.party};LazyColumn{items(grouped.keys.toList()){p->ListItem(headlineContent={Text(p)},supportingContent={Text("लेन-देन: "+grouped[p]!!.size)},trailingContent={Text("₹"+MoneyMath.balance(grouped[p]!!)/100.0)})}}}
+ Column(mod.padding(14.dp)){Text(stringResource(R.string.party_ledger),style=MaterialTheme.typography.headlineSmall);val grouped=rows.filter{it.party.isNotBlank()}.groupBy{it.party};LazyColumn{items(grouped.keys.toList()){p->ListItem(headlineContent={Text(p)},supportingContent={Text(stringResource(R.string.transactions_count,grouped[p]!!.size))},trailingContent={Text("₹"+MoneyMath.balance(grouped[p]!!)/100.0)})}}}
 }
 @Composable fun Reports(rows:List<KhataTransaction>,mod:Modifier) {
  val zone=java.time.ZoneId.systemDefault()
@@ -197,52 +197,52 @@ class MainActivity:AppCompatActivity() {
    OutlinedButton(onClick={csvLauncher.launch("DailyKhata-Transactions.csv")}) { Text(stringResource(R.string.csv_export)) }
    OutlinedButton(onClick={pdfLauncher.launch("DailyKhata-Report.pdf")}) { Text(stringResource(R.string.pdf_export)) }
   }
-  Text("दैनिक रिपोर्ट",style=MaterialTheme.typography.headlineSmall)
+  Text(stringResource(R.string.daily_report),style=MaterialTheme.typography.headlineSmall)
   listOf("आज की आय" to daily.incomePaise,"आज का खर्च" to daily.expensePaise,"आज का Cash Net" to daily.cashNetPaise,"आज का UPI Net" to daily.upiNetPaise,"आज उधार दिया" to daily.udharGivenPaise,"आज उधार लिया" to daily.udharTakenPaise,"आज वसूली" to daily.recoveredPaise,"आज भुगतान" to daily.paidPaise).forEach {
    ListItem(headlineContent={Text(it.first)},trailingContent={Text("₹"+ "%.2f".format(it.second/100.0))})
   }
   Divider()
-  Text("मासिक रिपोर्ट • $month",style=MaterialTheme.typography.headlineSmall)
+  Text(stringResource(R.string.monthly_report,month.toString()),style=MaterialTheme.typography.headlineSmall)
   listOf("मासिक आय" to monthly.incomePaise,"मासिक खर्च" to monthly.expensePaise,"Cash Net" to monthly.cashNetPaise,"UPI Net" to monthly.upiNetPaise,"उधार दिया" to monthly.udharGivenPaise,"उधार लिया" to monthly.udharTakenPaise,"कुल वसूली" to monthly.recoveredPaise,"कुल भुगतान" to monthly.paidPaise).forEach {
    ListItem(headlineContent={Text(it.first)},trailingContent={Text("₹"+ "%.2f".format(it.second/100.0))})
   }
   Divider()
-  Text("कस्टम तारीख रिपोर्ट",style=MaterialTheme.typography.titleLarge)
-  OutlinedTextField(startText,{startText=it;rangeRows=null},label={Text("शुरुआती तारीख (YYYY-MM-DD)")},singleLine=true)
-  OutlinedTextField(endText,{endText=it;rangeRows=null},label={Text("अंतिम तारीख (YYYY-MM-DD)")},singleLine=true)
+  Text(stringResource(R.string.custom_date_report),style=MaterialTheme.typography.titleLarge)
+  OutlinedTextField(startText,{startText=it;rangeRows=null},label={Text(stringResource(R.string.start_date))},singleLine=true)
+  OutlinedTextField(endText,{endText=it;rangeRows=null},label={Text(stringResource(R.string.end_date))},singleLine=true)
   Button(onClick={
    runCatching {
     KhataAnalytics.forDateRange(rows,java.time.LocalDate.parse(startText.trim()),java.time.LocalDate.parse(endText.trim()),zone)
    }.onSuccess { rangeRows=it;rangeError="" }.onFailure { rangeRows=null;rangeError=it.message ?: "तारीख सही लिखें" }
-  }) { Text("रिपोर्ट दिखाएँ") }
+  }) { Text(stringResource(R.string.show_report)) }
   if(rangeError.isNotBlank()) Text(rangeError,color=MaterialTheme.colorScheme.error)
   rangeRows?.let { filtered ->
    val summary=KhataAnalytics.summary(filtered)
-   Text("चुनी अवधि: $startText से $endText")
+   Text(stringResource(R.string.selected_period,startText,endText))
    listOf("लेन-देन" to filtered.size.toLong(),"आय" to summary.incomePaise,"खर्च" to summary.expensePaise,"Cash Net" to summary.cashNetPaise,"UPI Net" to summary.upiNetPaise).forEach {
     ListItem(headlineContent={Text(it.first)},trailingContent={Text(if(it.first=="लेन-देन") it.second.toString() else "₹"+ "%.2f".format(it.second/100.0))})
    }
    OutlinedButton(onClick={
     shareDraft=listOf("DailyKhata • $startText से $endText","आय ₹${summary.incomePaise/100.0}","खर्च ₹${summary.expensePaise/100.0}","Cash Net ₹${summary.cashNetPaise/100.0}","UPI Net ₹${summary.upiNetPaise/100.0}").joinToString("\n")
     shareOpen=true
-   }) { Text("कस्टम रिपोर्ट शेयर करें") }
+   }) { Text(stringResource(R.string.custom_share)) }
   }
   Divider()
-  Text("श्रेणी के अनुसार कुल राशि",style=MaterialTheme.typography.titleLarge)
+  Text(stringResource(R.string.category_totals),style=MaterialTheme.typography.titleLarge)
   KhataAnalytics.categoryTotals(rows).forEach { (category,total) -> ListItem(headlineContent={Text(category)},trailingContent={Text("₹"+ "%.2f".format(total/100.0))}) }
  }
  if(shareOpen) AlertDialog(
   onDismissRequest={shareOpen=false},
-  title={Text("शेयर संदेश")},
+  title={Text(stringResource(R.string.share_message))},
   text={OutlinedTextField(shareDraft,{shareDraft=it},modifier=Modifier.fillMaxWidth(),minLines=5)},
-  confirmButton={TextButton(onClick={ShareHelper.shareText(context,"DailyKhata रिपोर्ट",shareDraft);shareOpen=false}) { Text("शेयर करें") }},
-  dismissButton={TextButton(onClick={shareOpen=false}) { Text("रद्द") }}
+  confirmButton={TextButton(onClick={ShareHelper.shareText(context,"DailyKhata रिपोर्ट",shareDraft);shareOpen=false}) { Text(stringResource(R.string.share)) }},
+  dismissButton={TextButton(onClick={shareOpen=false}) { Text(stringResource(R.string.cancel)) }}
  )
 }
 @Composable fun EntryDialog(old:KhataTransaction?,dismiss:()->Unit,save:(KhataTransaction)->Unit) {
  var amount by remember{mutableStateOf(if(old==null)"" else (old.amountPaise/100.0).toString())};var party by remember{mutableStateOf(old?.party.orEmpty())};var note by remember{mutableStateOf(old?.note.orEmpty())};var category by remember{mutableStateOf(old?.category?:"OTHER")};var kind by remember{mutableStateOf(old?.kind?:"INCOME")};var mode by remember{mutableStateOf(old?.paymentMode?:"CASH")}
  val kinds=listOf("INCOME","EXPENSE","UDHAR_GIVEN","UDHAR_TAKEN","REPAYMENT_IN","REPAYMENT_OUT")
- AlertDialog(onDismissRequest=dismiss,title={Text("लेन-देन")},text={Column(verticalArrangement=Arrangement.spacedBy(6.dp)){OutlinedTextField(amount,{amount=it},label={Text("राशि ₹")},keyboardOptions=KeyboardOptions(keyboardType=KeyboardType.Decimal));OutlinedTextField(party,{party=it},label={Text("पार्टी")});OutlinedTextField(note,{note=it},label={Text("विवरण")});OutlinedTextField(category,{category=it},label={Text("श्रेणी")});kinds.forEach{FilterChip(selected=kind==it,onClick={kind=it},label={Text(it)})};Row(Modifier.horizontalScroll(rememberScrollState())){listOf("CASH" to "Cash","UPI" to "UPI","GOOGLE_PAY" to "Google Pay","PHONEPE" to "PhonePe","PAYTM" to "Paytm","BANK_TRANSFER" to "Bank Transfer","OTHER" to "Other").forEach{(value,label)->FilterChip(selected=mode==value,onClick={mode=value},label={Text(label)})}}}},
- confirmButton={TextButton(onClick={val v=MoneyInput.parsePaise(amount);if(v!=null&&v>0)save(KhataTransaction(id=old?.id?:0,amountPaise=v,kind=kind,paymentMode=mode,party=party.trim(),note=note.trim(),category=category.trim().ifBlank { "OTHER" },createdAt=old?.createdAt?:System.currentTimeMillis(),fingerprint=old?.fingerprint.orEmpty()))}){Text("सेव")}},
- dismissButton={TextButton(onClick=dismiss){Text("रद्द")}})
+ AlertDialog(onDismissRequest=dismiss,title={Text(stringResource(R.string.transaction))},text={Column(verticalArrangement=Arrangement.spacedBy(6.dp)){OutlinedTextField(amount,{amount=it},label={Text(stringResource(R.string.amount))},keyboardOptions=KeyboardOptions(keyboardType=KeyboardType.Decimal));OutlinedTextField(party,{party=it},label={Text(stringResource(R.string.party))});OutlinedTextField(note,{note=it},label={Text(stringResource(R.string.description))});OutlinedTextField(category,{category=it},label={Text(stringResource(R.string.category))});kinds.forEach{FilterChip(selected=kind==it,onClick={kind=it},label={Text(it)})};Row(Modifier.horizontalScroll(rememberScrollState())){listOf("CASH" to "Cash","UPI" to "UPI","GOOGLE_PAY" to "Google Pay","PHONEPE" to "PhonePe","PAYTM" to "Paytm","BANK_TRANSFER" to "Bank Transfer","OTHER" to "Other").forEach{(value,label)->FilterChip(selected=mode==value,onClick={mode=value},label={Text(label)})}}}},
+ confirmButton={TextButton(onClick={val v=MoneyInput.parsePaise(amount);if(v!=null&&v>0)save(KhataTransaction(id=old?.id?:0,amountPaise=v,kind=kind,paymentMode=mode,party=party.trim(),note=note.trim(),category=category.trim().ifBlank { "OTHER" },createdAt=old?.createdAt?:System.currentTimeMillis(),fingerprint=old?.fingerprint.orEmpty()))}){Text(stringResource(R.string.save))}},
+ dismissButton={TextButton(onClick=dismiss){Text(stringResource(R.string.cancel))}})
 }
