@@ -290,7 +290,6 @@ jobs:
               --notes "Verified artifacts for commit ${GITHUB_SHA}. This release is published only after compile, unit, APK verification and emulator instrumentation jobs succeed."
           else
             gh release create "$TAG" "${ASSETS[@]}" \
-              --verify-tag \
               --title "DailyKhata v${VERSION_NAME} verified build ${GITHUB_RUN_NUMBER}" \
               --notes "Verified artifacts for commit ${GITHUB_SHA}. This release is published only after compile, unit, APK verification and emulator instrumentation jobs succeed."
           fi
