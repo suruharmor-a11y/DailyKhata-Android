@@ -4,7 +4,7 @@
     <string name="english">English</string>
     <string name="hindi">Hindi</string>
     <string name="settings">Settings</string>
-    <string name="app_lock_biometric">App Lock &amp;amp; Biometric</string>
+    <string name="app_lock_biometric">App Lock &amp;amp;amp; Biometric</string>
     <string name="pin_create_hint">Create a 4–8 digit PIN to protect this app.</string>
     <string name="new_pin">New PIN</string>
     <string name="confirm_pin">Confirm PIN</string>
@@ -140,4 +140,14 @@
     <string name="pin_wrong">Incorrect PIN</string>
     <string name="pin_invalid">PIN must contain 4 to 8 digits</string>
     <string name="biometric_failed">Fingerprint not recognized</string>
+    <string name="party_first_add">Add a party from the Parties screen first.</string>
+    <string name="total_credit_given">Total credit given: ₹%1$s</string>
+    <string name="total_credit_taken">Total credit taken: ₹%1$s</string>
+    <string name="total_recovered">Total recovered: ₹%1$s</string>
+    <string name="total_paid">Total paid: ₹%1$s</string>
+    <string name="current_receivable">Current receivable: ₹%1$s</string>
+    <string name="current_payable">Current payable: ₹%1$s</string>
+    <string name="net_balance_amount">Net balance: ₹%1$s</string>
+    <string name="party_report_date">Party Report • By Date</string>
+    <string name="credit_history">Credit History</string>
 </resources>
