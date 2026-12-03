@@ -111,6 +111,9 @@ fun SettingsScreen(onOpenBackup: () -> Unit, onOpenUpi: () -> Unit, onThemeChang
                     }
                 } else {
                     Text(stringResource(R.string.pin_enabled))
+                    OutlinedButton(onClick = onPinSaved, modifier = Modifier.fillMaxWidth()) {
+                        Text(stringResource(R.string.lock_now))
+                    }
                     OutlinedTextField(
                         value = currentPin,
                         onValueChange = { if (it.length <= 8 && it.all(Char::isDigit)) currentPin = it },
