@@ -218,7 +218,7 @@ class MainActivity:AppCompatActivity() {
   Divider()
   Text(stringResource(R.string.monthly_report,month.toString()),style=MaterialTheme.typography.headlineSmall)
   listOf(R.string.monthly_income to monthly.incomePaise,R.string.monthly_expense to monthly.expensePaise,R.string.monthly_cash_net to monthly.cashNetPaise,R.string.monthly_upi_net to monthly.upiNetPaise,R.string.monthly_credit_given to monthly.udharGivenPaise,R.string.monthly_credit_taken to monthly.udharTakenPaise,R.string.monthly_recovered to monthly.recoveredPaise,R.string.monthly_paid to monthly.paidPaise).forEach {
-   ListItem(headlineContent={Text(it.first)},trailingContent={Text("₹"+ "%.2f".format(it.second/100.0))})
+   ListItem(headlineContent={Text(stringResource(it.first))},trailingContent={Text("₹"+ "%.2f".format(it.second/100.0))})
   }
   Divider()
   Text(stringResource(R.string.custom_date_report),style=MaterialTheme.typography.titleLarge)
