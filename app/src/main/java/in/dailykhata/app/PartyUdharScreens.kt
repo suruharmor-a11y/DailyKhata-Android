@@ -112,7 +112,7 @@ fun UdharManagementScreen(dao: KhataDao, repository: KhataRepository, modifier: 
         LazyColumn {
             items(records, key = { it.id }) { record ->
                 val party = parties.firstOrNull { it.id == record.partyId }?.name ?: "Party #${record.partyId}"
-                val direction = context.getString(if (record.kind == "UDHAR_GIVEN") R.string.udhar_given else R.string.udhar_taken)
+                val direction = stringResource(if (record.kind == "UDHAR_GIVEN") R.string.udhar_given else R.string.udhar_taken)
                 val repayments by dao.observeRepayments(record.id).collectAsStateWithLifecycle(emptyList())
                 val paid = repayments.sumOf { it.amountPaise }
                 val remaining = record.amountPaise - paid
