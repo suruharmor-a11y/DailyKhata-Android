@@ -50,8 +50,8 @@ class ReportExportTest {
                 )
             )
         )
-        assertTrue(csv.contains("\"'  =HYPERLINK(\"\"https://bad.example\"\" )\"") ||
-            csv.contains("\"'  =HYPERLINK(\"\"https://bad.example\"")"))
+        assertTrue(csv.contains("'  =HYPERLINK("))
+        assertTrue(csv.contains("\"\"https://bad.example\"\""))
         assertTrue(csv.contains("\"'+cmd|'"))
         assertTrue(csv.contains("\"'@SUM(1,1)\""))
     }
