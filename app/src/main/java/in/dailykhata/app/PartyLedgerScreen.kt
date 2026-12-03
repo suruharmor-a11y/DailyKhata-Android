@@ -8,6 +8,7 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.res.stringResource
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 
 @Composable
@@ -32,9 +33,9 @@ fun PartyLedgerScreen(dao: KhataDao, modifier: Modifier = Modifier) {
     val given = udhar.filter { it.kind == "UDHAR_GIVEN" }.sumOf { it.amountPaise }
     val taken = udhar.filter { it.kind == "UDHAR_TAKEN" }.sumOf { it.amountPaise }
     Column(modifier.fillMaxSize().padding(12.dp)) {
-        Text("पार्टी लेजर", style = MaterialTheme.typography.headlineSmall)
+        Text(stringResource(R.string.party_ledger), style = MaterialTheme.typography.headlineSmall)
         if (parties.isEmpty()) {
-            Text("पहले पार्टी स्क्रीन से नई पार्टी जोड़ें।", modifier = Modifier.padding(16.dp))
+            Text(stringResource(R.string.party_first_add), modifier = Modifier.padding(16.dp))
         } else {
             parties.forEach { party ->
                 FilterChip(selected = selected?.id == party.id, onClick = { selectedId = party.id }, label = { Text(party.name) })
@@ -42,24 +43,24 @@ fun PartyLedgerScreen(dao: KhataDao, modifier: Modifier = Modifier) {
             Card(Modifier.fillMaxWidth().padding(vertical = 8.dp)) {
                 Column(Modifier.padding(12.dp)) {
                     Text(selected?.name.orEmpty(), style = MaterialTheme.typography.titleLarge)
-                    Text("कुल उधार दिया: ₹" + "%.2f".format(given / 100.0))
-                    Text("कुल उधार लिया: ₹" + "%.2f".format(taken / 100.0))
-                    Text("कुल वसूली: ₹" + "%.2f".format(recovered / 100.0))
-                    Text("कुल भुगतान: ₹" + "%.2f".format(paid / 100.0))
-                    Text("वर्तमान Receivable: ₹" + "%.2f".format((given - recovered) / 100.0))
-                    Text("वर्तमान Payable: ₹" + "%.2f".format((taken - paid) / 100.0))
-                    Text("Net Balance: ₹" + "%.2f".format(((given - recovered) - (taken - paid)) / 100.0), style = MaterialTheme.typography.titleMedium)
+                    Text(stringResource(R.string.total_credit_given,"%.2f".format(given / 100.0)))
+                    Text(stringResource(R.string.total_credit_taken,"%.2f".format(taken / 100.0)))
+                    Text(stringResource(R.string.total_recovered,"%.2f".format(recovered / 100.0)))
+                    Text(stringResource(R.string.total_paid,"%.2f".format(paid / 100.0)))
+                    Text(stringResource(R.string.current_receivable,"%.2f".format((given - recovered) / 100.0)))
+                    Text(stringResource(R.string.current_payable,"%.2f".format((taken - paid) / 100.0)))
+                    Text(stringResource(R.string.net_balance_amount,"%.2f".format(((given - recovered) - (taken - paid)) / 100.0)), style = MaterialTheme.typography.titleMedium)
                 }
             }
-            Text("पार्टी रिपोर्ट • तारीख के अनुसार", style = MaterialTheme.typography.titleMedium)
-            OutlinedTextField(startText, { startText = it; rangeRows = null }, label = { Text("शुरुआती तारीख YYYY-MM-DD") }, singleLine = true)
-            OutlinedTextField(endText, { endText = it; rangeRows = null }, label = { Text("अंतिम तारीख YYYY-MM-DD") }, singleLine = true)
+            Text(stringResource(R.string.party_report_date), style = MaterialTheme.typography.titleMedium)
+            OutlinedTextField(startText, { startText = it; rangeRows = null }, label = { Text(stringResource(R.string.start_date)) }, singleLine = true)
+            OutlinedTextField(endText, { endText = it; rangeRows = null }, label = { Text(stringResource(R.string.end_date)) }, singleLine = true)
             Button(onClick = {
                 runCatching {
                     KhataAnalytics.forDateRange(transactions, java.time.LocalDate.parse(startText.trim()), java.time.LocalDate.parse(endText.trim()))
                 }.onSuccess { rangeRows = it; rangeError = "" }
                     .onFailure { rangeRows = null; rangeError = it.message ?: "तारीख सही लिखें" }
-            }) { Text("चुनी अवधि की रिपोर्ट") }
+            }) { Text(stringResource(R.string.show_report)) }
             if (rangeError.isNotBlank()) Text(rangeError, color = MaterialTheme.colorScheme.error)
             rangeRows?.let { filtered ->
                 val reportIncome = MoneyMath.total(filtered, "INCOME")
@@ -81,7 +82,7 @@ fun PartyLedgerScreen(dao: KhataDao, modifier: Modifier = Modifier) {
                     shareOpen = true
                 }) { Text("रिपोर्ट शेयर करें") }
             }
-            Text("उधार इतिहास", style = MaterialTheme.typography.titleMedium)
+            Text(stringResource(R.string.credit_history), style = MaterialTheme.typography.titleMedium)
             LazyColumn {
                 items(udhar, key = { it.id }) { item ->
                     Card(Modifier.fillMaxWidth().padding(vertical = 3.dp)) {
@@ -98,5 +99,5 @@ fun PartyLedgerScreen(dao: KhataDao, modifier: Modifier = Modifier) {
             }
         }
     }
-    if (shareOpen) AlertDialog(onDismissRequest = { shareOpen = false }, title = { Text("पार्टी रिपोर्ट") }, text = { Text(shareText) }, confirmButton = { TextButton(onClick = { ShareHelper.shareText(context, "DailyKhata Party Report", shareText); shareOpen = false }) { Text("शेयर करें") } }, dismissButton = { TextButton(onClick = { shareOpen = false }) { Text("बंद करें") } })
+    if (shareOpen) AlertDialog(onDismissRequest = { shareOpen = false }, title = { Text("पार्टी रिपोर्ट") }, text = { Text(shareText) }, confirmButton = { TextButton(onClick = { ShareHelper.shareText(context, "DailyKhata Party Report", shareText); shareOpen = false }) { Text(stringResource(R.string.share)) } }, dismissButton = { TextButton(onClick = { shareOpen = false }) { Text(stringResource(R.string.close)) } })
 }
