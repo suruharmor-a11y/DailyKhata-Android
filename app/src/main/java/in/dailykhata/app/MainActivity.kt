@@ -42,10 +42,6 @@ class MainActivity:AppCompatActivity() {
    else DailyKhataApp(onPinSaved = { appLocked.value = true })
   }
  }
- override fun onStop() {
-  super.onStop()
-  if (PinSecurity(this).hasPin()) appLocked.value = true
- }
 }
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable fun DailyKhataApp(onPinSaved: () -> Unit = {}) {
