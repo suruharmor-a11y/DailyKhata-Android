@@ -237,7 +237,35 @@ class SecurityExportInstrumentedTest {
         "current_pin",
         "change_pin",
         "disable_pin",
-        "lock_now"
+        "lock_now",
+        "daily_income",
+        "daily_expense",
+        "daily_cash_net",
+        "daily_upi_net",
+        "daily_credit_given",
+        "daily_credit_taken",
+        "daily_recovered",
+        "daily_paid",
+        "monthly_income",
+        "monthly_expense",
+        "monthly_cash_net",
+        "monthly_upi_net",
+        "monthly_credit_given",
+        "monthly_credit_taken",
+        "monthly_recovered",
+        "monthly_paid",
+        "app_version",
+        "package_name",
+        "period_transactions",
+        "share_report",
+        "party_report_title",
+        "period_label",
+        "income_in_period",
+        "expense_in_period",
+        "remaining_receivable",
+        "remaining_payable",
+        "credit_given_label",
+        "credit_taken_label"
     )
 
     @Test
@@ -246,7 +274,7 @@ class SecurityExportInstrumentedTest {
         val englishConfig = Configuration(context.resources.configuration).apply { setLocale(Locale.forLanguageTag("en")) }
         val hindi = context.createConfigurationContext(hindiConfig)
         val english = context.createConfigurationContext(englishConfig)
-        assertEquals(157, allStringKeys.size)
+        assertEquals(185, allStringKeys.size)
         allStringKeys.forEach { key ->
             val id = context.resources.getIdentifier(key, "string", context.packageName)
             assertTrue("Missing default string resource: $key", id != 0)
