@@ -43,6 +43,10 @@ object ReportExport {
     fun writeCsv(context: Context, uri: Uri, rows: List<KhataTransaction>) {
         val output = context.contentResolver.openOutputStream(uri)
             ?: error("CSV file could not be opened")
+        writeCsv(output, rows)
+    }
+
+    fun writeCsv(output: OutputStream, rows: List<KhataTransaction>) {
         OutputStreamWriter(output, StandardCharsets.UTF_8).use { writer ->
             writer.write("\uFEFF")
             writer.write(toCsv(rows))
