@@ -148,7 +148,7 @@ jobs:
           PACKAGE_INFO="$("$APKANALYZER" manifest application-id "$APK")"
           VERSION_NAME="$("$APKANALYZER" manifest version-name "$APK")"
           VERSION_CODE="$("$APKANALYZER" manifest version-code "$APK")"
-          test "$PACKAGE_INFO" = "com.dailykhata.app"
+          test "$PACKAGE_INFO" = "com.dailykhata.app.fresh"
           "$BUILD_TOOLS/apksigner" verify --verbose --print-certs "$APK"
           APK_SIZE="$(stat -c '%s' "$APK")"
           test "$APK_SIZE" -gt 1000000
