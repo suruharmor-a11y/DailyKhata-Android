@@ -8,6 +8,7 @@ import androidx.activity.compose.setContent
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.text.KeyboardOptions
@@ -196,7 +197,7 @@ class MainActivity:AppCompatActivity() {
   "उधार लिया ₹${monthly.udharTakenPaise / 100.0}",
   "वसूली ₹${monthly.recoveredPaise / 100.0}"
  ).joinToString("\n")
- Column(mod.padding(14.dp)) {
+ Column(mod.verticalScroll(rememberScrollState()).padding(14.dp)) {
   Row(horizontalArrangement=Arrangement.spacedBy(8.dp)) {
    Button(onClick={shareDraft=dailyText;shareOpen=true}) { Text("दैनिक शेयर") }
    Button(onClick={shareDraft=monthlyText;shareOpen=true}) { Text("मासिक शेयर") }
