@@ -11,26 +11,21 @@ mkdir -p "$DIAG_DIR"
 "$ADB_BIN" wait-for-device
 
 wait_for_framework() {
-  local attempt boot bootanim package_service settings_service activity_service pm_path stable
+  local attempt boot stable
   stable=0
   for attempt in $(seq 1 120); do
-    boot="$("${ADB[@]}" shell getprop sys.boot_completed 2>/dev/null | tr -d '\r' || true)"
-    bootanim="$("${ADB[@]}" shell getprop init.svc.bootanim 2>/dev/null | tr -d '\r' || true)"
-    package_service="$("${ADB[@]}" shell service check package 2>/dev/null | tr -d '\r' || true)"
-    settings_service="$("${ADB[@]}" shell service check settings 2>/dev/null | tr -d '\r' || true)"
-    activity_service="$("${ADB[@]}" shell service check activity 2>/dev/null | tr -d '\r' || true)"
-    pm_path="$("${ADB[@]}" shell pm path android 2>/dev/null | tr -d '\r' || true)"
-    if [[ "$boot" == "1" && "$bootanim" == "stopped" && "$package_service" == *"found"* && "$settings_service" == *"found"* && "$activity_service" == *"found"* && "$pm_path" == package:* ]] && "${ADB[@]}" shell cmd package list packages >/dev/null 2>&1; then
+    boot="$(timeout 10s "${ADB[@]}" shell getprop sys.boot_completed 2>/dev/null | tr -d '\r' || true)"
+    if [[ "$boot" == "1" ]] && timeout 15s "${ADB[@]}" shell cmd package list packages >/dev/null 2>&1; then
       stable=$((stable + 1))
       if [[ "$stable" -ge 3 ]]; then
-        echo "Android framework, Settings, Activity Manager and Package Manager are stable (attempt $attempt)."
+        echo "Android framework and Package Manager are stable (attempt $attempt)."
         return 0
       fi
     else
       stable=0
     fi
-    echo "Emulator not ready (attempt $attempt/120): boot=$boot bootanim=$bootanim package=$package_service settings=$settings_service activity=$activity_service pm_path=$pm_path stable=$stable/3"
-    sleep 5
+    echo "Emulator not ready (attempt $attempt/120): boot=$boot stable=$stable/3"
+    sleep 3
   done
   return 1
 }
