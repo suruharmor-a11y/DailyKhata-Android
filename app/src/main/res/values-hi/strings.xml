@@ -140,4 +140,14 @@
     <string name="pin_wrong">गलत PIN</string>
     <string name="pin_invalid">PIN 4 से 8 अंकों का होना चाहिए</string>
     <string name="biometric_failed">Fingerprint पहचान नहीं हुई</string>
+    <string name="party_first_add">पहले पार्टी स्क्रीन से नई पार्टी जोड़ें।</string>
+    <string name="total_credit_given">कुल उधार दिया: ₹%1$s</string>
+    <string name="total_credit_taken">कुल उधार लिया: ₹%1$s</string>
+    <string name="total_recovered">कुल वसूली: ₹%1$s</string>
+    <string name="total_paid">कुल भुगतान: ₹%1$s</string>
+    <string name="current_receivable">वर्तमान वसूली योग्य: ₹%1$s</string>
+    <string name="current_payable">वर्तमान देय: ₹%1$s</string>
+    <string name="net_balance_amount">शुद्ध बैलेंस: ₹%1$s</string>
+    <string name="party_report_date">पार्टी रिपोर्ट • तारीख के अनुसार</string>
+    <string name="credit_history">उधार इतिहास</string>
 </resources>
