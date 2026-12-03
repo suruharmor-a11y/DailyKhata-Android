@@ -40,6 +40,7 @@ fun SettingsScreen(onOpenBackup: () -> Unit, onOpenUpi: () -> Unit, onThemeChang
     var showDataInfo by remember { mutableStateOf(false) }
     val pinSecurity = remember { PinSecurity(context) }
     var pinSet by remember { mutableStateOf(pinSecurity.hasPin()) }
+    var currentPin by remember { mutableStateOf("") }
     var newPin by remember { mutableStateOf("") }
     var confirmPin by remember { mutableStateOf("") }
     var securityMessage by remember { mutableStateOf("") }
@@ -98,6 +99,8 @@ fun SettingsScreen(onOpenBackup: () -> Unit, onOpenUpi: () -> Unit, onThemeChang
                             pinSecurity.setPin(newPin)
                         }.onSuccess {
                             pinSet = true
+                            newPin = ""
+                            confirmPin = ""
                             securityMessage = "PIN lock सक्रिय है"
                             onPinSaved()
                         }.onFailure { securityMessage = it.message ?: "PIN सेव नहीं हुआ" }
@@ -106,6 +109,64 @@ fun SettingsScreen(onOpenBackup: () -> Unit, onOpenUpi: () -> Unit, onThemeChang
                     }
                 } else {
                     Text(stringResource(R.string.pin_enabled))
+                    OutlinedTextField(
+                        value = currentPin,
+                        onValueChange = { if (it.length <= 8 && it.all(Char::isDigit)) currentPin = it },
+                        label = { Text(stringResource(R.string.current_pin)) },
+                        visualTransformation = PasswordVisualTransformation(),
+                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.NumberPassword),
+                        singleLine = true,
+                        modifier = Modifier.fillMaxWidth()
+                    )
+                    OutlinedTextField(
+                        value = newPin,
+                        onValueChange = { if (it.length <= 8 && it.all(Char::isDigit)) newPin = it },
+                        label = { Text(stringResource(R.string.new_pin)) },
+                        visualTransformation = PasswordVisualTransformation(),
+                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.NumberPassword),
+                        singleLine = true,
+                        modifier = Modifier.fillMaxWidth()
+                    )
+                    OutlinedTextField(
+                        value = confirmPin,
+                        onValueChange = { if (it.length <= 8 && it.all(Char::isDigit)) confirmPin = it },
+                        label = { Text(stringResource(R.string.confirm_pin)) },
+                        visualTransformation = PasswordVisualTransformation(),
+                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.NumberPassword),
+                        singleLine = true,
+                        modifier = Modifier.fillMaxWidth()
+                    )
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Button(
+                            enabled = currentPin.isNotBlank() && newPin.length >= 4 && confirmPin.length >= 4,
+                            onClick = {
+                                runCatching {
+                                    require(pinSecurity.verifyPin(currentPin)) { "वर्तमान PIN गलत है" }
+                                    require(newPin == confirmPin) { "दोनों PIN एक जैसे होने चाहिए" }
+                                    pinSecurity.setPin(newPin)
+                                }.onSuccess {
+                                    currentPin = ""
+                                    newPin = ""
+                                    confirmPin = ""
+                                    securityMessage = "PIN सफलतापूर्वक बदला गया"
+                                }.onFailure { securityMessage = it.message ?: "PIN नहीं बदला गया" }
+                            }
+                        ) { Text(stringResource(R.string.change_pin)) }
+                        OutlinedButton(
+                            enabled = currentPin.isNotBlank(),
+                            onClick = {
+                                if (pinSecurity.verifyPin(currentPin)) {
+                                    pinSecurity.removePin()
+                                    pinSet = false
+                                    biometricEnabled = false
+                                    currentPin = ""
+                                    newPin = ""
+                                    confirmPin = ""
+                                    securityMessage = "PIN lock बंद किया गया"
+                                } else securityMessage = "वर्तमान PIN गलत है"
+                            }
+                        ) { Text(stringResource(R.string.disable_pin)) }
+                    }
                     Row(horizontalArrangement = Arrangement.SpaceBetween, modifier = Modifier.fillMaxWidth()) {
                         Column(Modifier.weight(1f)) {
                             Text(stringResource(R.string.biometric_unlock))
