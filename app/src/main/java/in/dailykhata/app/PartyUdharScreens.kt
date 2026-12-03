@@ -9,6 +9,7 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.res.stringResource
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import kotlinx.coroutines.launch
 
@@ -23,8 +24,8 @@ fun PartyManagementScreen(dao: KhataDao, repository: KhataRepository, modifier: 
     var error by remember { mutableStateOf("") }
     Column(modifier.fillMaxSize().padding(12.dp)) {
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-            Text("पार्टी प्रबंधन", style = MaterialTheme.typography.headlineSmall)
-            Button(onClick = { editing = null; name = ""; mobile = ""; error = ""; show = true }) { Text("नई पार्टी +") }
+            Text(stringResource(R.string.party_management), style = MaterialTheme.typography.headlineSmall)
+            Button(onClick = { editing = null; name = ""; mobile = ""; error = ""; show = true }) { Text(stringResource(R.string.new_party)) }
         }
         LazyColumn {
             items(parties, key = { it.id }) { party ->
@@ -32,10 +33,10 @@ fun PartyManagementScreen(dao: KhataDao, repository: KhataRepository, modifier: 
                     Row(Modifier.padding(12.dp), horizontalArrangement = Arrangement.SpaceBetween) {
                         Column(Modifier.weight(1f)) {
                             Text(party.name, style = MaterialTheme.typography.titleMedium)
-                            Text(party.mobile.ifBlank { "मोबाइल नहीं दिया" })
+                            Text(party.mobile.ifBlank { stringResource(R.string.no_mobile) })
                         }
-                        TextButton(onClick = { editing = party; name = party.name; mobile = party.mobile; error = ""; show = true }) { Text("बदलें") }
-                        TextButton(onClick = { scope.launch { runCatching { dao.deleteParty(party) }.onFailure { error = "इस पार्टी से उधार रिकॉर्ड जुड़े हैं; पहले रिकॉर्ड निपटाएँ" } } }) { Text("हटाएँ") }
+                        TextButton(onClick = { editing = party; name = party.name; mobile = party.mobile; error = ""; show = true }) { Text(stringResource(R.string.change)) }
+                        TextButton(onClick = { scope.launch { runCatching { dao.deleteParty(party) }.onFailure { error = "इस पार्टी से उधार रिकॉर्ड जुड़े हैं; पहले रिकॉर्ड निपटाएँ" } } }) { Text(stringResource(R.string.remove)) }
                     }
                 }
             }
@@ -44,10 +45,10 @@ fun PartyManagementScreen(dao: KhataDao, repository: KhataRepository, modifier: 
     }
     if (show) AlertDialog(
         onDismissRequest = { show = false },
-        title = { Text(if (editing == null) "नई पार्टी" else "पार्टी बदलें") },
+        title = { Text(if (editing == null) stringResource(R.string.new_party) else stringResource(R.string.change)) },
         text = { Column {
-            OutlinedTextField(name, { name = it }, label = { Text("पार्टी का नाम") })
-            OutlinedTextField(mobile, { mobile = it }, label = { Text("मोबाइल (वैकल्पिक)") }, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Phone))
+            OutlinedTextField(name, { name = it }, label = { Text(stringResource(R.string.party_name)) })
+            OutlinedTextField(mobile, { mobile = it }, label = { Text(stringResource(R.string.mobile_optional)) }, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Phone))
             if (error.isNotBlank()) Text(error, color = MaterialTheme.colorScheme.error)
         } },
         confirmButton = { TextButton(onClick = {
@@ -57,8 +58,8 @@ fun PartyManagementScreen(dao: KhataDao, repository: KhataRepository, modifier: 
                     else repository.updateParty(editing!!, name, mobile, editing!!.notes)
                 }.onSuccess { show = false }.onFailure { error = it.message ?: "सेव नहीं हुआ" }
             }
-        }) { Text("सेव") } },
-        dismissButton = { TextButton(onClick = { show = false }) { Text("रद्द") } }
+        }) { Text(stringResource(R.string.save)) } },
+        dismissButton = { TextButton(onClick = { show = false }) { Text(stringResource(R.string.cancel)) } }
     )
 }
 
@@ -78,15 +79,15 @@ fun UdharManagementScreen(dao: KhataDao, repository: KhataRepository, modifier: 
     var editRepaymentAmount by remember { mutableStateOf("") }
     var deletingRepayment by remember { mutableStateOf<Repayment?>(null) }
     Column(modifier.fillMaxSize().padding(12.dp)) {
-        Text("उधार और भुगतान", style = MaterialTheme.typography.headlineSmall)
-        Text("पार्टी चुनें")
+        Text(stringResource(R.string.udhar_payment), style = MaterialTheme.typography.headlineSmall)
+        Text(stringResource(R.string.choose_party))
         parties.forEach { p -> FilterChip(selected = partyId == p.id.toString(), onClick = { partyId = p.id.toString() }, label = { Text(p.name) }) }
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            FilterChip(selected = kind == "UDHAR_GIVEN", onClick = { kind = "UDHAR_GIVEN" }, label = { Text("उधार दिया") })
-            FilterChip(selected = kind == "UDHAR_TAKEN", onClick = { kind = "UDHAR_TAKEN" }, label = { Text("उधार लिया") })
+            FilterChip(selected = kind == "UDHAR_GIVEN", onClick = { kind = "UDHAR_GIVEN" }, label = { Text(stringResource(R.string.udhar_given)) })
+            FilterChip(selected = kind == "UDHAR_TAKEN", onClick = { kind = "UDHAR_TAKEN" }, label = { Text(stringResource(R.string.udhar_taken)) })
         }
-        OutlinedTextField(amount, { amount = it }, label = { Text("राशि ₹") }, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal))
-        OutlinedTextField(note, { note = it }, label = { Text("विवरण") })
+        OutlinedTextField(amount, { amount = it }, label = { Text(stringResource(R.string.amount)) }, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal))
+        OutlinedTextField(note, { note = it }, label = { Text(stringResource(R.string.description)) })
         Button(onClick = {
             val id = partyId.toLongOrNull()
             val paise = MoneyInput.parsePaise(amount)
@@ -96,10 +97,10 @@ fun UdharManagementScreen(dao: KhataDao, repository: KhataRepository, modifier: 
                     .onSuccess { amount = ""; note = ""; error = "" }
                     .onFailure { error = it.message ?: "उधार सेव नहीं हुआ" }
             }
-        }) { Text("उधार सेव करें") }
+        }) { Text(stringResource(R.string.save_udhar)) }
         if (error.isNotBlank()) Text(error, color = MaterialTheme.colorScheme.error)
         Divider(Modifier.padding(vertical = 8.dp))
-        Text("उधार रिकॉर्ड", style = MaterialTheme.typography.titleLarge)
+        Text(stringResource(R.string.udhar_records), style = MaterialTheme.typography.titleLarge)
         LazyColumn {
             items(records, key = { it.id }) { record ->
                 val party = parties.firstOrNull { it.id == record.partyId }?.name ?: "Party #${record.partyId}"
@@ -116,11 +117,11 @@ fun UdharManagementScreen(dao: KhataDao, repository: KhataRepository, modifier: 
                         repayments.forEach { payment ->
                             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
                                 Text("भुगतान: ₹" + "%.2f".format(payment.amountPaise / 100.0) + " • " + payment.paymentMode, modifier = Modifier.weight(1f))
-                                TextButton(onClick = { editingRepayment = payment; editRepaymentAmount = "%.2f".format(payment.amountPaise / 100.0) }) { Text("बदलें") }
-                                TextButton(onClick = { deletingRepayment = payment }) { Text("हटाएँ") }
+                                TextButton(onClick = { editingRepayment = payment; editRepaymentAmount = "%.2f".format(payment.amountPaise / 100.0) }) { Text(stringResource(R.string.change)) }
+                                TextButton(onClick = { deletingRepayment = payment }) { Text(stringResource(R.string.remove)) }
                             }
                         }
-                        if (remaining > 0L) TextButton(onClick = { repaymentFor = record; repaymentAmount = "" }) { Text(if (record.kind == "UDHAR_GIVEN") "वसूली दर्ज करें" else "भुगतान दर्ज करें") }
+                        if (remaining > 0L) TextButton(onClick = { repaymentFor = record; repaymentAmount = "" }) { Text(if (record.kind == "UDHAR_GIVEN") stringResource(R.string.record_collection) else stringResource(R.string.record_payment)) }
                     }
                 }
             }
@@ -129,8 +130,8 @@ fun UdharManagementScreen(dao: KhataDao, repository: KhataRepository, modifier: 
     editingRepayment?.let { payment ->
         AlertDialog(
             onDismissRequest = { editingRepayment = null },
-            title = { Text("भुगतान बदलें") },
-            text = { OutlinedTextField(editRepaymentAmount, { editRepaymentAmount = it }, label = { Text("नई राशि ₹") }, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal)) },
+            title = { Text(stringResource(R.string.change_payment)) },
+            text = { OutlinedTextField(editRepaymentAmount, { editRepaymentAmount = it }, label = { Text(stringResource(R.string.new_amount)) }, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal)) },
             confirmButton = { TextButton(onClick = {
                 val paise = MoneyInput.parsePaise(editRepaymentAmount)
                 if (paise == null || paise <= 0) error = "सही राशि लिखें"
@@ -139,15 +140,15 @@ fun UdharManagementScreen(dao: KhataDao, repository: KhataRepository, modifier: 
                         .onSuccess { editingRepayment = null; error = "" }
                         .onFailure { error = it.message ?: "भुगतान अपडेट नहीं हुआ" }
                 }
-            }) { Text("अपडेट") } },
-            dismissButton = { TextButton(onClick = { editingRepayment = null }) { Text("रद्द") } }
+            }) { Text(stringResource(R.string.update)) } },
+            dismissButton = { TextButton(onClick = { editingRepayment = null }) { Text(stringResource(R.string.cancel)) } }
         )
     }
     deletingRepayment?.let { payment ->
         AlertDialog(
             onDismissRequest = { deletingRepayment = null },
-            title = { Text("भुगतान हटाएँ?") },
-            text = { Text("यह भुगतान हटेगा और संबंधित उधार का बाकी बैलेंस दोबारा गणना होगा।") },
+            title = { Text(stringResource(R.string.delete_payment)) },
+            text = { Text(stringResource(R.string.delete_payment_text)) },
             confirmButton = { TextButton(onClick = {
                 scope.launch {
                     runCatching { repository.deleteRepayment(payment.id) }
@@ -161,7 +162,7 @@ fun UdharManagementScreen(dao: KhataDao, repository: KhataRepository, modifier: 
     repaymentFor?.let { record ->
         AlertDialog(
             onDismissRequest = { repaymentFor = null },
-            title = { Text("भुगतान / वसूली") },
+            title = { Text(stringResource(R.string.payment_collection)) },
             text = { OutlinedTextField(repaymentAmount, { repaymentAmount = it }, label = { Text("राशि ₹") }, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal)) },
             confirmButton = { TextButton(onClick = {
                 val paise = MoneyInput.parsePaise(repaymentAmount)
