@@ -1,0 +1,134 @@
+package com.dailykhata.app
+
+import android.content.Context
+import android.util.Base64
+import androidx.biometric.BiometricManager
+import androidx.biometric.BiometricPrompt
+import androidx.core.content.ContextCompat
+import androidx.fragment.app.FragmentActivity
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.material3.Button
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.Text
+import androidx.compose.runtime.*
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.ui.text.input.PasswordVisualTransformation
+import androidx.compose.ui.unit.dp
+import java.security.MessageDigest
+import java.security.SecureRandom
+import javax.crypto.SecretKeyFactory
+import javax.crypto.spec.PBEKeySpec
+
+class PinSecurity(context: Context) {
+    private val prefs = context.getSharedPreferences("dailykhata_security", Context.MODE_PRIVATE)
+
+    fun hasPin(): Boolean = !prefs.getString("pin_hash", null).isNullOrBlank()
+
+    fun setPin(pin: String) {
+        require(pin.matches(Regex("[0-9]{4,8}"))) { "PIN 4 से 8 अंकों का होना चाहिए" }
+        val salt = ByteArray(16).also { SecureRandom().nextBytes(it) }
+        val hash = derive(pin, salt)
+        prefs.edit()
+            .putString("pin_salt", Base64.encodeToString(salt, Base64.NO_WRAP))
+            .putString("pin_hash", Base64.encodeToString(hash, Base64.NO_WRAP))
+            .apply()
+    }
+
+    fun verifyPin(pin: String): Boolean {
+        if (!hasPin() || !pin.matches(Regex("[0-9]{4,8}"))) return false
+        return runCatching {
+            val salt = Base64.decode(prefs.getString("pin_salt", null), Base64.NO_WRAP)
+            val expected = Base64.decode(prefs.getString("pin_hash", null), Base64.NO_WRAP)
+            MessageDigest.isEqual(expected, derive(pin, salt))
+        }.getOrDefault(false)
+    }
+
+    fun biometricEnabled(): Boolean = prefs.getBoolean("biometric_enabled", false)
+
+    fun setBiometricEnabled(enabled: Boolean) {
+        prefs.edit().putBoolean("biometric_enabled", enabled && hasPin()).apply()
+    }
+
+    private fun derive(pin: String, salt: ByteArray): ByteArray {
+        val spec = PBEKeySpec(pin.toCharArray(), salt, 150_000, 256)
+        return try {
+            SecretKeyFactory.getInstance("PBKDF2WithHmacSHA1").generateSecret(spec).encoded
+        } finally {
+            spec.clearPassword()
+        }
+    }
+}
+
+fun authenticateBiometric(activity: FragmentActivity, onSuccess: () -> Unit, onError: (String) -> Unit = {}) {
+    val manager = BiometricManager.from(activity)
+    val availability = manager.canAuthenticate(BiometricManager.Authenticators.BIOMETRIC_STRONG)
+    if (availability != BiometricManager.BIOMETRIC_SUCCESS) {
+        onError("इस डिवाइस पर मजबूत Biometric उपलब्ध या नामांकित नहीं है")
+        return
+    }
+    val prompt = BiometricPrompt(
+        activity,
+        ContextCompat.getMainExecutor(activity),
+        object : BiometricPrompt.AuthenticationCallback() {
+            override fun onAuthenticationSucceeded(result: BiometricPrompt.AuthenticationResult) = onSuccess()
+            override fun onAuthenticationError(errorCode: Int, errString: CharSequence) {
+                if (errorCode != BiometricPrompt.ERROR_NEGATIVE_BUTTON &&
+                    errorCode != BiometricPrompt.ERROR_USER_CANCELED &&
+                    errorCode != BiometricPrompt.ERROR_CANCELED
+                ) onError(errString.toString())
+            }
+            override fun onAuthenticationFailed() = onError("Fingerprint पहचान नहीं हुई")
+        }
+    )
+    val info = BiometricPrompt.PromptInfo.Builder()
+        .setTitle("DailyKhata Unlock")
+        .setSubtitle("ऐप खोलने के लिए fingerprint या biometric सत्यापित करें")
+        .setNegativeButtonText("PIN इस्तेमाल करें")
+        .setAllowedAuthenticators(BiometricManager.Authenticators.BIOMETRIC_STRONG)
+        .build()
+    prompt.authenticate(info)
+}
+
+@Composable
+fun PinLockScreen(activity: FragmentActivity, onUnlocked: () -> Unit) {
+    val security = remember { PinSecurity(activity) }
+    var pin by remember { mutableStateOf("") }
+    var message by remember { mutableStateOf("") }
+    Column(
+        Modifier.fillMaxSize().padding(28.dp),
+        verticalArrangement = Arrangement.Center
+    ) {
+        Text("DailyKhata", style = MaterialTheme.typography.headlineLarge)
+        Text("अपना PIN डालकर ऐप खोलें", style = MaterialTheme.typography.bodyLarge)
+        OutlinedTextField(
+            value = pin,
+            onValueChange = { if (it.length <= 8 && it.all(Char::isDigit)) pin = it },
+            label = { Text("4–8 अंकों का PIN") },
+            visualTransformation = PasswordVisualTransformation(),
+            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.NumberPassword),
+            singleLine = true,
+            modifier = Modifier.fillMaxWidth()
+        )
+        Button(
+            onClick = {
+                if (security.verifyPin(pin)) onUnlocked()
+                else { message = "गलत PIN"; pin = "" }
+            },
+            modifier = Modifier.fillMaxWidth().padding(top = 12.dp)
+        ) { Text("Unlock") }
+        if (security.biometricEnabled()) {
+            Button(
+                onClick = { authenticateBiometric(activity, onUnlocked) { message = it } },
+                modifier = Modifier.fillMaxWidth().padding(top = 8.dp)
+            ) { Text("Biometric से Unlock करें") }
+        }
+        if (message.isNotBlank()) Text(message, color = MaterialTheme.colorScheme.error)
+    }
+}
