@@ -152,4 +152,7 @@
     <string name="credit_history">Credit History</string>
     <string name="open_udhar">Open Credit</string>
     <string name="open_ledger">Open Party Ledger</string>
+    <string name="current_pin">Current PIN</string>
+    <string name="change_pin">Change PIN</string>
+    <string name="disable_pin">Disable PIN Lock</string>
 </resources>
