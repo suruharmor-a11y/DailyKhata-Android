@@ -51,6 +51,14 @@ class PinSecurity(context: Context) {
         }.getOrDefault(false)
     }
 
+    fun removePin() {
+        prefs.edit()
+            .remove("pin_salt")
+            .remove("pin_hash")
+            .putBoolean("biometric_enabled", false)
+            .apply()
+    }
+
     fun biometricEnabled(): Boolean = prefs.getBoolean("biometric_enabled", false)
 
     fun setBiometricEnabled(enabled: Boolean) {
