@@ -1,6 +1,6 @@
 package com.dailykhata.app
 import android.os.Bundle
-import androidx.fragment.app.FragmentActivity
+import androidx.appcompat.app.AppCompatActivity
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.activity.ComponentActivity
@@ -24,12 +24,13 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.res.stringResource
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import kotlinx.coroutines.launch
 import java.text.SimpleDateFormat
 import java.util.*
 @OptIn(ExperimentalMaterial3Api::class)
-class MainActivity:FragmentActivity() {
+class MainActivity:AppCompatActivity() {
  private val appLocked = androidx.compose.runtime.mutableStateOf(false)
  override fun onCreate(savedInstanceState:Bundle?) {
   super.onCreate(savedInstanceState)
@@ -193,8 +194,8 @@ class MainActivity:FragmentActivity() {
    Button(onClick={shareDraft=monthlyText;shareOpen=true}) { Text("मासिक शेयर") }
   }
   Row(horizontalArrangement=Arrangement.spacedBy(8.dp)) {
-   OutlinedButton(onClick={csvLauncher.launch("DailyKhata-Transactions.csv")}) { Text("CSV Export") }
-   OutlinedButton(onClick={pdfLauncher.launch("DailyKhata-Report.pdf")}) { Text("PDF Export") }
+   OutlinedButton(onClick={csvLauncher.launch("DailyKhata-Transactions.csv")}) { Text(stringResource(R.string.csv_export)) }
+   OutlinedButton(onClick={pdfLauncher.launch("DailyKhata-Report.pdf")}) { Text(stringResource(R.string.pdf_export)) }
   }
   Text("दैनिक रिपोर्ट",style=MaterialTheme.typography.headlineSmall)
   listOf("आज की आय" to daily.incomePaise,"आज का खर्च" to daily.expensePaise,"आज का Cash Net" to daily.cashNetPaise,"आज का UPI Net" to daily.upiNetPaise,"आज उधार दिया" to daily.udharGivenPaise,"आज उधार लिया" to daily.udharTakenPaise,"आज वसूली" to daily.recoveredPaise,"आज भुगतान" to daily.paidPaise).forEach {
