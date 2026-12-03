@@ -1,0 +1,20 @@
+<resources>
+    <string name="app_name">डेलीखाता</string>
+    <string name="language">भाषा</string>
+    <string name="english">अंग्रेज़ी</string>
+    <string name="hindi">हिन्दी</string>
+    <string name="settings">सेटिंग्स</string>
+    <string name="app_lock_biometric">ऐप लॉक और बायोमेट्रिक</string>
+    <string name="pin_create_hint">ऐप की सुरक्षा के लिए 4–8 अंकों का PIN बनाएं।</string>
+    <string name="new_pin">नया PIN</string>
+    <string name="confirm_pin">PIN दोबारा लिखें</string>
+    <string name="enable_pin_lock">PIN लॉक चालू करें</string>
+    <string name="pin_enabled">PIN लॉक सक्रिय है। ऐप दोबारा खोलने पर PIN आवश्यक होगा।</string>
+    <string name="biometric_unlock">बायोमेट्रिक अनलॉक</string>
+    <string name="biometric_available">फिंगरप्रिंट / मजबूत बायोमेट्रिक उपलब्ध है</string>
+    <string name="biometric_unavailable">इस डिवाइस पर compatible बायोमेट्रिक दर्ज नहीं है</string>
+    <string name="csv_export">CSV निर्यात</string>
+    <string name="pdf_export">PDF निर्यात</string>
+    <string name="daily_share">दैनिक शेयर</string>
+    <string name="monthly_share">मासिक शेयर</string>
+</resources>
