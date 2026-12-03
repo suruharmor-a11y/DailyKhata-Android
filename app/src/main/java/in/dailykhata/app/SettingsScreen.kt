@@ -270,8 +270,8 @@ fun SettingsScreen(onOpenBackup: () -> Unit, onOpenUpi: () -> Unit, onThemeChang
             Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                 Text(stringResource(R.string.app_information), style = MaterialTheme.typography.titleMedium)
                 Text("DailyKhata")
-                Text("Version: $version")
-                Text("Package: ${context.packageName}", style = MaterialTheme.typography.bodySmall)
+                Text(stringResource(R.string.app_version, version))
+                Text(stringResource(R.string.package_name, context.packageName), style = MaterialTheme.typography.bodySmall)
                 OutlinedButton(
                     onClick = {
                         val intent = Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS).apply {
