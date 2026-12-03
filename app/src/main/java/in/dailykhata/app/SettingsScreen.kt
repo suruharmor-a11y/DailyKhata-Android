@@ -23,8 +23,11 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 @Composable
 fun SettingsScreen(onOpenBackup: () -> Unit, onOpenUpi: () -> Unit, onThemeChange: (String) -> Unit = {}, onPinSaved: () -> Unit = {}, modifier: Modifier = Modifier) {
     val context = LocalContext.current
-    val transactions by KhataDatabase.get(context).dao().observeAll().collectAsStateWithLifecycle(emptyList())
-    val parties by KhataDatabase.get(context).dao().observeParties().collectAsStateWithLifecycle(emptyList())
+    val dao = remember { KhataDatabase.get(context).dao() }
+    val transactions by dao.observeAll().collectAsStateWithLifecycle(emptyList())
+    val udharRecords by dao.observeAllUdhar().collectAsStateWithLifecycle(emptyList())
+    val repayments by dao.observeAllRepayments().collectAsStateWithLifecycle(emptyList())
+    val parties by dao.observeParties().collectAsStateWithLifecycle(emptyList())
     val settings by KhataDatabase.get(context).dao().observeSettings().collectAsStateWithLifecycle(emptyList())
     val selectedTheme = settings.firstOrNull { it.key == "theme" }?.value ?: "dark"
     val enabledListeners = Settings.Secure.getString(
@@ -260,7 +263,7 @@ fun SettingsScreen(onOpenBackup: () -> Unit, onOpenUpi: () -> Unit, onThemeChang
         Card(Modifier.fillMaxWidth()) {
             Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                 Text(stringResource(R.string.data_management), style = MaterialTheme.typography.titleMedium)
-                Text(stringResource(R.string.transactions_label,transactions.size))
+                Text(stringResource(R.string.transactions_label, transactions.size + udharRecords.size + repayments.size))
                 Text(stringResource(R.string.parties_label,parties.size))
                 Text(stringResource(R.string.room_storage_note))
                 OutlinedButton(onClick = { showDataInfo = true }) { Text(stringResource(R.string.data_security_info)) }
