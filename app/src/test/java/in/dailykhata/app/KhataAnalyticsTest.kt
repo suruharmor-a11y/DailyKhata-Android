@@ -71,6 +71,27 @@ class KhataAnalyticsTest {
         assertEquals(300L, KhataAnalytics.categoryTotals(rows)["बिजली"])
     }
 
+    @Test fun turnoverCountsOnlySuccessfulTaggedBusinessIncome() {
+        val rows = listOf(
+            KhataTransaction(amountPaise = 10000, kind = "INCOME", paymentMode = "UPI", businessReceipt = true),
+            KhataTransaction(amountPaise = 5000, kind = "INCOME", paymentMode = "CASH", businessReceipt = false),
+            KhataTransaction(amountPaise = 3000, kind = "INCOME", paymentMode = "CASH", businessReceipt = true, transactionStatus = "PENDING"),
+            KhataTransaction(amountPaise = 2000, kind = "UDHAR_TAKEN", paymentMode = "CASH", businessReceipt = true),
+            KhataTransaction(amountPaise = 4000, kind = "TRANSFER_IN", paymentMode = "BANK_TRANSFER", businessReceipt = true)
+        )
+        assertEquals(10000L, KhataAnalytics.businessTurnover(rows))
+        assertEquals(10000L, KhataAnalytics.summary(rows).businessTurnoverPaise)
+    }
+
+    @Test fun weeklyAndYearlyRangesUseLocalCalendarBoundaries() {
+        val zone = ZoneId.of("UTC")
+        val monday = row(100, "INCOME", at = java.time.Instant.parse("2025-02-03T00:00:00Z").toEpochMilli())
+        val sunday = row(200, "INCOME", at = java.time.Instant.parse("2025-02-09T23:59:59Z").toEpochMilli())
+        val nextMonday = row(300, "INCOME", at = java.time.Instant.parse("2025-02-10T00:00:00Z").toEpochMilli())
+        assertEquals(listOf(monday, sunday), KhataAnalytics.forWeek(listOf(monday, sunday, nextMonday), LocalDate.of(2025, 2, 5), zone))
+        assertEquals(listOf(monday, sunday, nextMonday), KhataAnalytics.forYear(listOf(monday, sunday, nextMonday), 2025, zone))
+    }
+
     @Test fun dashboardUdharSummaryUsesLinkedRepaymentsAndIntegerPaise() {
         val records = listOf(
             UdharRecord(id = 11, partyId = 1, kind = "UDHAR_GIVEN", amountPaise = 10_000),
