@@ -5,6 +5,7 @@ import android.content.res.Configuration
 import android.graphics.Bitmap
 import android.graphics.pdf.PdfRenderer
 import android.os.ParcelFileDescriptor
+import android.security.keystore.UserNotAuthenticatedException
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import java.io.File
@@ -41,7 +42,7 @@ class SecurityExportInstrumentedTest {
         val failure = runCatching { security.completeBiometricEnrollment(cipher) }.exceptionOrNull()
         assertTrue(
             "Keystore encryption must be blocked until biometric CryptoObject authentication",
-            failure is java.security.UserNotAuthenticatedException
+            failure is UserNotAuthenticatedException
         )
         assertFalse(security.biometricEnabled())
         security.removePin()
