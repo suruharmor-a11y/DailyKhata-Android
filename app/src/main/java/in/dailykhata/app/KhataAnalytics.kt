@@ -112,9 +112,10 @@ object KhataAnalytics {
     }
 
     fun categoryTotals(rows: List<KhataTransaction>): Map<String, Long> =
-        rows.groupBy { it.category.ifBlank { "OTHER" } }.mapValues { (_, entries) ->
-            entries.fold(0L) { total, row -> Math.addExact(total, row.amountPaise) }
-        }
+        rows.asSequence().filter { it.transactionStatus == "SUCCESS" }
+            .groupBy { it.category.ifBlank { "OTHER" } }.mapValues { (_, entries) ->
+                entries.fold(0L) { total, row -> Math.addExact(total, row.amountPaise) }
+            }
 
     fun isDuplicateUpi(rows: List<KhataTransaction>, fingerprint: String): Boolean =
         fingerprint.isNotBlank() && rows.any { it.fingerprint == fingerprint }
