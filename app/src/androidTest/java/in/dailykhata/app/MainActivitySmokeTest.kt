@@ -16,9 +16,9 @@ class MainActivitySmokeTest {
 
     @Test
     fun dashboardLaunchesAndPartyNavigationWorks() {
-        composeRule.onNodeWithText("आपका हिसाब").assertIsDisplayed()
+        composeRule.onNodeWithText("Your Ledger").assertIsDisplayed()
         composeRule.onNodeWithText("Parties").performClick()
-        composeRule.onNodeWithText("पार्टी प्रबंधन").assertIsDisplayed()
+        composeRule.onNodeWithText("Party Management").assertIsDisplayed()
     }
 
     @Test
