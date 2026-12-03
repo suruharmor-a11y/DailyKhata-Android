@@ -9,6 +9,7 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.res.stringResource
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import kotlinx.coroutines.launch
 
@@ -25,23 +26,23 @@ fun UpiReviewScreen(dao: KhataDao, repository: KhataRepository, modifier: Modifi
     val visibleReviews = if (showHistory) allReviews.filter { it.status != "PENDING" } else allReviews.filter { it.status == "PENDING" }
 
     Column(modifier.fillMaxSize().padding(12.dp)) {
-        Text("UPI पुष्टि इनबॉक्स", style = MaterialTheme.typography.headlineSmall)
-        Text("Notification से मिली राशि पहले समीक्षा में आती है। पुष्टि के बाद ही लेन-देन सेव होगा।")
+        Text(stringResource(R.string.upi_confirm_inbox), style = MaterialTheme.typography.headlineSmall)
+        Text(stringResource(R.string.upi_review_note_long))
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            FilterChip(selected = !showHistory, onClick = { showHistory = false }, label = { Text("Pending") })
-            FilterChip(selected = showHistory, onClick = { showHistory = true }, label = { Text("History") })
+            FilterChip(selected = !showHistory, onClick = { showHistory = false }, label = { Text(stringResource(R.string.pending)) })
+            FilterChip(selected = showHistory, onClick = { showHistory = true }, label = { Text(stringResource(R.string.history)) })
         }
         if (visibleReviews.isEmpty()) {
-            Text(if (showHistory) "अभी कोई निपटाया गया UPI रिकॉर्ड नहीं है।" else "कोई Pending Notification नहीं है।", modifier = Modifier.padding(16.dp))
+            Text(if (showHistory) stringResource(R.string.no_settled_upi) else stringResource(R.string.no_pending_upi), modifier = Modifier.padding(16.dp))
         }
         LazyColumn {
             items(visibleReviews, key = { it.id }) { review ->
                 Card(Modifier.fillMaxWidth().padding(vertical = 5.dp)) {
                     Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                         Text(review.paymentApp, style = MaterialTheme.typography.titleMedium)
-                        Text("राशि: ₹" + "%.2f".format(review.amountPaise / 100.0))
-                        if (review.counterparty.isNotBlank()) Text("विवरण: " + review.counterparty)
-                        Text("तिथि: " + java.text.SimpleDateFormat("dd-MM-yyyy HH:mm", java.util.Locale.getDefault()).format(java.util.Date(review.createdAt)))
+                        Text(stringResource(R.string.amount_label,"%.2f".format(review.amountPaise / 100.0)))
+                        if (review.counterparty.isNotBlank()) Text(stringResource(R.string.details_label,review.counterparty))
+                        Text(stringResource(R.string.date_label,java.text.SimpleDateFormat("dd-MM-yyyy HH:mm", java.util.Locale.getDefault()).format(java.util.Date(review.createdAt))))
                         if (review.status == "PENDING") {
                             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                                 Button(onClick = {
@@ -50,20 +51,20 @@ fun UpiReviewScreen(dao: KhataDao, repository: KhataRepository, modifier: Modifi
                                     correctedAmount = "%.2f".format(review.amountPaise / 100.0)
                                     correctedParty = review.counterparty
                                     error = ""
-                                }) { Text("आय की पुष्टि") }
+                                }) { Text(stringResource(R.string.confirm_income)) }
                                 Button(onClick = {
                                     actionReview = review
                                     actionKind = "EXPENSE"
                                     correctedAmount = "%.2f".format(review.amountPaise / 100.0)
                                     correctedParty = review.counterparty
                                     error = ""
-                                }) { Text("खर्च की पुष्टि") }
+                                }) { Text(stringResource(R.string.confirm_expense)) }
                                 OutlinedButton(onClick = {
                                     scope.launch { runCatching { repository.rejectUpiReview(review.id) }.onFailure { error = it.message ?: "अपडेट नहीं हुआ" } }
-                                }) { Text("Reject") }
+                                }) { Text(stringResource(R.string.reject)) }
                             }
                         } else {
-                            Text("स्थिति: ${review.status} • वर्गीकरण: ${review.direction}")
+                            Text(stringResource(R.string.status_classification,review.status,review.direction))
                         }
                     }
                 }
@@ -75,20 +76,20 @@ fun UpiReviewScreen(dao: KhataDao, repository: KhataRepository, modifier: Modifi
     actionReview?.let { review ->
         AlertDialog(
             onDismissRequest = { actionReview = null },
-            title = { Text(if (actionKind == "INCOME") "UPI आय की पुष्टि" else "UPI खर्च की पुष्टि") },
+            title = { Text(if (actionKind == "INCOME") stringResource(R.string.confirm_income) else stringResource(R.string.confirm_expense)) },
             text = {
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Text("राशि और पार्टी का विवरण जाँचें। पुष्टि के बाद ही Financial Entry बनेगी।")
+                    Text(stringResource(R.string.check_details))
                     OutlinedTextField(
                         value = correctedAmount,
                         onValueChange = { correctedAmount = it },
-                        label = { Text("सही राशि ₹") },
+                        label = { Text(stringResource(R.string.correct_amount)) },
                         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal)
                     )
                     OutlinedTextField(
                         value = correctedParty,
                         onValueChange = { correctedParty = it },
-                        label = { Text("पार्टी / विवरण") }
+                        label = { Text(stringResource(R.string.party_details)) }
                     )
                     if (error.isNotBlank()) Text(error, color = MaterialTheme.colorScheme.error)
                 }
@@ -110,10 +111,10 @@ fun UpiReviewScreen(dao: KhataDao, repository: KhataRepository, modifier: Modifi
                             }
                         }
                     }
-                }) { Text("पुष्टि करके सेव करें") }
+                }) { Text(stringResource(R.string.confirm_save)) }
             },
             dismissButton = {
-                TextButton(onClick = { actionReview = null; error = "" }) { Text("रद्द") }
+                TextButton(onClick = { actionReview = null; error = "" }) { Text(stringResource(R.string.cancel)) }
             }
         )
     }
