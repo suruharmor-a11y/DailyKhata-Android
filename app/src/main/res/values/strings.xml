@@ -159,7 +159,7 @@
     <string name="daily_income">Today\'s income</string>
     <string name="daily_expense">Today\'s expense</string>
     <string name="daily_cash_net">Today\'s cash net</string>
-    <string name="daily_upi_net">Today's UPI net</string>
+    <string name="daily_upi_net">Today\'s UPI net</string>
     <string name="daily_credit_given">Credit given today</string>
     <string name="daily_credit_taken">Credit taken today</string>
     <string name="daily_recovered">Recovered today</string>
