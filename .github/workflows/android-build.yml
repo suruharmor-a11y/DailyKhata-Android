@@ -220,7 +220,41 @@ jobs:
           emulator-boot-timeout: 1800
           emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -noaudio -no-boot-anim -memory 4096
           disable-animations: false
-          script: adb start-server && adb wait-for-device && adb shell getprop ro.build.version.sdk && adb devices -l && adb install -r app/build/outputs/apk/debug/app-debug.apk && adb shell monkey -p com.dailykhata.app 1 && sleep 15 && ./gradlew --no-daemon :app:connectedDebugAndroidTest
+          script: |
+            set -eu
+            adb start-server
+            adb wait-for-device
+            echo "Waiting for Android framework and Package Manager..."
+            READY=0
+            COUNT=0
+            while [ "$COUNT" -lt 90 ]; do
+              BOOT="$(adb shell getprop sys.boot_completed 2>/dev/null | tr -d '\r')"
+              BOOTANIM="$(adb shell getprop init.svc.bootanim 2>/dev/null | tr -d '\r')"
+              SERVICE="$(adb shell service check package 2>/dev/null | tr -d '\r')"
+              PM_PATH="$(adb shell pm path android 2>/dev/null | tr -d '\r' || true)"
+              if [ "$BOOT" = "1" ] && [ "$BOOTANIM" = "stopped" ] && echo "$SERVICE" | grep -qi "found" && echo "$PM_PATH" | grep -q "^package:"; then
+                READY=1
+                break
+              fi
+              COUNT=$((COUNT + 1))
+              echo "Emulator not ready yet (attempt $COUNT/90): boot=$BOOT bootanim=$BOOTANIM package_service=$SERVICE pm_path=$PM_PATH"
+              sleep 5
+            done
+            if [ "$READY" -ne 1 ]; then
+              echo "Package Manager did not become ready before timeout."
+              adb shell getprop
+              adb shell service list || true
+              adb logcat -d -t 3000 || true
+              exit 1
+            fi
+            adb shell getprop ro.build.version.sdk
+            adb devices -l
+            adb install -r app/build/outputs/apk/debug/app-debug.apk
+            adb shell am force-stop com.dailykhata.app
+            adb shell monkey -p com.dailykhata.app 1
+            sleep 5
+            adb shell dumpsys package com.dailykhata.app
+            ./gradlew --no-daemon :app:connectedDebugAndroidTest
       - name: Upload instrumentation test reports
         if: always()
         uses: actions/upload-artifact@v4
@@ -275,11 +309,22 @@ jobs:
           VERSION_NAME="$(sed -n 's/^VERSION_NAME=//p' release-assets/BUILD-INFO.txt)"
           test -n "$VERSION_NAME"
           TAG="v${VERSION_NAME}-build-${GITHUB_RUN_NUMBER}"
-          gh release create "$TAG" \
-            release-assets/*.apk \
-            release-assets/DailyKhata-Complete-Source.zip \
-            release-assets/BUILD-INFO.txt \
-            release-assets/SHA256SUMS.txt \
-            release-assets/DailyKhata-Test-Reports.zip \
-            --title "DailyKhata v${VERSION_NAME} verified build ${GITHUB_RUN_NUMBER}" \
-            --notes "Automated release from commit ${GITHUB_SHA}. APK and source artifacts were signature/hash checked by CI. Room migration, repository integrity, UI instrumentation and JVM unit tests all completed successfully for this release."
+          ASSETS=(
+            release-assets/*.apk
+            release-assets/DailyKhata-Complete-Source.zip
+            release-assets/BUILD-INFO.txt
+            release-assets/SHA256SUMS.txt
+            release-assets/DailyKhata-Test-Reports.zip
+          )
+          for asset in "${ASSETS[@]}"; do test -s "$asset"; done
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            gh release upload "$TAG" "${ASSETS[@]}" --clobber
+            gh release edit "$TAG" \
+              --title "DailyKhata v${VERSION_NAME} verified build ${GITHUB_RUN_NUMBER}" \
+              --notes "Verified artifacts for commit ${GITHUB_SHA}. This release is published only after compile, unit, APK verification and emulator instrumentation jobs succeed."
+          else
+            gh release create "$TAG" "${ASSETS[@]}" \
+              --verify-tag \
+              --title "DailyKhata v${VERSION_NAME} verified build ${GITHUB_RUN_NUMBER}" \
+              --notes "Verified artifacts for commit ${GITHUB_SHA}. This release is published only after compile, unit, APK verification and emulator instrumentation jobs succeed."
+          fi
