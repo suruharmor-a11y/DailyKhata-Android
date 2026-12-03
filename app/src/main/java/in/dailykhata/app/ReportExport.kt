@@ -15,8 +15,13 @@ import java.util.Locale
 object ReportExport {
     private val dateFormat = SimpleDateFormat("yyyy-MM-dd HH:mm", Locale.ROOT)
 
-    private fun csv(value: String): String =
-        "\"" + value.replace("\"", "\"\"").replace("\r", " ").replace("\n", " ") + "\""
+    private fun csv(value: String): String {
+        // Prevent spreadsheet formula execution when user-entered text begins with
+        // =, +, -, or @ (including values preceded by whitespace).
+        val first = value.trimStart().firstOrNull()
+        val safeValue = if (first == '=' || first == '+' || first == '-' || first == '@') "'$value" else value
+        return "\"" + safeValue.replace("\"", "\"\"").replace("\r", " ").replace("\n", " ") + "\""
+    }
 
     fun toCsv(rows: List<KhataTransaction>): String = buildString {
         appendLine("id,date,type,category,party,note,payment_mode,amount_inr")
@@ -57,7 +62,11 @@ object ReportExport {
             typeface = Typeface.create(Typeface.DEFAULT, Typeface.BOLD)
             textSize = 18f
         }
-        val bodyPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply { textSize = 9f }
+        // Android's sans-serif family has system fallback for Devanagari glyphs.
+        val bodyPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+            typeface = Typeface.create("sans-serif", Typeface.NORMAL)
+            textSize = 9f
+        }
         val headerPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
             typeface = Typeface.create(Typeface.DEFAULT, Typeface.BOLD)
             textSize = 9f
