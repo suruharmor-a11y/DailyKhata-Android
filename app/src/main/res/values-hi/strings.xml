@@ -156,4 +156,25 @@
     <string name="change_pin">PIN बदलें</string>
     <string name="disable_pin">PIN लॉक बंद करें</string>
     <string name="lock_now">ऐप अभी लॉक करें</string>
+    <string name="daily_income">आज की आय</string>
+    <string name="daily_expense">आज का खर्च</string>
+    <string name="daily_cash_net">आज का नकद शुद्ध</string>
+    <string name="daily_upi_net">आज का UPI शुद्ध</string>
+    <string name="daily_credit_given">आज दिया उधार</string>
+    <string name="daily_credit_taken">आज लिया उधार</string>
+    <string name="daily_recovered">आज की वसूली</string>
+    <string name="daily_paid">आज का भुगतान</string>
+    <string name="monthly_income">मासिक आय</string>
+    <string name="monthly_expense">मासिक खर्च</string>
+    <string name="monthly_cash_net">मासिक नकद शुद्ध</string>
+    <string name="monthly_upi_net">मासिक UPI शुद्ध</string>
+    <string name="monthly_credit_given">मासिक दिया उधार</string>
+    <string name="monthly_credit_taken">मासिक लिया उधार</string>
+    <string name="monthly_recovered">मासिक वसूली</string>
+    <string name="monthly_paid">मासिक भुगतान</string>
+    <string name="app_version">संस्करण: %1$s</string>
+    <string name="package_name">पैकेज: %1$s</string>
+    <string name="period_transactions">अवधि में लेन-देन: %1$d • आय ₹%2$.2f • खर्च ₹%3$.2f</string>
+    <string name="share_report">रिपोर्ट शेयर करें</string>
+    <string name="party_report_title">पार्टी रिपोर्ट</string>
 </resources>
