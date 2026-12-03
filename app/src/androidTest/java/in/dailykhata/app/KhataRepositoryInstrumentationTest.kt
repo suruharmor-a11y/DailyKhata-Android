@@ -88,6 +88,23 @@ class KhataRepositoryInstrumentationTest {
         assertEquals(1_250L, dao.all().single().amountPaise)
     }
 
+    @Test fun legacyV3BackupRestoresNewTransactionDefaults() = runBlocking {
+        val legacy = BackupSnapshot(
+            databaseVersion = 3,
+            transactions = listOf(KhataTransaction(
+                id = 71L, amountPaise = 2_500L, kind = "INCOME", paymentMode = "CASH",
+                fingerprint = "legacy-backup-row"
+            ).copy(transactionStatus = null, source = null)),
+            parties = emptyList(), udharRecords = emptyList(), repayments = emptyList(),
+            upiReviews = emptyList(), settings = emptyList()
+        )
+        repository.restoreBackupSnapshot(legacy)
+        val restored = dao.all().single()
+        assertEquals("SUCCESS", restored.transactionStatus)
+        assertEquals("MANUAL", restored.source)
+        assertEquals(2_500L, restored.amountPaise)
+    }
+
     @Test fun restoreFailureRollsBackAndPreservesExistingData() = runBlocking {
         val original = KhataTransaction(id = 100L, amountPaise = 7_500L, kind = "INCOME", paymentMode = "CASH", party = "मौजूदा रिकॉर्ड", fingerprint = "original-fingerprint")
         dao.insert(original)
