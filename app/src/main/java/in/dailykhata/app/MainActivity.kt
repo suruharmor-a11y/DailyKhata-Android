@@ -18,6 +18,7 @@ import androidx.compose.material.icons.filled.ReceiptLong
 import androidx.compose.material.icons.filled.People
 import androidx.compose.material.icons.filled.Assessment
 import androidx.compose.material.icons.filled.Settings
+import androidx.compose.material.icons.filled.ArrowBack
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
@@ -75,6 +76,13 @@ class MainActivity:AppCompatActivity() {
    containerColor=MaterialTheme.colorScheme.background,
    topBar={ TopAppBar(
     title={Column { Text("DAILY KHATA",style=MaterialTheme.typography.titleLarge); Text("Personal Finance • v0.4.0",style=MaterialTheme.typography.labelSmall,color=MaterialTheme.colorScheme.onSurfaceVariant) }},
+    navigationIcon={
+     if (page in setOf("Udhar","Ledger","UPI Inbox","Backup")) {
+      IconButton(onClick={page=if(page=="Udhar"||page=="Ledger") "Khata" else "Settings"}) {
+       Icon(Icons.Filled.ArrowBack,contentDescription="Back")
+      }
+     }
+    },
     colors=TopAppBarDefaults.topAppBarColors(containerColor=MaterialTheme.colorScheme.surface)
    ) },
    floatingActionButton={FloatingActionButton(onClick={edit=null;add=true},containerColor=MaterialTheme.colorScheme.primary,contentColor=MaterialTheme.colorScheme.onPrimary){Text("+")}},
