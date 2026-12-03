@@ -20,6 +20,8 @@ class PinSecurityInstrumentationTest {
         assertTrue(security.verifyPin("2580"))
         assertFalse(security.verifyPin("2581"))
         assertFalse(security.verifyPin("25"))
+        security.removePin()
+        assertFalse(security.hasPin())
         context.getSharedPreferences("dailykhata_security", 0).edit().clear().commit()
     }
 }
