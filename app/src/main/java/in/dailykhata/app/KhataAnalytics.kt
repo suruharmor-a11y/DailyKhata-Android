@@ -13,7 +13,8 @@ data class KhataSummary(
     val udharGivenPaise: Long,
     val udharTakenPaise: Long,
     val recoveredPaise: Long,
-    val paidPaise: Long
+    val paidPaise: Long,
+    val businessTurnoverPaise: Long
 )
 
 data class UdharBalanceSummary(
@@ -44,7 +45,21 @@ object KhataAnalytics {
     val supportedPaymentModes = listOf("CASH", "UPI", "GOOGLE_PAY", "PHONEPE", "PAYTM", "BANK_TRANSFER", "OTHER")
 
     private fun sum(rows: List<KhataTransaction>, kind: String): Long =
-        rows.asSequence().filter { it.kind == kind }.fold(0L) { a, x -> Math.addExact(a, x.amountPaise) }
+        rows.asSequence().filter { it.kind == kind && it.transactionStatus == "SUCCESS" }
+            .fold(0L) { a, x -> Math.addExact(a, x.amountPaise) }
+
+    fun businessTurnover(rows: List<KhataTransaction>): Long =
+        rows.asSequence().filter {
+            it.kind == "INCOME" && it.transactionStatus == "SUCCESS" && it.businessReceipt
+        }.fold(0L) { total, row -> Math.addExact(total, row.amountPaise) }
+
+    fun forWeek(rows: List<KhataTransaction>, anyDay: LocalDate, zone: ZoneId = ZoneId.systemDefault()): List<KhataTransaction> {
+        val monday = anyDay.with(java.time.DayOfWeek.MONDAY)
+        return forDateRange(rows, monday, monday.plusDays(6), zone)
+    }
+
+    fun forYear(rows: List<KhataTransaction>, year: Int, zone: ZoneId = ZoneId.systemDefault()): List<KhataTransaction> =
+        forDateRange(rows, LocalDate.of(year, 1, 1), LocalDate.of(year, 12, 31), zone)
 
     private fun dateOf(row: KhataTransaction, zone: ZoneId): LocalDate =
         Instant.ofEpochMilli(row.createdAt).atZone(zone).toLocalDate()
@@ -68,7 +83,8 @@ object KhataAnalytics {
         udharGivenPaise = sum(rows, "UDHAR_GIVEN"),
         udharTakenPaise = sum(rows, "UDHAR_TAKEN"),
         recoveredPaise = sum(rows, "REPAYMENT_IN"),
-        paidPaise = sum(rows, "REPAYMENT_OUT")
+        paidPaise = sum(rows, "REPAYMENT_OUT"),
+        businessTurnoverPaise = businessTurnover(rows)
     )
 
     fun partyLedger(rows: List<KhataTransaction>, party: String): PartyLedgerSummary {
