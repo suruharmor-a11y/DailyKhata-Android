@@ -1,5 +1,7 @@
 package com.dailykhata.app
 import android.os.Bundle
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.compose.foundation.layout.*
@@ -136,6 +138,14 @@ class MainActivity:ComponentActivity() { override fun onCreate(savedInstanceStat
  val daily=KhataAnalytics.summary(KhataAnalytics.forDay(rows,today,zone))
  val monthly=KhataAnalytics.summary(KhataAnalytics.forMonth(rows,month,zone))
  val context=LocalContext.current
+ val csvLauncher = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("text/csv")) { uri ->
+  if (uri != null) runCatching { ReportExport.writeCsv(context, uri, rows) }
+   .onFailure { android.widget.Toast.makeText(context, it.message ?: "CSV export failed", android.widget.Toast.LENGTH_LONG).show() }
+ }
+ val pdfLauncher = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/pdf")) { uri ->
+  if (uri != null) runCatching { ReportExport.writePdf(context, uri, rows) }
+   .onFailure { android.widget.Toast.makeText(context, it.message ?: "PDF export failed", android.widget.Toast.LENGTH_LONG).show() }
+ }
  var shareDraft by remember { mutableStateOf("") }
  var shareOpen by remember { mutableStateOf(false) }
  var startText by remember { mutableStateOf(today.withDayOfMonth(1).toString()) }
@@ -166,6 +176,10 @@ class MainActivity:ComponentActivity() { override fun onCreate(savedInstanceStat
   Row(horizontalArrangement=Arrangement.spacedBy(8.dp)) {
    Button(onClick={shareDraft=dailyText;shareOpen=true}) { Text("दैनिक शेयर") }
    Button(onClick={shareDraft=monthlyText;shareOpen=true}) { Text("मासिक शेयर") }
+  }
+  Row(horizontalArrangement=Arrangement.spacedBy(8.dp)) {
+   OutlinedButton(onClick={csvLauncher.launch("DailyKhata-Transactions.csv")}) { Text("CSV Export") }
+   OutlinedButton(onClick={pdfLauncher.launch("DailyKhata-Report.pdf")}) { Text("PDF Export") }
   }
   Text("दैनिक रिपोर्ट",style=MaterialTheme.typography.headlineSmall)
   listOf("आज की आय" to daily.incomePaise,"आज का खर्च" to daily.expensePaise,"आज का Cash Net" to daily.cashNetPaise,"आज का UPI Net" to daily.upiNetPaise,"आज उधार दिया" to daily.udharGivenPaise,"आज उधार लिया" to daily.udharTakenPaise,"आज वसूली" to daily.recoveredPaise,"आज भुगतान" to daily.paidPaise).forEach {
