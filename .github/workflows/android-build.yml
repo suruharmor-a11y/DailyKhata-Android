@@ -4,11 +4,12 @@ on:
     branches: [main]
   workflow_dispatch:
 
-# Never cancel an active release candidate build. GitHub keeps one pending run
-# for this concurrency group and starts it after the active run finishes.
+# Keep the newest main-branch commit buildable. Rapid successive commits previously
+# left many obsolete runs cancelled and the newest run queued with no jobs. Cancel
+# obsolete runs so the latest commit gets a runner immediately.
 concurrency:
   group: dailykhata-android-${{ github.ref }}
-  cancel-in-progress: false
+  cancel-in-progress: true
 
 permissions:
   contents: read
