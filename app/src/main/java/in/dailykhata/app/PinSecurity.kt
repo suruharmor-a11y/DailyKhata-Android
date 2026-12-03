@@ -153,8 +153,13 @@ class PinSecurity(context: Context) {
 
     private fun newBiometricCipher(mode: Int, iv: ByteArray? = null): Cipher {
         val keyStore = KeyStore.getInstance("AndroidKeyStore").apply { load(null) }
-        val key = (keyStore.getKey(BIOMETRIC_KEY_ALIAS, null) as? SecretKey)
-            ?: generateBiometricKey()
+        val existingKey = runCatching {
+            keyStore.getKey(BIOMETRIC_KEY_ALIAS, null) as? SecretKey
+        }.getOrNull()
+        val key = existingKey ?: run {
+            runCatching { keyStore.deleteEntry(BIOMETRIC_KEY_ALIAS) }
+            generateBiometricKey()
+        }
         return Cipher.getInstance("AES/GCM/NoPadding").apply {
             if (mode == Cipher.ENCRYPT_MODE) init(mode, key)
             else init(mode, key, GCMParameterSpec(128, requireNotNull(iv)))
