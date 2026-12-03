@@ -156,4 +156,25 @@
     <string name="change_pin">Change PIN</string>
     <string name="disable_pin">Disable PIN Lock</string>
     <string name="lock_now">Lock App Now</string>
+    <string name="daily_income">Today's income</string>
+    <string name="daily_expense">Today's expense</string>
+    <string name="daily_cash_net">Today's cash net</string>
+    <string name="daily_upi_net">Today's UPI net</string>
+    <string name="daily_credit_given">Credit given today</string>
+    <string name="daily_credit_taken">Credit taken today</string>
+    <string name="daily_recovered">Recovered today</string>
+    <string name="daily_paid">Paid today</string>
+    <string name="monthly_income">Monthly income</string>
+    <string name="monthly_expense">Monthly expense</string>
+    <string name="monthly_cash_net">Monthly cash net</string>
+    <string name="monthly_upi_net">Monthly UPI net</string>
+    <string name="monthly_credit_given">Monthly credit given</string>
+    <string name="monthly_credit_taken">Monthly credit taken</string>
+    <string name="monthly_recovered">Monthly recovered</string>
+    <string name="monthly_paid">Monthly paid</string>
+    <string name="app_version">Version: %1$s</string>
+    <string name="package_name">Package: %1$s</string>
+    <string name="period_transactions">Transactions in period: %1$d • Income ₹%2$.2f • Expense ₹%3$.2f</string>
+    <string name="share_report">Share Report</string>
+    <string name="party_report_title">Party Report</string>
 </resources>
