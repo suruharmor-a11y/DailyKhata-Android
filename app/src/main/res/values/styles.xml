@@ -1,0 +1,6 @@
+<resources>
+    <style name="Theme.DailyKhata" parent="Theme.AppCompat.DayNight.NoActionBar">
+        <item name="android:windowActionModeOverlay">true</item>
+        <item name="android:colorAccent">#F5C451</item>
+    </style>
+</resources>
