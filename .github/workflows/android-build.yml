@@ -121,8 +121,8 @@ jobs:
           "$BUILD_TOOLS/apksigner" verify --verbose --print-certs "$APK"
           APK_SIZE="$(stat -c '%s' "$APK")"
           test "$APK_SIZE" -gt 1000000
-          APK_NAME="DailyKhata-v${VERSION_NAME}-debug.apk"
-          SOURCE_NAME="DailyKhata-Android-Final-Source.zip"
+          APK_NAME="DailyKhata-Final-APK.apk"
+          SOURCE_NAME="DailyKhata-Complete-Source.zip"
           cp "$APK" "release/$APK_NAME"
           # Include Gradle wrapper generated above, all source/tests/resources and Room schemas.
           # Exclude repository metadata, build products, local configuration and signing secrets.
@@ -219,8 +219,8 @@ jobs:
           cores: 1
           emulator-boot-timeout: 1800
           emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -noaudio -no-boot-anim
-          disable-animations: true
-          script: adb start-server && adb wait-for-device && adb shell getprop ro.build.version.sdk && adb shell pm list packages >/dev/null && adb devices -l && ./gradlew --no-daemon :app:connectedDebugAndroidTest
+          disable-animations: false
+          script: adb start-server && adb wait-for-device && adb shell getprop ro.build.version.sdk && adb devices -l && adb install -r app/build/outputs/apk/debug/app-debug.apk && adb shell monkey -p com.dailykhata.app 1 && sleep 15 && ./gradlew --no-daemon :app:connectedDebugAndroidTest
       - name: Upload instrumentation test reports
         if: always()
         uses: actions/upload-artifact@v4
@@ -277,7 +277,7 @@ jobs:
           TAG="v${VERSION_NAME}-build-${GITHUB_RUN_NUMBER}"
           gh release create "$TAG" \
             release-assets/*.apk \
-            release-assets/DailyKhata-Android-Final-Source.zip \
+            release-assets/DailyKhata-Complete-Source.zip \
             release-assets/BUILD-INFO.txt \
             release-assets/SHA256SUMS.txt \
             release-assets/DailyKhata-Test-Reports.zip \
