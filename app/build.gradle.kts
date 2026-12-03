@@ -11,6 +11,23 @@ android {
  defaultConfig { applicationId = "com.dailykhata.app"; minSdk = 24; targetSdk = 35; versionCode = 4; versionName = "0.4.0"; testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner" }
  compileOptions { sourceCompatibility = JavaVersion.VERSION_17; targetCompatibility = JavaVersion.VERSION_17 }
  kotlinOptions { jvmTarget = "17" }
+ signingConfigs {
+  create("release") {
+   val storePath = System.getenv("DAILYKHATA_RELEASE_STORE_FILE")
+   if (!storePath.isNullOrBlank()) {
+    storeFile = file(storePath)
+    storePassword = System.getenv("DAILYKHATA_RELEASE_STORE_PASSWORD")
+    keyAlias = System.getenv("DAILYKHATA_RELEASE_KEY_ALIAS")
+    keyPassword = System.getenv("DAILYKHATA_RELEASE_KEY_PASSWORD")
+   }
+  }
+ }
+ buildTypes {
+  getByName("release") {
+   signingConfig = signingConfigs.getByName("release")
+   isMinifyEnabled = false
+  }
+ }
  buildFeatures { compose = true }
 }
 dependencies {

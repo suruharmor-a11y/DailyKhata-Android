@@ -100,11 +100,34 @@ jobs:
           cp gradle/wrapper/* "$GITHUB_WORKSPACE/gradle/wrapper/"
       - name: Build debug APK
         run: ./gradlew --no-daemon :app:assembleDebug
+      - name: Build release APK when protected signing secrets are configured
+        env:
+          DAILYKHATA_RELEASE_KEYSTORE_BASE64: ${{ secrets.DAILYKHATA_RELEASE_KEYSTORE_BASE64 }}
+          DAILYKHATA_RELEASE_STORE_PASSWORD: ${{ secrets.DAILYKHATA_RELEASE_STORE_PASSWORD }}
+          DAILYKHATA_RELEASE_KEY_ALIAS: ${{ secrets.DAILYKHATA_RELEASE_KEY_ALIAS }}
+          DAILYKHATA_RELEASE_KEY_PASSWORD: ${{ secrets.DAILYKHATA_RELEASE_KEY_PASSWORD }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          if [[ -z "${DAILYKHATA_RELEASE_KEYSTORE_BASE64:-}" || -z "${DAILYKHATA_RELEASE_STORE_PASSWORD:-}" || -z "${DAILYKHATA_RELEASE_KEY_ALIAS:-}" || -z "${DAILYKHATA_RELEASE_KEY_PASSWORD:-}" ]]; then
+            echo "Protected release signing secrets are not configured; only the debug validation APK will be produced."
+            exit 0
+          fi
+          KEYSTORE="$RUNNER_TEMP/dailykhata-release.jks"
+          printf '%s' "$DAILYKHATA_RELEASE_KEYSTORE_BASE64" | base64 --decode > "$KEYSTORE"
+          test -s "$KEYSTORE"
+          export DAILYKHATA_RELEASE_STORE_FILE="$KEYSTORE"
+          ./gradlew --no-daemon :app:assembleRelease
       - name: Verify APK and create source archive
         shell: bash
         run: |
           set -euo pipefail
           APK="app/build/outputs/apk/debug/app-debug.apk"
+          APK_SIGNATURE="verified (debug signing)"
+          if [ -s "app/build/outputs/apk/release/app-release.apk" ]; then
+            APK="app/build/outputs/apk/release/app-release.apk"
+            APK_SIGNATURE="verified (release signing)"
+          fi
           test -s "$APK"
           BUILD_TOOLS="$ANDROID_HOME/build-tools/35.0.0"
           APKANALYZER="$ANDROID_HOME/cmdline-tools/latest/bin/apkanalyzer"
@@ -144,7 +167,7 @@ jobs:
             echo "SOURCE_COMMIT=$GITHUB_SHA"
             echo "APK_FILE=$APK_NAME"
             echo "APK_SIZE_BYTES=$APK_SIZE"
-            echo "APK_SIGNATURE=verified (debug signing)"
+            echo "APK_SIGNATURE=$APK_SIGNATURE"
             echo "APK_SHA256=$(sha256sum "release/$APK_NAME" | cut -d' ' -f1)"
             echo "SOURCE_FILE=$SOURCE_NAME"
             echo "SOURCE_SHA256=$(sha256sum "release/$SOURCE_NAME" | cut -d' ' -f1)"
