@@ -12,7 +12,7 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 
 @Composable
-fun SettingsScreen(onOpenBackup: () -> Unit, modifier: Modifier = Modifier) {
+fun SettingsScreen(onOpenBackup: () -> Unit, onOpenUpi: () -> Unit, modifier: Modifier = Modifier) {
     val context = LocalContext.current
     val transactions by KhataDatabase.get(context).dao().observeAll().collectAsStateWithLifecycle(emptyList())
     val parties by KhataDatabase.get(context).dao().observeParties().collectAsStateWithLifecycle(emptyList())
@@ -47,6 +47,15 @@ fun SettingsScreen(onOpenBackup: () -> Unit, modifier: Modifier = Modifier) {
                 ) { Text(if (notificationAccess) "अनुमति सेटिंग बदलें" else "Notification Access चालू करें") }
                 Text("UPI सूचनाएँ केवल Review Inbox में आएँगी। आपकी पुष्टि के बिना कोई लेन-देन सेव नहीं होगा।",
                     style = MaterialTheme.typography.bodySmall)
+            }
+        }
+        Card(Modifier.fillMaxWidth()) {
+            Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                Text("UPI Review Inbox", style = MaterialTheme.typography.titleMedium)
+                Text("UPI notifications पहले review होंगी; आपकी पुष्टि के बिना ledger में entry नहीं बनेगी।")
+                OutlinedButton(onClick = onOpenUpi, modifier = Modifier.fillMaxWidth()) {
+                    Text("UPI Inbox खोलें")
+                }
             }
         }
         Card(Modifier.fillMaxWidth()) {
