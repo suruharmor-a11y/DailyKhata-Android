@@ -156,9 +156,9 @@
     <string name="change_pin">Change PIN</string>
     <string name="disable_pin">Disable PIN Lock</string>
     <string name="lock_now">Lock App Now</string>
-    <string name="daily_income">Today's income</string>
-    <string name="daily_expense">Today's expense</string>
-    <string name="daily_cash_net">Today's cash net</string>
+    <string name="daily_income">Today\'s income</string>
+    <string name="daily_expense">Today\'s expense</string>
+    <string name="daily_cash_net">Today\'s cash net</string>
     <string name="daily_upi_net">Today's UPI net</string>
     <string name="daily_credit_given">Credit given today</string>
     <string name="daily_credit_taken">Credit taken today</string>
