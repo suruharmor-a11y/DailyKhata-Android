@@ -9,6 +9,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.res.stringResource
 import kotlinx.coroutines.launch
 
 @Composable
@@ -47,8 +48,8 @@ fun BackupRestoreScreen(repository: KhataRepository, modifier: Modifier = Modifi
     pendingSnapshot?.let { snapshot ->
         AlertDialog(
             onDismissRequest = { pendingSnapshot = null },
-            title = { Text("Restore की पुष्टि") },
-            text = { Text("यह Backup मौजूदा App Data को बदल देगा। Backup में ${snapshot.transactions.size} लेन-देन और ${snapshot.parties.size} पार्टियाँ हैं। क्या Restore करना है?") },
+            title = { Text(stringResource(R.string.restore_confirm)) },
+            text = { Text(stringResource(R.string.restore_warning,snapshot.transactions.size,snapshot.parties.size)) },
             confirmButton = {
                 TextButton(onClick = {
                     scope.launch {
@@ -58,19 +59,19 @@ fun BackupRestoreScreen(repository: KhataRepository, modifier: Modifier = Modifi
                             .onFailure { status = "Restore असफल: " + (it.message ?: "डेटा अमान्य") }
                         busy = false
                     }
-                }) { Text("Restore करें") }
+                }) { Text(stringResource(R.string.restore)) }
             },
-            dismissButton = { TextButton(onClick = { pendingSnapshot = null }) { Text("रद्द") } }
+            dismissButton = { TextButton(onClick = { pendingSnapshot = null }) { Text(stringResource(R.string.cancel)) } }
         )
     }
 
     Column(modifier.fillMaxSize().padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        Text("Backup और Restore", style = MaterialTheme.typography.headlineSmall)
-        Text("अपना मजबूत पासफ्रेज याद रखें। इसके बिना Encrypted Backup नहीं खुलेगा।")
+        Text(stringResource(R.string.backup_restore), style = MaterialTheme.typography.headlineSmall)
+        Text(stringResource(R.string.passphrase_note))
         OutlinedTextField(
             value = passphrase,
             onValueChange = { passphrase = it },
-            label = { Text("Backup Passphrase") },
+            label = { Text(stringResource(R.string.backup_passphrase)) },
             visualTransformation = PasswordVisualTransformation(),
             modifier = Modifier.fillMaxWidth()
         )
@@ -78,14 +79,14 @@ fun BackupRestoreScreen(repository: KhataRepository, modifier: Modifier = Modifi
             enabled = !busy && passphrase.length >= 10,
             onClick = { saveLauncher.launch("DailyKhata-Backup.dka") },
             modifier = Modifier.fillMaxWidth()
-        ) { Text("Encrypted Backup सेव करें") }
+        ) { Text(stringResource(R.string.save_encrypted_backup)) }
         OutlinedButton(
             enabled = !busy && passphrase.length >= 10,
             onClick = { restoreLauncher.launch(arrayOf("application/octet-stream", "application/*", "*/*")) },
             modifier = Modifier.fillMaxWidth()
-        ) { Text("Backup Restore करें") }
+        ) { Text(stringResource(R.string.restore_backup)) }
         if (busy) LinearProgressIndicator(Modifier.fillMaxWidth())
         if (status.isNotBlank()) Text(status, color = MaterialTheme.colorScheme.primary)
-        Text("Restore से पहले Backup की जाँच होगी। गलत पासफ्रेज या अमान्य डेटा पर मौजूदा डेटा नहीं बदलेगा।")
+        Text(stringResource(R.string.backup_check_note))
     }
 }
