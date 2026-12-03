@@ -130,59 +130,59 @@ fun SettingsScreen(onOpenBackup: () -> Unit, onOpenUpi: () -> Unit, onThemeChang
         }
         Card(Modifier.fillMaxWidth()) {
             Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                Text("Appearance", style = MaterialTheme.typography.titleMedium)
-                Text("ऐप की रंग-थीम चुनें")
+                Text(stringResource(R.string.appearance), style = MaterialTheme.typography.titleMedium)
+                Text(stringResource(R.string.choose_theme))
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    FilterChip(selected = selectedTheme == "dark", onClick = { onThemeChange("dark") }, label = { Text("Dark") })
-                    FilterChip(selected = selectedTheme == "light", onClick = { onThemeChange("light") }, label = { Text("Light") })
-                    FilterChip(selected = selectedTheme == "system", onClick = { onThemeChange("system") }, label = { Text("System") })
+                    FilterChip(selected = selectedTheme == "dark", onClick = { onThemeChange("dark") }, label = { Text(stringResource(R.string.dark)) })
+                    FilterChip(selected = selectedTheme == "light", onClick = { onThemeChange("light") }, label = { Text(stringResource(R.string.light)) })
+                    FilterChip(selected = selectedTheme == "system", onClick = { onThemeChange("system") }, label = { Text(stringResource(R.string.system)) })
                 }
             }
         }
         Card(Modifier.fillMaxWidth()) {
             Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                Text("Notification Access", style = MaterialTheme.typography.titleMedium)
-                Text(if (notificationAccess) "सक्रिय" else "अभी अनुमति नहीं दी गई")
+                Text(stringResource(R.string.notification_access), style = MaterialTheme.typography.titleMedium)
+                Text(if (notificationAccess) stringResource(R.string.active) else stringResource(R.string.not_allowed))
                 OutlinedButton(
                     onClick = {
                         context.startActivity(Intent(Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS))
                     },
                     modifier = Modifier.fillMaxWidth()
-                ) { Text(if (notificationAccess) "अनुमति सेटिंग बदलें" else "Notification Access चालू करें") }
-                Text("UPI सूचनाएँ केवल Review Inbox में आएँगी। आपकी पुष्टि के बिना कोई लेन-देन सेव नहीं होगा।",
+                ) { Text(if (notificationAccess) stringResource(R.string.change_permission) else stringResource(R.string.enable_notification_access)) }
+                Text(stringResource(R.string.upi_notifications_note),
                     style = MaterialTheme.typography.bodySmall)
             }
         }
         Card(Modifier.fillMaxWidth()) {
             Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                Text("UPI Review Inbox", style = MaterialTheme.typography.titleMedium)
-                Text("UPI notifications पहले review होंगी; आपकी पुष्टि के बिना ledger में entry नहीं बनेगी।")
+                Text(stringResource(R.string.upi_review_inbox), style = MaterialTheme.typography.titleMedium)
+                Text(stringResource(R.string.upi_review_note))
                 OutlinedButton(onClick = onOpenUpi, modifier = Modifier.fillMaxWidth()) {
-                    Text("UPI Inbox खोलें")
+                    Text(stringResource(R.string.open_upi_inbox))
                 }
             }
         }
         Card(Modifier.fillMaxWidth()) {
             Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                Text("Backup और Restore", style = MaterialTheme.typography.titleMedium)
-                Text("पासफ्रेज से encrypted backup बनाएं या पुराने backup को restore करें।")
+                Text(stringResource(R.string.backup_restore), style = MaterialTheme.typography.titleMedium)
+                Text(stringResource(R.string.backup_note))
                 Button(onClick = onOpenBackup, modifier = Modifier.fillMaxWidth()) {
-                    Text("Backup / Restore खोलें")
+                    Text(stringResource(R.string.open_backup))
                 }
             }
         }
         Card(Modifier.fillMaxWidth()) {
             Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                Text("Data Management", style = MaterialTheme.typography.titleMedium)
-                Text("लेन-देन: ${transactions.size}")
-                Text("पार्टियाँ: ${parties.size}")
-                Text("डेटा इस डिवाइस के Room Database में रखा जाता है।")
-                OutlinedButton(onClick = { showDataInfo = true }) { Text("डेटा सुरक्षा जानकारी") }
+                Text(stringResource(R.string.data_management), style = MaterialTheme.typography.titleMedium)
+                Text(stringResource(R.string.transactions_label,transactions.size))
+                Text(stringResource(R.string.parties_label,parties.size))
+                Text(stringResource(R.string.room_storage_note))
+                OutlinedButton(onClick = { showDataInfo = true }) { Text(stringResource(R.string.data_security_info)) }
             }
         }
         Card(Modifier.fillMaxWidth()) {
             Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                Text("App Information", style = MaterialTheme.typography.titleMedium)
+                Text(stringResource(R.string.app_information), style = MaterialTheme.typography.titleMedium)
                 Text("DailyKhata")
                 Text("Version: $version")
                 Text("Package: ${context.packageName}", style = MaterialTheme.typography.bodySmall)
@@ -194,7 +194,7 @@ fun SettingsScreen(onOpenBackup: () -> Unit, onOpenUpi: () -> Unit, onThemeChang
                         context.startActivity(intent)
                     },
                     modifier = Modifier.fillMaxWidth()
-                ) { Text("Android App Info खोलें") }
+                ) { Text(stringResource(R.string.android_app_info)) }
             }
         }
     }
@@ -202,10 +202,10 @@ fun SettingsScreen(onOpenBackup: () -> Unit, onOpenUpi: () -> Unit, onThemeChang
     if (showDataInfo) {
         AlertDialog(
             onDismissRequest = { showDataInfo = false },
-            title = { Text("आपका डेटा") },
-            text = { Text("डेटा इस फोन के निजी App Storage में रहता है। App हटाने से पहले Backup बनाएं। Restore मौजूदा डेटा को बदलता है और उसके लिए अलग पुष्टि ली जाती है।") },
+            title = { Text(stringResource(R.string.your_data)) },
+            text = { Text(stringResource(R.string.data_privacy_text)) },
             confirmButton = {
-                TextButton(onClick = { showDataInfo = false }) { Text("ठीक है") }
+                TextButton(onClick = { showDataInfo = false }) { Text(stringResource(R.string.close)) }
             }
         )
     }
