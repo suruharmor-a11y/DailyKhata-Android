@@ -1,0 +1,20 @@
+<resources>
+    <string name="app_name">DailyKhata</string>
+    <string name="language">Language</string>
+    <string name="english">English</string>
+    <string name="hindi">Hindi</string>
+    <string name="settings">Settings</string>
+    <string name="app_lock_biometric">App Lock &amp; Biometric</string>
+    <string name="pin_create_hint">Create a 4–8 digit PIN to protect this app.</string>
+    <string name="new_pin">New PIN</string>
+    <string name="confirm_pin">Confirm PIN</string>
+    <string name="enable_pin_lock">Enable PIN Lock</string>
+    <string name="pin_enabled">PIN lock is enabled. The PIN is required when the app is reopened.</string>
+    <string name="biometric_unlock">Biometric Unlock</string>
+    <string name="biometric_available">Fingerprint / strong biometric is available</string>
+    <string name="biometric_unavailable">No compatible biometric is enrolled on this device</string>
+    <string name="csv_export">Export CSV</string>
+    <string name="pdf_export">Export PDF</string>
+    <string name="daily_share">Share Daily</string>
+    <string name="monthly_share">Share Monthly</string>
+</resources>
