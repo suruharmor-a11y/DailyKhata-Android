@@ -4,7 +4,7 @@
     <string name="english">English</string>
     <string name="hindi">Hindi</string>
     <string name="settings">Settings</string>
-    <string name="app_lock_biometric">App Lock &amp;amp;amp; Biometric</string>
+    <string name="app_lock_biometric">App Lock &amp;amp; Biometric</string>
     <string name="pin_create_hint">Create a 4–8 digit PIN to protect this app.</string>
     <string name="new_pin">New PIN</string>
     <string name="confirm_pin">Confirm PIN</string>
