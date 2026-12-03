@@ -30,7 +30,15 @@ class KhataRepository(private val database: KhataDatabase) {
             dao.clearUpiReviews()
             dao.clearSettings()
             if (snapshot.parties.isNotEmpty()) dao.insertParties(snapshot.parties)
-            if (snapshot.transactions.isNotEmpty()) dao.insertTransactions(snapshot.transactions)
+            if (snapshot.transactions.isNotEmpty()) {
+                val normalizedTransactions = snapshot.transactions.map {
+                    it.copy(
+                        transactionStatus = it.transactionStatus ?: "SUCCESS",
+                        source = it.source ?: "MANUAL"
+                    )
+                }
+                dao.insertTransactions(normalizedTransactions)
+            }
             if (snapshot.udharRecords.isNotEmpty()) dao.insertUdharRecords(snapshot.udharRecords)
             if (snapshot.repayments.isNotEmpty()) dao.insertRepayments(snapshot.repayments)
             if (snapshot.upiReviews.isNotEmpty()) dao.insertUpiReviews(snapshot.upiReviews)
