@@ -150,4 +150,6 @@
     <string name="net_balance_amount">शुद्ध बैलेंस: ₹%1$s</string>
     <string name="party_report_date">पार्टी रिपोर्ट • तारीख के अनुसार</string>
     <string name="credit_history">उधार इतिहास</string>
+    <string name="open_udhar">उधार खोलें</string>
+    <string name="open_ledger">पार्टी लेजर खोलें</string>
 </resources>
