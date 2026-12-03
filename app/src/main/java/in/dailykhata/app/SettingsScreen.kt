@@ -2,6 +2,8 @@ package com.dailykhata.app
 
 import android.content.Intent
 import androidx.biometric.BiometricManager
+import androidx.appcompat.app.AppCompatDelegate
+import androidx.core.os.LocaleListCompat
 import android.net.Uri
 import android.provider.Settings
 import androidx.compose.foundation.layout.*
@@ -10,6 +12,7 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.foundation.text.KeyboardOptions
@@ -48,16 +51,33 @@ fun SettingsScreen(onOpenBackup: () -> Unit, onOpenUpi: () -> Unit, onThemeChang
         modifier.fillMaxSize().padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
-        Text("सेटिंग्स", style = MaterialTheme.typography.headlineMedium)
+        Text(stringResource(R.string.settings), style = MaterialTheme.typography.headlineMedium)
         Card(Modifier.fillMaxWidth()) {
             Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                Text("App Lock & Biometric", style = MaterialTheme.typography.titleMedium)
+                Text(stringResource(R.string.language), style = MaterialTheme.typography.titleMedium)
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    FilterChip(
+                        selected = java.util.Locale.getDefault().language == "hi",
+                        onClick = { AppCompatDelegate.setApplicationLocales(LocaleListCompat.forLanguageTags("hi")) },
+                        label = { Text(stringResource(R.string.hindi)) }
+                    )
+                    FilterChip(
+                        selected = java.util.Locale.getDefault().language == "en",
+                        onClick = { AppCompatDelegate.setApplicationLocales(LocaleListCompat.forLanguageTags("en")) },
+                        label = { Text(stringResource(R.string.english)) }
+                    )
+                }
+            }
+        }
+        Card(Modifier.fillMaxWidth()) {
+            Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Text(stringResource(R.string.app_lock_biometric), style = MaterialTheme.typography.titleMedium)
                 if (!pinSet) {
-                    Text("ऐप खोलने के लिए 4–8 अंकों का PIN बनाएं।")
+                    Text(stringResource(R.string.pin_create_hint))
                     OutlinedTextField(
                         value = newPin,
                         onValueChange = { if (it.length <= 8 && it.all(Char::isDigit)) newPin = it },
-                        label = { Text("नया PIN") },
+                        label = { Text(stringResource(R.string.new_pin)) },
                         visualTransformation = PasswordVisualTransformation(),
                         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.NumberPassword),
                         singleLine = true,
@@ -66,7 +86,7 @@ fun SettingsScreen(onOpenBackup: () -> Unit, onOpenUpi: () -> Unit, onThemeChang
                     OutlinedTextField(
                         value = confirmPin,
                         onValueChange = { if (it.length <= 8 && it.all(Char::isDigit)) confirmPin = it },
-                        label = { Text("PIN दोबारा लिखें") },
+                        label = { Text(stringResource(R.string.confirm_pin)) },
                         visualTransformation = PasswordVisualTransformation(),
                         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.NumberPassword),
                         singleLine = true,
@@ -82,16 +102,16 @@ fun SettingsScreen(onOpenBackup: () -> Unit, onOpenUpi: () -> Unit, onThemeChang
                             onPinSaved()
                         }.onFailure { securityMessage = it.message ?: "PIN सेव नहीं हुआ" }
                     }, enabled = newPin.length >= 4 && confirmPin.length >= 4) {
-                        Text("PIN Lock चालू करें")
+                        Text(stringResource(R.string.enable_pin_lock))
                     }
                 } else {
-                    Text("PIN lock सक्रिय है। ऐप बंद करके दोबारा खोलने पर PIN आवश्यक होगा।")
+                    Text(stringResource(R.string.pin_enabled))
                     Row(horizontalArrangement = Arrangement.SpaceBetween, modifier = Modifier.fillMaxWidth()) {
                         Column(Modifier.weight(1f)) {
-                            Text("Biometric Unlock")
+                            Text(stringResource(R.string.biometric_unlock))
                             Text(
-                                if (biometricAvailable) "Fingerprint / strong biometric उपलब्ध है"
-                                else "इस डिवाइस पर compatible biometric उपलब्ध नहीं है",
+                                if (biometricAvailable) stringResource(R.string.biometric_available)
+                                else stringResource(R.string.biometric_unavailable),
                                 style = MaterialTheme.typography.bodySmall
                             )
                         }
