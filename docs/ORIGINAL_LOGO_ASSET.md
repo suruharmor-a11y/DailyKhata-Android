@@ -10,5 +10,7 @@ When the owner uploads the original, identity-approved PNG, add it at exactly:
 
 The MainActivity top bar already looks up the optional Android drawable resource
 `dailykhata_logo` at runtime. It displays that exact asset when present; until
-then it shows a neutral “DK” text fallback and does not display the TEZ logo.
+then it shows a neutral “DK” text fallback. The launcher currently uses a simple
+ledger-shaped temporary fallback icon, not the original brand logo. The unrelated
+TEZ logo has been removed from both the top bar and launcher resources.
 Use the original image unchanged (no redraw, recolor, crop, or replacement).
