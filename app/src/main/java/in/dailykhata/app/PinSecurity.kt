@@ -110,12 +110,16 @@ class PinSecurity(context: Context) {
      * The key is invalidated when a new biometric is enrolled.
      */
     fun setBiometricEnabled(enabled: Boolean) {
-        if (!enabled) {
-            disableBiometric()
-            return
-        }
+        if (!enabled) disableBiometric()
+        else throw IllegalStateException("Biometric enable करने के लिए prompt authentication जरूरी है")
+    }
+
+    fun biometricEnrollmentCipher(): Cipher {
         require(hasPin()) { "पहले PIN सेट करें" }
-        val cipher = newBiometricCipher(Cipher.ENCRYPT_MODE)
+        return newBiometricCipher(Cipher.ENCRYPT_MODE)
+    }
+
+    fun completeBiometricEnrollment(cipher: Cipher) {
         val ciphertext = cipher.doFinal(BIOMETRIC_PROOF)
         prefs.edit()
             .putString("biometric_iv", Base64.encodeToString(cipher.iv, Base64.NO_WRAP))
@@ -193,6 +197,44 @@ class PinSecurity(context: Context) {
             spec.clearPassword()
         }
     }
+}
+
+fun enrollBiometric(
+    activity: FragmentActivity,
+    security: PinSecurity,
+    onComplete: () -> Unit,
+    onError: (String) -> Unit = {}
+) {
+    val manager = BiometricManager.from(activity)
+    if (manager.canAuthenticate(BiometricManager.Authenticators.BIOMETRIC_STRONG) != BiometricManager.BIOMETRIC_SUCCESS) {
+        onError("इस डिवाइस पर मजबूत Biometric उपलब्ध या नामांकित नहीं है")
+        return
+    }
+    val cipher = try { security.biometricEnrollmentCipher() }
+    catch (error: Exception) { onError(error.message ?: "Biometric key नहीं बन सकी"); return }
+    val prompt = BiometricPrompt(activity, ContextCompat.getMainExecutor(activity),
+        object : BiometricPrompt.AuthenticationCallback() {
+            override fun onAuthenticationSucceeded(result: BiometricPrompt.AuthenticationResult) {
+                val authorizedCipher = result.cryptoObject?.cipher
+                if (authorizedCipher == null) onError("Biometric crypto verification उपलब्ध नहीं हुआ")
+                else runCatching { security.completeBiometricEnrollment(authorizedCipher) }
+                    .onSuccess { onComplete() }
+                    .onFailure { onError(it.message ?: "Biometric enable नहीं हुआ") }
+            }
+            override fun onAuthenticationError(errorCode: Int, errString: CharSequence) {
+                if (errorCode != BiometricPrompt.ERROR_NEGATIVE_BUTTON &&
+                    errorCode != BiometricPrompt.ERROR_USER_CANCELED &&
+                    errorCode != BiometricPrompt.ERROR_CANCELED) onError(errString.toString())
+            }
+            override fun onAuthenticationFailed() = onError("Fingerprint पहचान नहीं हुई")
+        })
+    val info = BiometricPrompt.PromptInfo.Builder()
+        .setTitle("DailyKhata Biometric Setup")
+        .setSubtitle("Biometric सुरक्षा चालू करने के लिए सत्यापन करें")
+        .setNegativeButtonText("रद्द करें")
+        .setAllowedAuthenticators(BiometricManager.Authenticators.BIOMETRIC_STRONG)
+        .build()
+    prompt.authenticate(info, BiometricPrompt.CryptoObject(cipher))
 }
 
 fun authenticateBiometric(
