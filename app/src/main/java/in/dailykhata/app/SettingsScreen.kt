@@ -1,6 +1,7 @@
 package com.dailykhata.app
 
 import android.content.Intent
+import androidx.biometric.BiometricManager
 import android.net.Uri
 import android.provider.Settings
 import androidx.compose.foundation.layout.*
@@ -9,10 +10,13 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.text.input.PasswordVisualTransformation
+import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 
 @Composable
-fun SettingsScreen(onOpenBackup: () -> Unit, onOpenUpi: () -> Unit, onThemeChange: (String) -> Unit = {}, modifier: Modifier = Modifier) {
+fun SettingsScreen(onOpenBackup: () -> Unit, onOpenUpi: () -> Unit, onThemeChange: (String) -> Unit = {}, onPinSaved: () -> Unit = {}, modifier: Modifier = Modifier) {
     val context = LocalContext.current
     val transactions by KhataDatabase.get(context).dao().observeAll().collectAsStateWithLifecycle(emptyList())
     val parties by KhataDatabase.get(context).dao().observeParties().collectAsStateWithLifecycle(emptyList())
@@ -31,12 +35,79 @@ fun SettingsScreen(onOpenBackup: () -> Unit, onOpenUpi: () -> Unit, onThemeChang
         }.getOrDefault("Unknown")
     }
     var showDataInfo by remember { mutableStateOf(false) }
+    val pinSecurity = remember { PinSecurity(context) }
+    var pinSet by remember { mutableStateOf(pinSecurity.hasPin()) }
+    var newPin by remember { mutableStateOf("") }
+    var confirmPin by remember { mutableStateOf("") }
+    var securityMessage by remember { mutableStateOf("") }
+    var biometricEnabled by remember { mutableStateOf(pinSecurity.biometricEnabled()) }
+    val biometricAvailable = BiometricManager.from(context)
+        .canAuthenticate(BiometricManager.Authenticators.BIOMETRIC_STRONG) == BiometricManager.BIOMETRIC_SUCCESS
 
     Column(
         modifier.fillMaxSize().padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
         Text("सेटिंग्स", style = MaterialTheme.typography.headlineMedium)
+        Card(Modifier.fillMaxWidth()) {
+            Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Text("App Lock & Biometric", style = MaterialTheme.typography.titleMedium)
+                if (!pinSet) {
+                    Text("ऐप खोलने के लिए 4–8 अंकों का PIN बनाएं।")
+                    OutlinedTextField(
+                        value = newPin,
+                        onValueChange = { if (it.length <= 8 && it.all(Char::isDigit)) newPin = it },
+                        label = { Text("नया PIN") },
+                        visualTransformation = PasswordVisualTransformation(),
+                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.NumberPassword),
+                        singleLine = true,
+                        modifier = Modifier.fillMaxWidth()
+                    )
+                    OutlinedTextField(
+                        value = confirmPin,
+                        onValueChange = { if (it.length <= 8 && it.all(Char::isDigit)) confirmPin = it },
+                        label = { Text("PIN दोबारा लिखें") },
+                        visualTransformation = PasswordVisualTransformation(),
+                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.NumberPassword),
+                        singleLine = true,
+                        modifier = Modifier.fillMaxWidth()
+                    )
+                    Button(onClick = {
+                        runCatching {
+                            require(newPin == confirmPin) { "दोनों PIN एक जैसे होने चाहिए" }
+                            pinSecurity.setPin(newPin)
+                        }.onSuccess {
+                            pinSet = true
+                            securityMessage = "PIN lock सक्रिय है"
+                            onPinSaved()
+                        }.onFailure { securityMessage = it.message ?: "PIN सेव नहीं हुआ" }
+                    }, enabled = newPin.length >= 4 && confirmPin.length >= 4) {
+                        Text("PIN Lock चालू करें")
+                    }
+                } else {
+                    Text("PIN lock सक्रिय है। ऐप बंद करके दोबारा खोलने पर PIN आवश्यक होगा।")
+                    Row(horizontalArrangement = Arrangement.SpaceBetween, modifier = Modifier.fillMaxWidth()) {
+                        Column(Modifier.weight(1f)) {
+                            Text("Biometric Unlock")
+                            Text(
+                                if (biometricAvailable) "Fingerprint / strong biometric उपलब्ध है"
+                                else "इस डिवाइस पर compatible biometric उपलब्ध नहीं है",
+                                style = MaterialTheme.typography.bodySmall
+                            )
+                        }
+                        Switch(
+                            checked = biometricEnabled,
+                            enabled = biometricAvailable,
+                            onCheckedChange = {
+                                biometricEnabled = it
+                                pinSecurity.setBiometricEnabled(it)
+                            }
+                        )
+                    }
+                }
+                if (securityMessage.isNotBlank()) Text(securityMessage, color = MaterialTheme.colorScheme.primary)
+            }
+        }
         Card(Modifier.fillMaxWidth()) {
             Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Text("Appearance", style = MaterialTheme.typography.titleMedium)
