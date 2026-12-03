@@ -144,6 +144,13 @@ class MainActivity:AppCompatActivity() {
   Text(stringResource(R.string.income_expense_summary,money(todaySummary.incomePaise),money(todaySummary.expensePaise)))
   Text(stringResource(R.string.month_summary,month.toString()),style=MaterialTheme.typography.titleMedium)
   Text(stringResource(R.string.income_expense_summary,money(monthSummary.incomePaise),money(monthSummary.expensePaise)))
+  Card(Modifier.fillMaxWidth().padding(vertical=4.dp)) {
+   Column(Modifier.padding(12.dp)) {
+    Text("Business Turnover")
+    Text(money(monthSummary.businessTurnoverPaise),style=MaterialTheme.typography.titleLarge)
+    Text("केवल सफल और Business receipt के रूप में चिह्नित आय",style=MaterialTheme.typography.bodySmall)
+   }
+  }
   Text(stringResource(R.string.recent_transactions),style=MaterialTheme.typography.titleLarge)
   Transactions(rows.take(150),Modifier.weight(1f),onEdit,onDelete)
  }
