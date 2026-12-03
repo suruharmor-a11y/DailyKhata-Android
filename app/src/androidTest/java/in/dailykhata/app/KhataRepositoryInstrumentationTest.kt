@@ -56,6 +56,13 @@ class KhataRepositoryInstrumentationTest {
         assertEquals("PENDING", dao.udhar(debt)?.status)
     }
 
+    @Test fun duplicateUtrReferenceDoesNotCreateSecondEntry() = runBlocking {
+        val first = KhataTransaction(amountPaise = 1_250L, kind = "INCOME", paymentMode = "UPI", reference = "UTR-UNIQUE-1")
+        assertTrue(dao.insert(first) > 0L)
+        assertEquals(-1L, dao.insert(first.copy(id = 0L, amountPaise = 9_999L, fingerprint = "different")))
+        assertEquals(1, dao.all().size)
+    }
+
     @Test fun duplicateTransactionFingerprintDoesNotCreateSecondEntry() = runBlocking {
         val first = KhataTransaction(amountPaise = 1_250L, kind = "INCOME", paymentMode = "CASH", fingerprint = "same-fingerprint")
         assertTrue(dao.insert(first) > 0L)
