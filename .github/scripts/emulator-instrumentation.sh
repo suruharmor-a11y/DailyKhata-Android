@@ -89,7 +89,7 @@ if [[ -n "${DAILYKHATA_RELEASE_APK:-}" && -s "$DAILYKHATA_RELEASE_APK" ]]; then
   "${ADB[@]}" install --no-streaming "$DAILYKHATA_RELEASE_APK" | tee "$DIAG_DIR/release-install.txt"
   "${ADB[@]}" shell monkey -p com.dailykhata.app 1 | tee "$DIAG_DIR/release-launch.txt"
   sleep 5
-  RELEASE_PID="$("${ADB[@]}" shell pidof com.dailykhata.app | tr -d '\\r' || true)"
+  RELEASE_PID="$("${ADB[@]}" shell pidof com.dailykhata.app | tr -d '\r' || true)"
   test -n "$RELEASE_PID"
   "${ADB[@]}" shell dumpsys activity activities > "$DIAG_DIR/release-activities.txt"
   "${ADB[@]}" shell dumpsys package com.dailykhata.app > "$DIAG_DIR/release-package.txt"
