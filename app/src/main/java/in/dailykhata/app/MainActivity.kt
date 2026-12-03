@@ -1,5 +1,6 @@
 package com.dailykhata.app
 import android.os.Bundle
+import androidx.fragment.app.FragmentActivity
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.activity.ComponentActivity
@@ -28,9 +29,23 @@ import kotlinx.coroutines.launch
 import java.text.SimpleDateFormat
 import java.util.*
 @OptIn(ExperimentalMaterial3Api::class)
-class MainActivity:ComponentActivity() { override fun onCreate(savedInstanceState:Bundle?) { super.onCreate(savedInstanceState); setContent { DailyKhataApp() } } }
+class MainActivity:FragmentActivity() {
+ private val appLocked = androidx.compose.runtime.mutableStateOf(false)
+ override fun onCreate(savedInstanceState:Bundle?) {
+  super.onCreate(savedInstanceState)
+  appLocked.value = PinSecurity(this).hasPin()
+  setContent {
+   if (appLocked.value) PinLockScreen(this) { appLocked.value = false }
+   else DailyKhataApp(onPinSaved = { appLocked.value = true })
+  }
+ }
+ override fun onStop() {
+  super.onStop()
+  if (PinSecurity(this).hasPin()) appLocked.value = true
+ }
+}
 @OptIn(ExperimentalMaterial3Api::class)
-@Composable fun DailyKhataApp() {
+@Composable fun DailyKhataApp(onPinSaved: () -> Unit = {}) {
  val ctx=LocalContext.current; val database=remember { KhataDatabase.get(ctx) }; val dao=remember { database.dao() }; val repository=remember { KhataRepository(database) }; val scope=rememberCoroutineScope()
  val rows by dao.observeAll().collectAsStateWithLifecycle(emptyList())
  val udharRows by dao.observeAllUdhar().collectAsStateWithLifecycle(emptyList())
@@ -72,7 +87,7 @@ class MainActivity:ComponentActivity() { override fun onCreate(savedInstanceStat
     "Reports"->Reports(rows,Modifier.padding(pad))
     "UPI Inbox"->UpiReviewScreen(dao,repository,Modifier.padding(pad))
     "Backup"->BackupRestoreScreen(repository,Modifier.padding(pad))
-    "Settings"->SettingsScreen(onOpenBackup={page="Backup"},onOpenUpi={page="UPI Inbox"},onThemeChange={value->scope.launch{dao.putSetting(AppSetting("theme",value))}},modifier=Modifier.padding(pad))
+    "Settings"->SettingsScreen(onOpenBackup={page="Backup"},onOpenUpi={page="UPI Inbox"},onThemeChange={value->scope.launch{dao.putSetting(AppSetting("theme",value))}},onPinSaved=onPinSaved,modifier=Modifier.padding(pad))
     else->Home(rows,udharRows,repaymentRows,Modifier.padding(pad),{edit=it;add=true},{scope.launch{dao.delete(it)}})
    }
   }
