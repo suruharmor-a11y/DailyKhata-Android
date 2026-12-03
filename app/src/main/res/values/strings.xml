@@ -155,4 +155,5 @@
     <string name="current_pin">Current PIN</string>
     <string name="change_pin">Change PIN</string>
     <string name="disable_pin">Disable PIN Lock</string>
+    <string name="lock_now">Lock App Now</string>
 </resources>
