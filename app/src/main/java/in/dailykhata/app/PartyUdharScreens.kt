@@ -75,6 +75,8 @@ fun PartyManagementScreen(dao: KhataDao, repository: KhataRepository, onOpenUdha
 fun UdharManagementScreen(dao: KhataDao, repository: KhataRepository, modifier: Modifier = Modifier) {
     val parties by dao.observeParties().collectAsStateWithLifecycle(emptyList())
     val records by dao.observeAllUdhar().collectAsStateWithLifecycle(emptyList())
+    val appSettings by dao.observeSettings().collectAsStateWithLifecycle(emptyList())
+    val speechEnabled = appSettings.firstOrNull { it.key == "speech_alerts" }?.value != "false"
     val scope = rememberCoroutineScope()
     val context = androidx.compose.ui.platform.LocalContext.current
     var partyId by remember { mutableStateOf("") }
@@ -103,7 +105,7 @@ fun UdharManagementScreen(dao: KhataDao, repository: KhataRepository, modifier: 
             if (id == null || paise == null || paise <= 0) error = "पार्टी और सही राशि चुनें"
             else scope.launch {
                 runCatching { repository.addUdhar(id, kind, paise, note = note) }
-                    .onSuccess { val p = parties.firstOrNull { it.id == id }; if (p != null) ShareHelper.shareUdhar(context, kind, p.name, paise, paise); amount = ""; note = ""; error = "" }
+                    .onSuccess { val p = parties.firstOrNull { it.id == id }; if (p != null) { ShareHelper.shareUdhar(context, kind, p.name, paise, paise); if (speechEnabled && kind == "UDHAR_TAKEN") TransactionSpeech.speak(context, "उधार लिया गया ${paise / 100.0} रुपये") }; amount = ""; note = ""; error = "" }
                     .onFailure { error = it.message ?: "उधार सेव नहीं हुआ" }
             }
         }) { Text(stringResource(R.string.save_udhar)) }
@@ -180,7 +182,7 @@ fun UdharManagementScreen(dao: KhataDao, repository: KhataRepository, modifier: 
                 if (paise == null || paise <= 0) error = "सही राशि लिखें"
                 else scope.launch {
                     runCatching { repository.addRepayment(record.id, paise, "CASH") }
-                        .onSuccess { repaymentFor = null; error = "" }
+                        .onSuccess { if (speechEnabled && record.kind == "UDHAR_GIVEN") TransactionSpeech.speak(context, "उधार का भुगतान प्राप्त हुआ ${paise / 100.0} रुपये") ; repaymentFor = null; error = "" }
                         .onFailure { error = it.message ?: "भुगतान सेव नहीं हुआ" }
                 }
             }) { Text(stringResource(R.string.save)) } },
