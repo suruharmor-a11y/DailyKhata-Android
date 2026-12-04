@@ -6,6 +6,8 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.background
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
@@ -31,6 +33,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.res.painterResource
@@ -102,7 +105,7 @@ class MainActivity:AppCompatActivity() {
     "UPI Inbox"->UpiReviewScreen(dao,repository,Modifier.padding(pad))
     "Backup"->BackupRestoreScreen(repository,Modifier.padding(pad))
     "Settings"->SettingsScreen(onOpenBackup={page="Backup"},onOpenUpi={page="UPI Inbox"},onThemeChange={value->scope.launch{dao.putSetting(AppSetting("theme",value))}},onPinSaved=onPinSaved,modifier=Modifier.padding(pad))
-    else->Home(rows,udharRows,repaymentRows,Modifier.padding(pad),{edit=it;add=true},{scope.launch{dao.delete(it)}},{label,amount,kind->scope.launch{dao.insert(KhataTransaction(amountPaise=amount,kind=kind,paymentMode="CASH",party="",note=label,category="CUSTOM",createdAt=System.currentTimeMillis(),fingerprint=java.util.UUID.randomUUID().toString()))}})
+    else->Home(rows,udharRows,repaymentRows,Modifier.padding(pad),{edit=it;add=true},{scope.launch{dao.delete(it)}},{label,amount,kind->scope.launch{dao.insert(KhataTransaction(amountPaise=amount,kind=kind,paymentMode="CASH",party="",note=label,category="CUSTOM",createdAt=System.currentTimeMillis(),fingerprint=java.util.UUID.randomUUID().toString()))}},{target->page=target})
    }
   }
  }
@@ -112,7 +115,7 @@ class MainActivity:AppCompatActivity() {
 @Composable fun Home(
  rows:List<KhataTransaction>, udharRows:List<UdharRecord>, repaymentRows:List<Repayment>,
  mod:Modifier, onEdit:(KhataTransaction)->Unit, onDelete:(KhataTransaction)->Unit,
- onQuickExpense:(String,Long,String)->Unit
+ onQuickExpense:(String,Long,String)->Unit, onNavigate:(String)->Unit = {}
 ) {
  val context=LocalContext.current
  val prefs=remember(context){context.getSharedPreferences("dailykhata_home_tools",android.content.Context.MODE_PRIVATE)}
@@ -193,7 +196,7 @@ class MainActivity:AppCompatActivity() {
   }
   Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.spacedBy(7.dp)) {
    listOf("💳" to "Credit & Payment","➕" to "New Party","📊" to "Reports","⚙️" to "Settings").forEach { (ic,label) ->
-    Card(Modifier.weight(1f).clickable { if(label=="Reports") context.startActivity(android.content.Intent(context,MainActivity::class.java).putExtra("open_page","Reports")) else if(label=="Credit & Payment") selectedItem="__credit__" else if(label=="New Party") selectedItem="__party__" else context.startActivity(android.content.Intent(context,MainActivity::class.java).putExtra("open_page","Settings")) },shape=RoundedCornerShape(17.dp),colors=CardDefaults.cardColors(containerColor=card),border=BorderStroke(1.dp,Color(0xFF3988FF).copy(alpha=.4f))) {
+    Card(Modifier.weight(1f).clickable { onNavigate(when(label) { "Credit & Payment" -> "Udhar"; "New Party" -> "Khata"; "Reports" -> "Reports"; else -> "Settings" }) },shape=RoundedCornerShape(17.dp),colors=CardDefaults.cardColors(containerColor=card),border=BorderStroke(1.dp,Color(0xFF3988FF).copy(alpha=.4f))) {
      Column(Modifier.fillMaxWidth().padding(vertical=12.dp,horizontal=3.dp),horizontalAlignment=Alignment.CenterHorizontally) { Text(ic,style=MaterialTheme.typography.headlineSmall); Text(label,color=Color.White,style=MaterialTheme.typography.labelSmall,maxLines=2) }
     }
    }
