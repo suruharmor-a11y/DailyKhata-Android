@@ -30,6 +30,24 @@ object ShareHelper {
         }
     }
 
+    fun udharMessageEnglish(kind: String, party: String, amountPaise: Long, remainingPaise: Long): String {
+        val amount = "₹" + String.format(Locale.ROOT, "%.2f", amountPaise / 100.0)
+        val remaining = "₹" + String.format(Locale.ROOT, "%.2f", remainingPaise / 100.0)
+        val date = SimpleDateFormat("dd-MM-yyyy", Locale.getDefault()).format(Date())
+        val action = when (kind) {
+            "UDHAR_GIVEN" -> "I have lent you $amount."
+            "UDHAR_TAKEN" -> "I have borrowed $amount from you."
+            "REPAYMENT_IN" -> "I have received a repayment of $amount from you."
+            "REPAYMENT_OUT" -> "I have repaid $amount to you."
+            else -> "A ledger entry of $amount has been recorded."
+        }
+        return "Hello $party, $action Outstanding balance: $remaining.\\nDate: $date\\n— DailyKhata"
+    }
+
+    fun shareUdharEnglish(context: Context, kind: String, party: String, amountPaise: Long, remainingPaise: Long) {
+        shareText(context, "DailyKhata — WhatsApp / SMS (English)", udharMessageEnglish(kind, party, amountPaise, remainingPaise))
+    }
+
     fun shareUdhar(context: Context, kind: String, party: String, amountPaise: Long, remainingPaise: Long) {
         val title = when (kind) {
             "UDHAR_GIVEN" -> "उधार दिया — WhatsApp / SMS"
