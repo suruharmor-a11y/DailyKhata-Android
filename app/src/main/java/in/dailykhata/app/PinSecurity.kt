@@ -40,6 +40,7 @@ class PinSecurity(context: Context) {
 
     fun hasPin(): Boolean = !prefs.getString("pin_hash", null).isNullOrBlank()
 
+    @Synchronized
     fun setPin(pin: String) {
         require(pin.matches(Regex("[0-9]{4,8}"))) { "PIN 4 से 8 अंकों का होना चाहिए" }
         val salt = ByteArray(16).also { SecureRandom().nextBytes(it) }
@@ -52,10 +53,10 @@ class PinSecurity(context: Context) {
             .apply()
     }
 
+    @Synchronized
     fun verifyPin(pin: String): Boolean {
         if (!hasPin() || !pin.matches(Regex("[0-9]{4,8}"))) return false
-        val now = System.currentTimeMillis()
-        if (now < prefs.getLong("pin_lock_until", 0L)) return false
+        if (System.currentTimeMillis() < prefs.getLong("pin_lock_until", 0L)) return false
 
         val verified = runCatching {
             val salt = Base64.decode(prefs.getString("pin_salt", null), Base64.NO_WRAP)
@@ -68,6 +69,8 @@ class PinSecurity(context: Context) {
             return true
         }
 
+        // Start cooldown after PBKDF2 verification finishes; deriving the hash can be slow on emulators.
+        val failedAt = System.currentTimeMillis()
         val attempts = prefs.getInt("pin_failed_attempts", 0) + 1
         val cooldownMillis = when {
             attempts < 5 -> 0L
@@ -77,7 +80,7 @@ class PinSecurity(context: Context) {
             else -> 15 * 60_000L
         }
         prefs.edit().putInt("pin_failed_attempts", attempts)
-            .putLong("pin_lock_until", if (cooldownMillis > 0L) now + cooldownMillis else 0L)
+            .putLong("pin_lock_until", if (cooldownMillis > 0L) failedAt + cooldownMillis else 0L)
             .apply()
         return false
     }
@@ -85,6 +88,7 @@ class PinSecurity(context: Context) {
     fun remainingPinLockMillis(): Long =
         (prefs.getLong("pin_lock_until", 0L) - System.currentTimeMillis()).coerceAtLeast(0L)
 
+    @Synchronized
     fun removePin() {
         prefs.edit()
             .remove("pin_salt")
