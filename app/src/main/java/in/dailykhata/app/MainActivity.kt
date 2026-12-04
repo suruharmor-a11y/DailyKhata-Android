@@ -248,7 +248,15 @@ class MainActivity:AppCompatActivity() {
 }
 
 @Composable fun Transactions(rows:List<KhataTransaction>,mod:Modifier,onEdit:(KhataTransaction)->Unit,onDelete:(KhataTransaction)->Unit) {
- LazyColumn(mod){items(rows,key={it.id}){x->Card(Modifier.fillMaxWidth().padding(4.dp)){Row(Modifier.padding(8.dp)){Column(Modifier.weight(1f)){Text(x.party.ifBlank{x.kind});Text(x.note);Text(SimpleDateFormat("dd-MM-yyyy",Locale.getDefault()).format(Date(x.createdAt)))};Text("₹"+x.amountPaise/100.0);TextButton(onClick={onEdit(x)}){Text(stringResource(R.string.edit))};TextButton(onClick={onDelete(x)}){Text(stringResource(R.string.delete))}}}}}
+ var selectedMode by remember { mutableStateOf("ALL") }
+ val modes=listOf("ALL" to "सभी","CASH" to "Cash","UPI" to "UPI","GOOGLE_PAY" to "Google Pay","PHONEPE" to "PhonePe","PAYTM" to "Paytm","BHIM" to "BHIM","BANK_TRANSFER" to "Bank","OTHER" to "Other")
+ val visibleRows=if(selectedMode=="ALL") rows else rows.filter { it.paymentMode==selectedMode }
+ Column(mod) {
+  Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),horizontalArrangement=Arrangement.spacedBy(6.dp)) {
+   modes.forEach { (mode,label) -> FilterChip(selected=selectedMode==mode,onClick={selectedMode=mode},label={Text(label)}) }
+  }
+  LazyColumn(Modifier.weight(1f)){items(visibleRows,key={it.id}){x->Card(Modifier.fillMaxWidth().padding(4.dp)){Row(Modifier.padding(8.dp)){Column(Modifier.weight(1f)){Text(x.party.ifBlank{x.kind});Text(x.note);Text(x.paymentMode);Text(SimpleDateFormat("dd-MM-yyyy",Locale.getDefault()).format(Date(x.createdAt)))};Text("₹"+x.amountPaise/100.0);TextButton(onClick={onEdit(x)}){Text(stringResource(R.string.edit))};TextButton(onClick={onDelete(x)}){Text(stringResource(R.string.delete))}}}}}
+ }
 }
 @Composable fun Ledger(rows:List<KhataTransaction>,mod:Modifier) {
  Column(mod.padding(14.dp)){Text(stringResource(R.string.party_ledger),style=MaterialTheme.typography.headlineSmall);val grouped=rows.filter{it.party.isNotBlank()}.groupBy{it.party};LazyColumn{items(grouped.keys.toList()){p->ListItem(headlineContent={Text(p)},supportingContent={Text(stringResource(R.string.transactions_count,grouped[p]!!.size))},trailingContent={Text("₹"+MoneyMath.balance(grouped[p]!!)/100.0)})}}}
