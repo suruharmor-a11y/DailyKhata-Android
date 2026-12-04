@@ -110,7 +110,17 @@ class MainActivity:AppCompatActivity() {
  if(add) EntryDialog(edit,{add=false}){item->scope.launch{if(item.id==0L)dao.insert(item.copy(fingerprint=item.fingerprint.ifBlank { java.util.UUID.randomUUID().toString() }))else dao.update(item)};add=false}
 }
 @OptIn(ExperimentalMaterial3Api::class)
-@Composable fun Home(rows:List<KhataTransaction>,udharRows:List<UdharRecord>,repaymentRows:List<Repayment>,mod:Modifier,onEdit:(KhataTransaction)->Unit,onDelete:(KhataTransaction)->Unit) {
+@Composable fun Home(rows:List<KhataTransaction>,udharRows:List<UdharRecord>,repaymentRows:List<Repayment>,mod:Modifier,onEdit:(KhataTransaction)->Unit,onDelete:(KhataTransaction)->Unit,onQuickExpense:(String,Long)->Unit) {
+ val context = LocalContext.current
+ val prefs = remember(context) { context.getSharedPreferences("dailykhata_home_tools", android.content.Context.MODE_PRIVATE) }
+ var itemNames by remember { mutableStateOf(prefs.getStringSet("expense_items", setOf("बिस्किट", "चाय", "नाश्ता"))?.toList() ?: listOf("बिस्किट", "चाय", "नाश्ता")) }
+ var reminders by remember { mutableStateOf(prefs.getStringSet("reminders", emptySet())?.toList() ?: emptyList()) }
+ var showItemManager by remember { mutableStateOf(false) }
+ var showReminderDialog by remember { mutableStateOf(false) }
+ var newItem by remember { mutableStateOf("") }
+ var reminderText by remember { mutableStateOf("") }
+ var selectedItem by remember { mutableStateOf<String?>(null) }
+ var quickAmount by remember { mutableStateOf("") }
  val zone=java.time.ZoneId.systemDefault()
  val today=java.time.LocalDate.now(zone)
  val month=java.time.YearMonth.from(today)
@@ -150,7 +160,87 @@ class MainActivity:AppCompatActivity() {
   Text(stringResource(R.string.income_expense_summary,money(todaySummary.incomePaise),money(todaySummary.expensePaise)))
   Text(stringResource(R.string.month_summary,month.toString()),style=MaterialTheme.typography.titleMedium)
   Text(stringResource(R.string.income_expense_summary,money(monthSummary.incomePaise),money(monthSummary.expensePaise)))
-  Card(Modifier.fillMaxWidth().padding(vertical=6.dp),colors=CardDefaults.cardColors(containerColor=MaterialTheme.colorScheme.surfaceVariant)){Column(Modifier.padding(12.dp),verticalArrangement=Arrangement.spacedBy(8.dp)){Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.SpaceBetween,verticalAlignment=Alignment.CenterVertically){Text("मेरे काम / रिमाइंडर",style=MaterialTheme.typography.titleLarge);TextButton(onClick={showReminderDialog=true}){Text("+ जोड़ें")}};if(reminders.isEmpty()) Text("अभी कोई रिमाइंडर नहीं");reminders.forEach{r->Text("• $r",modifier=Modifier.fillMaxWidth())}}}\n  Card(Modifier.fillMaxWidth().padding(vertical=6.dp),colors=CardDefaults.cardColors(containerColor=MaterialTheme.colorScheme.surface)){Column(Modifier.padding(12.dp),verticalArrangement=Arrangement.spacedBy(8.dp)){Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.SpaceBetween,verticalAlignment=Alignment.CenterVertically){Text("एक-टैप खर्च",style=MaterialTheme.typography.titleLarge);TextButton(onClick={showItemManager=true}){Text("सूची बदलें")}};Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),horizontalArrangement=Arrangement.spacedBy(8.dp)){itemNames.forEach{name->AssistChip(onClick={selectedItem=name;quickAmount=""},label={Text(name)})}};Text("आइटम चुनें, रकम डालें और खर्च सेव करें",style=MaterialTheme.typography.bodySmall)}}\n  if(showItemManager) AlertDialog(onDismissRequest={showItemManager=false},title={Text("कस्टम खर्च सूची")},text={Column{OutlinedTextField(newItem,{newItem=it},label={Text("नया आइटम")});itemNames.forEach{name->Row(verticalAlignment=Alignment.CenterVertically){Text(name,Modifier.weight(1f));TextButton(onClick={saveItems(itemNames.filterNot{it==name})}){Text("हटाएँ")}}}}},confirmButton={TextButton(onClick={if(newItem.isNotBlank())saveItems(itemNames+newItem.trim());newItem="";showItemManager=false}){Text("सेव")}},dismissButton={TextButton(onClick={showItemManager=false}){Text("बंद")}})\n  if(selectedItem!=null) AlertDialog(onDismissRequest={selectedItem=null},title={Text("$selectedItem का खर्च")},text={OutlinedTextField(quickAmount,{quickAmount=it},label={Text("रकम ₹")},keyboardOptions=KeyboardOptions(keyboardType=KeyboardType.Decimal))},confirmButton={TextButton(onClick={MoneyInput.parsePaise(quickAmount)?.takeIf{it>0}?.let{onQuickExpense(selectedItem!!,it);selectedItem=null}}){Text("खर्च सेव करें")}},dismissButton={TextButton(onClick={selectedItem=null}){Text("रद्द")}})\n  if(showReminderDialog) AlertDialog(onDismissRequest={showReminderDialog=false},title={Text("नया रिमाइंडर")},text={OutlinedTextField(reminderText,{reminderText=it},label={Text("काम / याद रखने की बात")})},confirmButton={TextButton(onClick={if(reminderText.isNotBlank())saveReminders(reminders+reminderText.trim());reminderText="";showReminderDialog=false}){Text("जोड़ें")}},dismissButton={TextButton(onClick={showReminderDialog=false}){Text("रद्द")}})\n  Text(stringResource(R.string.recent_transactions),style=MaterialTheme.typography.titleLarge)
+  Card(Modifier.fillMaxWidth().padding(vertical = 6.dp)) {
+   Column(Modifier.padding(12.dp)) {
+    Text("मेरे काम / रिमाइंडर", style = MaterialTheme.typography.titleLarge)
+    Text("अपने काम और याद रखने वाली बातें यहाँ रखें")
+    Button(onClick = { showReminderDialog = true }) { Text("रिमाइंडर जोड़ें") }
+    reminders.forEach { reminder -> Text("• $reminder") }
+   }
+  }
+  Card(Modifier.fillMaxWidth().padding(vertical = 6.dp)) {
+   Column(Modifier.padding(12.dp)) {
+    Text("एक-टैप खर्च", style = MaterialTheme.typography.titleLarge)
+    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+     itemNames.forEach { itemName ->
+      AssistChip(onClick = { selectedItem = itemName }, label = { Text(itemName) })
+     }
+    }
+    Button(onClick = { showItemManager = true }) { Text("खर्च सूची बदलें") }
+   }
+  }
+  if (showItemManager) {
+   AlertDialog(
+    onDismissRequest = { showItemManager = false },
+    title = { Text("कस्टम खर्च सूची") },
+    text = {
+     Column {
+      OutlinedTextField(value = newItem, onValueChange = { newItem = it }, label = { Text("नया आइटम") })
+      itemNames.forEach { itemName ->
+       Row(verticalAlignment = Alignment.CenterVertically) {
+        Text(itemName, Modifier.weight(1f))
+        TextButton(onClick = { itemNames = itemNames.filterNot { it == itemName }; prefs.edit().putStringSet("expense_items", itemNames.toSet()).apply() }) { Text("हटाएँ") }
+       }
+      }
+     }
+    },
+    confirmButton = {
+     TextButton(onClick = {
+      if (newItem.isNotBlank()) {
+       itemNames = (itemNames + newItem.trim()).distinct()
+       prefs.edit().putStringSet("expense_items", itemNames.toSet()).apply()
+      }
+      newItem = ""
+      showItemManager = false
+     }) { Text("सेव") }
+    }
+   )
+  }
+  if (selectedItem != null) {
+   AlertDialog(
+    onDismissRequest = { selectedItem = null },
+    title = { Text("खर्च की रकम") },
+    text = { OutlinedTextField(value = quickAmount, onValueChange = { quickAmount = it }, label = { Text("रकम ₹") }, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal)) },
+    confirmButton = {
+     TextButton(onClick = {
+      val amount = MoneyInput.parsePaise(quickAmount)
+      if (amount != null && amount > 0L) {
+       onQuickExpense(selectedItem ?: "खर्च", amount)
+       selectedItem = null
+       quickAmount = ""
+      }
+     }) { Text("खर्च सेव करें") }
+    }
+   )
+  }
+  if (showReminderDialog) {
+   AlertDialog(
+    onDismissRequest = { showReminderDialog = false },
+    title = { Text("नया रिमाइंडर") },
+    text = { OutlinedTextField(value = reminderText, onValueChange = { reminderText = it }, label = { Text("काम / रिमाइंडर") }) },
+    confirmButton = {
+     TextButton(onClick = {
+      if (reminderText.isNotBlank()) {
+       reminders = reminders + reminderText.trim()
+       prefs.edit().putStringSet("reminders", reminders.toSet()).apply()
+      }
+      reminderText = ""
+      showReminderDialog = false
+     }) { Text("जोड़ें") }
+    }
+   )
+  }
+  Text(stringResource(R.string.recent_transactions),style=MaterialTheme.typography.titleLarge)
   Transactions(rows.take(150),Modifier.weight(1f),onEdit,onDelete)
  }
 }
