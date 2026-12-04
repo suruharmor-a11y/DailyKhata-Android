@@ -27,6 +27,11 @@ class UpiNotificationListener : NotificationListenerService() {
         if (amountPaise <= 0L) return
 
         // Store only a minimal review record. Never persist notification body or credential-like text.
+        val direction = when {
+            Regex("(received|credited|got|प्राप्त|जमा हुए|आए)", RegexOption.IGNORE_CASE).containsMatchIn(visibleText) -> "IN"
+            Regex("(sent|paid|debited|payment to|भेजे|भुगतान|कटे)", RegexOption.IGNORE_CASE).containsMatchIn(visibleText) -> "OUT"
+            else -> "UNKNOWN"
+        }
         val safeCounterparty = title.replace(Regex("""[^\p{L}\p{N} ._-]"""), "").trim().take(60)
         val fingerprintInput = "$pkg|${sbn.key}|$amountPaise|${sbn.postTime}"
         val fingerprint = MessageDigest.getInstance("SHA-256")
@@ -38,7 +43,7 @@ class UpiNotificationListener : NotificationListenerService() {
                 UpiReview(
                     fingerprint = fingerprint,
                     amountPaise = amountPaise,
-                    direction = "UNKNOWN",
+                    direction = direction,
                     counterparty = safeCounterparty,
                     paymentApp = app,
                     createdAt = sbn.postTime,

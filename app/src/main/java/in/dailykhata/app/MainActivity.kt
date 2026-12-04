@@ -107,14 +107,14 @@ class MainActivity:AppCompatActivity() {
     "UPI Inbox"->UpiReviewScreen(dao,repository,Modifier.padding(pad))
     "Backup"->BackupRestoreScreen(repository,Modifier.padding(pad))
     "Settings"->SettingsScreen(onOpenBackup={page="Backup"},onOpenUpi={page="UPI Inbox"},onThemeChange={value->scope.launch{dao.putSetting(AppSetting("theme",value))}},onPinSaved=onPinSaved,modifier=Modifier.padding(pad))
-    else->Home(rows,udharRows,repaymentRows,Modifier.padding(pad),{edit=it;add=true},{scope.launch{dao.delete(it)}},{label,amount->scope.launch{dao.insert(KhataTransaction(amountPaise=amount,kind="EXPENSE",paymentMode="CASH",party="",note=label,category="CUSTOM",createdAt=System.currentTimeMillis(),fingerprint=java.util.UUID.randomUUID().toString()))}})
+    else->Home(rows,udharRows,repaymentRows,Modifier.padding(pad),{edit=it;add=true},{scope.launch{dao.delete(it)}},{label,amount,kind->scope.launch{dao.insert(KhataTransaction(amountPaise=amount,kind=kind,paymentMode="CASH",party="",note=label,category="CUSTOM",createdAt=System.currentTimeMillis(),fingerprint=java.util.UUID.randomUUID().toString()))}})
    }
   }
  }
  if(add) EntryDialog(edit,{add=false}){item->scope.launch{if(item.id==0L)dao.insert(item.copy(fingerprint=item.fingerprint.ifBlank { java.util.UUID.randomUUID().toString() }))else dao.update(item)};add=false}
 }
 @OptIn(ExperimentalMaterial3Api::class)
-@Composable fun Home(rows:List<KhataTransaction>,udharRows:List<UdharRecord>,repaymentRows:List<Repayment>,mod:Modifier,onEdit:(KhataTransaction)->Unit,onDelete:(KhataTransaction)->Unit,onQuickExpense:(String,Long)->Unit) {
+@Composable fun Home(rows:List<KhataTransaction>,udharRows:List<UdharRecord>,repaymentRows:List<Repayment>,mod:Modifier,onEdit:(KhataTransaction)->Unit,onDelete:(KhataTransaction)->Unit,onQuickExpense:(String,Long,String)->Unit) {
  val context = LocalContext.current
  val prefs = remember(context) { context.getSharedPreferences("dailykhata_home_tools", android.content.Context.MODE_PRIVATE) }
  var itemNames by remember { mutableStateOf(prefs.getStringSet("expense_items", setOf("बिस्किट", "चाय", "नाश्ता"))?.toList() ?: listOf("बिस्किट", "चाय", "नाश्ता")) }
@@ -125,6 +125,8 @@ class MainActivity:AppCompatActivity() {
  var reminderText by remember { mutableStateOf("") }
  var selectedItem by remember { mutableStateOf<String?>(null) }
  var quickAmount by remember { mutableStateOf("") }
+ var quickKind by remember { mutableStateOf("EXPENSE") }
+ val reminderPermission = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted -> if (granted) ReminderNotifications.show(context, reminderText) }
  val zone=java.time.ZoneId.systemDefault()
  val today=java.time.LocalDate.now(zone)
  val month=java.time.YearMonth.from(today)
@@ -213,17 +215,17 @@ class MainActivity:AppCompatActivity() {
   if (selectedItem != null) {
    AlertDialog(
     onDismissRequest = { selectedItem = null },
-    title = { Text("खर्च की रकम") },
-    text = { OutlinedTextField(value = quickAmount, onValueChange = { quickAmount = it }, label = { Text("रकम ₹") }, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal)) },
+    title = { Text(if (quickKind == "EXPENSE") "खर्च की रकम" else "आय की रकम") },
+    text = { Column { SingleChoiceSegmentedButtonRow { SegmentedButton(selected = quickKind == "EXPENSE", onClick = { quickKind = "EXPENSE" }, shape = SegmentedButtonDefaults.itemShape(0, 2)) { Text("खर्च") }; SegmentedButton(selected = quickKind == "INCOME", onClick = { quickKind = "INCOME" }, shape = SegmentedButtonDefaults.itemShape(1, 2)) { Text("आय") } }; OutlinedTextField(value = quickAmount, onValueChange = { quickAmount = it }, label = { Text("रकम ₹") }, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal)) } },
     confirmButton = {
      TextButton(onClick = {
       val amount = MoneyInput.parsePaise(quickAmount)
       if (amount != null && amount > 0L) {
-       onQuickExpense(selectedItem ?: "खर्च", amount)
+       onQuickExpense(selectedItem ?: "खर्च", amount, quickKind)
        selectedItem = null
        quickAmount = ""
       }
-     }) { Text("खर्च सेव करें") }
+     }) { Text(if (quickKind == "EXPENSE") "खर्च सेव करें" else "आय सेव करें") }
     }
    )
   }
@@ -237,6 +239,7 @@ class MainActivity:AppCompatActivity() {
       if (reminderText.isNotBlank()) {
        reminders = reminders + reminderText.trim()
        prefs.edit().putStringSet("reminders", reminders.toSet()).apply()
+       if (android.os.Build.VERSION.SDK_INT >= 33 && context.checkSelfPermission(android.Manifest.permission.POST_NOTIFICATIONS) != android.content.pm.PackageManager.PERMISSION_GRANTED) reminderPermission.launch(android.Manifest.permission.POST_NOTIFICATIONS) else ReminderNotifications.show(context, reminderText.trim())
       }
       reminderText = ""
       showReminderDialog = false
