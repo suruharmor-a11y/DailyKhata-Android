@@ -76,6 +76,7 @@ fun UdharManagementScreen(dao: KhataDao, repository: KhataRepository, modifier: 
     val parties by dao.observeParties().collectAsStateWithLifecycle(emptyList())
     val records by dao.observeAllUdhar().collectAsStateWithLifecycle(emptyList())
     val scope = rememberCoroutineScope()
+    val context = androidx.compose.ui.platform.LocalContext.current
     var partyId by remember { mutableStateOf("") }
     var amount by remember { mutableStateOf("") }
     var kind by remember { mutableStateOf("UDHAR_GIVEN") }
@@ -102,7 +103,7 @@ fun UdharManagementScreen(dao: KhataDao, repository: KhataRepository, modifier: 
             if (id == null || paise == null || paise <= 0) error = "पार्टी और सही राशि चुनें"
             else scope.launch {
                 runCatching { repository.addUdhar(id, kind, paise, note = note) }
-                    .onSuccess { amount = ""; note = ""; error = "" }
+                    .onSuccess { val p = parties.firstOrNull { it.id == id }; if (p != null) ShareHelper.shareUdhar(context, kind, p.name, paise, paise); amount = ""; note = ""; error = "" }
                     .onFailure { error = it.message ?: "उधार सेव नहीं हुआ" }
             }
         }) { Text(stringResource(R.string.save_udhar)) }
@@ -122,11 +123,13 @@ fun UdharManagementScreen(dao: KhataDao, repository: KhataRepository, modifier: 
                         Text(stringResource(R.string.original_amount) + " " + "%.2f".format(record.amountPaise / 100.0) + " • " + record.status)
                         Text(stringResource(R.string.paid_remaining, paid / 100.0, remaining / 100.0))
                         Text(record.note)
+                        TextButton(onClick = { ShareHelper.shareUdhar(context, record.kind, party, record.amountPaise, remaining) }) { Text("WhatsApp / SMS संदेश") }
                         repayments.forEach { payment ->
                             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
                                 Text(stringResource(R.string.payment_amount_mode, payment.amountPaise / 100.0, payment.paymentMode), modifier = Modifier.weight(1f))
                                 TextButton(onClick = { editingRepayment = payment; editRepaymentAmount = "%.2f".format(payment.amountPaise / 100.0) }) { Text(stringResource(R.string.change)) }
                                 TextButton(onClick = { deletingRepayment = payment }) { Text(stringResource(R.string.remove)) }
+                                TextButton(onClick = { ShareHelper.shareUdhar(context, if (record.kind == "UDHAR_GIVEN") "REPAYMENT_IN" else "REPAYMENT_OUT", party, payment.amountPaise, remaining) }) { Text("मैसेज") }
                             }
                         }
                         if (remaining > 0L) TextButton(onClick = { repaymentFor = record; repaymentAmount = "" }) { Text(if (record.kind == "UDHAR_GIVEN") stringResource(R.string.record_collection) else stringResource(R.string.record_payment)) }
@@ -177,7 +180,7 @@ fun UdharManagementScreen(dao: KhataDao, repository: KhataRepository, modifier: 
                 if (paise == null || paise <= 0) error = "सही राशि लिखें"
                 else scope.launch {
                     runCatching { repository.addRepayment(record.id, paise, "CASH") }
-                        .onSuccess { repaymentFor = null; error = "" }
+                        .onSuccess { val p = parties.firstOrNull { it.id == record.partyId }; if (p != null) { val paidBefore = record.amountPaise - (dao.observeRepayments(record.id) as? List<Repayment>)?.sumOf { it.amountPaise }.orZero(); val remainingNow = (record.amountPaise - paise).coerceAtLeast(0L); ShareHelper.shareUdhar(context, if (record.kind == "UDHAR_GIVEN") "REPAYMENT_IN" else "REPAYMENT_OUT", p.name, paise, remainingNow) }; repaymentFor = null; error = "" }
                         .onFailure { error = it.message ?: "भुगतान सेव नहीं हुआ" }
                 }
             }) { Text(stringResource(R.string.save)) } },
