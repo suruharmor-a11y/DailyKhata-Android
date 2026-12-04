@@ -125,7 +125,7 @@ fun UdharManagementScreen(dao: KhataDao, repository: KhataRepository, modifier: 
                         Text(stringResource(R.string.original_amount) + " " + "%.2f".format(record.amountPaise / 100.0) + " • " + record.status)
                         Text(stringResource(R.string.paid_remaining, paid / 100.0, remaining / 100.0))
                         Text(record.note)
-                        TextButton(onClick = { ShareHelper.shareUdhar(context, record.kind, party, record.amountPaise, remaining) }) { Text("WhatsApp / SMS संदेश") }
+                        Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) { TextButton(onClick = { ShareHelper.shareUdhar(context, record.kind, party, record.amountPaise, remaining) }) { Text("हिंदी संदेश") }; TextButton(onClick = { ShareHelper.shareUdharEnglish(context, record.kind, party, record.amountPaise, remaining) }) { Text("English message") } }
                         repayments.forEach { payment ->
                             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
                                 Text(stringResource(R.string.payment_amount_mode, payment.amountPaise / 100.0, payment.paymentMode), modifier = Modifier.weight(1f))
