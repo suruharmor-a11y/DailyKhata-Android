@@ -6,6 +6,8 @@ import android.graphics.Bitmap
 import android.graphics.pdf.PdfRenderer
 import android.os.ParcelFileDescriptor
 import android.security.keystore.UserNotAuthenticatedException
+import androidx.biometric.BiometricManager
+import org.junit.Assume.assumeTrue
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import java.io.File
@@ -24,19 +26,29 @@ class SecurityExportInstrumentedTest {
 
     @Test
     fun pinLockoutPersistsAndRejectsCorrectPinDuringCooldown() {
+        context.getSharedPreferences("dailykhata_security", Context.MODE_PRIVATE).edit().clear().commit()
         val security = PinSecurity(context)
-        security.removePin()
         security.setPin("2580")
         repeat(5) { assertFalse(security.verifyPin("0000")) }
-        assertTrue(security.remainingPinLockMillis() > 0L)
+        val remaining = security.remainingPinLockMillis()
+        assertTrue("Fifth failed attempt must activate a cooldown; remaining=$remaining", remaining > 0L)
         assertFalse("Correct PIN must not bypass active cooldown", security.verifyPin("2580"))
+        assertTrue("Cooldown must remain active after correct PIN attempt", security.remainingPinLockMillis() > 0L)
         security.removePin()
+        context.getSharedPreferences("dailykhata_security", Context.MODE_PRIVATE).edit().clear().commit()
     }
 
     @Test
     fun biometricKeystoreCipherRequiresPromptAuthentication() {
+        val manager = BiometricManager.from(context)
+        // Clean CI emulators have no enrolled fingerprint; enrollment is correctly unavailable.
+        assumeTrue(
+            "Requires an enrolled strong biometric",
+            manager.canAuthenticate(BiometricManager.Authenticators.BIOMETRIC_STRONG) ==
+                BiometricManager.BIOMETRIC_SUCCESS
+        )
+        context.getSharedPreferences("dailykhata_security", Context.MODE_PRIVATE).edit().clear().commit()
         val security = PinSecurity(context)
-        security.removePin()
         security.setPin("2580")
         val cipher = security.biometricEnrollmentCipher()
         val failure = runCatching { security.completeBiometricEnrollment(cipher) }.exceptionOrNull()
@@ -46,6 +58,7 @@ class SecurityExportInstrumentedTest {
         )
         assertFalse(security.biometricEnabled())
         security.removePin()
+        context.getSharedPreferences("dailykhata_security", Context.MODE_PRIVATE).edit().clear().commit()
     }
 
     @Test
