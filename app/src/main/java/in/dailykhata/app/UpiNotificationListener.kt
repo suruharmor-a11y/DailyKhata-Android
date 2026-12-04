@@ -12,9 +12,10 @@ class UpiNotificationListener : NotificationListenerService() {
         val pkg = sbn.packageName.lowercase()
         val app = when {
             pkg.contains("phonepe") -> "PhonePe"
-            pkg.contains("google") -> "Google Pay"
+            pkg == "com.google.android.apps.nbu.paisa.user" || pkg.contains("googlepay") -> "Google Pay"
             pkg.contains("paytm") -> "Paytm"
             pkg.contains("bhim") -> "BHIM"
+            pkg.contains("upi") -> "UPI"
             else -> return
         }
         val extras = sbn.notification.extras
