@@ -180,7 +180,7 @@ fun UdharManagementScreen(dao: KhataDao, repository: KhataRepository, modifier: 
                 if (paise == null || paise <= 0) error = "सही राशि लिखें"
                 else scope.launch {
                     runCatching { repository.addRepayment(record.id, paise, "CASH") }
-                        .onSuccess { val p = parties.firstOrNull { it.id == record.partyId }; if (p != null) { val paidBefore = record.amountPaise - (dao.observeRepayments(record.id) as? List<Repayment>)?.sumOf { it.amountPaise }.orZero(); val remainingNow = (record.amountPaise - paise).coerceAtLeast(0L); ShareHelper.shareUdhar(context, if (record.kind == "UDHAR_GIVEN") "REPAYMENT_IN" else "REPAYMENT_OUT", p.name, paise, remainingNow) }; repaymentFor = null; error = "" }
+                        .onSuccess { repaymentFor = null; error = "" }
                         .onFailure { error = it.message ?: "भुगतान सेव नहीं हुआ" }
                 }
             }) { Text(stringResource(R.string.save)) } },
