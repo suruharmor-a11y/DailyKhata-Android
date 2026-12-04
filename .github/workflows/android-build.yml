@@ -1,7 +1,7 @@
 name: DailyKhata Android Build
 on:
   push:
-    branches: [main]
+    branches: [main, 'fix/**']
   workflow_dispatch:
 
 # Keep the newest main-branch commit buildable. Rapid successive commits previously
