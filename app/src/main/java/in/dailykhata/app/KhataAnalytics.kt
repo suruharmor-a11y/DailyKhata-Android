@@ -41,7 +41,7 @@ data class PartyLedgerSummary(
 }
 
 object KhataAnalytics {
-    val supportedPaymentModes = listOf("CASH", "UPI", "GOOGLE_PAY", "PHONEPE", "PAYTM", "BANK_TRANSFER", "OTHER")
+    val supportedPaymentModes = listOf("CASH", "UPI", "GOOGLE_PAY", "PHONEPE", "PAYTM", "BHIM", "BANK_TRANSFER", "OTHER")
 
     private fun sum(rows: List<KhataTransaction>, kind: String): Long =
         rows.asSequence().filter { it.kind == kind }.fold(0L) { a, x -> Math.addExact(a, x.amountPaise) }
@@ -64,7 +64,7 @@ object KhataAnalytics {
         incomePaise = sum(rows, "INCOME"),
         expensePaise = sum(rows, "EXPENSE"),
         cashNetPaise = MoneyMath.balance(rows.filter { it.paymentMode == "CASH" }),
-        upiNetPaise = MoneyMath.balance(rows.filter { it.paymentMode in setOf("UPI", "GOOGLE_PAY", "PHONEPE", "PAYTM") }),
+        upiNetPaise = MoneyMath.balance(rows.filter { it.paymentMode in setOf("UPI", "GOOGLE_PAY", "PHONEPE", "PAYTM", "BHIM") }),
         udharGivenPaise = sum(rows, "UDHAR_GIVEN"),
         udharTakenPaise = sum(rows, "UDHAR_TAKEN"),
         recoveredPaise = sum(rows, "REPAYMENT_IN"),
