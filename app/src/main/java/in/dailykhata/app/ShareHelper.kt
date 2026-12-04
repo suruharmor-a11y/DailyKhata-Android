@@ -41,7 +41,7 @@ object ShareHelper {
             "REPAYMENT_OUT" -> "I have repaid $amount to you."
             else -> "A ledger entry of $amount has been recorded."
         }
-        return "Hello $party, $action Outstanding balance: $remaining.\\nDate: $date\\n— DailyKhata"
+        return "Hello $party, $action Outstanding balance: $remaining.\nDate: $date\n— DailyKhata"
     }
 
     fun shareUdharEnglish(context: Context, kind: String, party: String, amountPaise: Long, remainingPaise: Long) {
