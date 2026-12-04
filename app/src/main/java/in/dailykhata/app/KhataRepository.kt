@@ -103,7 +103,13 @@ class KhataRepository(private val database: KhataDatabase) {
             val inserted = dao.insert(KhataTransaction(
                 amountPaise = finalAmount,
                 kind = transactionKind,
-                paymentMode = "UPI",
+                paymentMode = when (review.paymentApp) {
+                    "Google Pay" -> "GOOGLE_PAY"
+                    "PhonePe" -> "PHONEPE"
+                    "Paytm" -> "PAYTM"
+                    "BHIM" -> "BHIM"
+                    else -> "UPI"
+                },
                 party = finalCounterparty,
                 note = "UPI पुष्टि: ${review.paymentApp}",
                 createdAt = review.createdAt,
