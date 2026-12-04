@@ -85,7 +85,7 @@ class MainActivity:AppCompatActivity() {
       Image(painter=painterResource(dailyKhataLogoRes),contentDescription="DailyKhata",modifier=Modifier.size(40.dp))
      } else {
       Text("DK",style=MaterialTheme.typography.titleLarge,color=MaterialTheme.colorScheme.primary)
-     }; Column { Text("DAILY KHATA",style=MaterialTheme.typography.titleLarge); Text("Personal Finance • v0.4.5",style=MaterialTheme.typography.labelSmall,color=MaterialTheme.colorScheme.onSurfaceVariant) } }},
+     }; Column { Text("DAILY KHATA",style=MaterialTheme.typography.titleLarge); Text("Personal Finance • v0.4.7",style=MaterialTheme.typography.labelSmall,color=MaterialTheme.colorScheme.onSurfaceVariant) } }},
     navigationIcon={
      if (page in setOf("Udhar","Ledger","UPI Inbox","Backup")) {
       IconButton(onClick={page=if(page=="Udhar"||page=="Ledger") "Khata" else "Settings"}) {
