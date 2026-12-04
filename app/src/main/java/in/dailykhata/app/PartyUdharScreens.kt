@@ -131,7 +131,7 @@ fun UdharManagementScreen(dao: KhataDao, repository: KhataRepository, modifier: 
                                 Text(stringResource(R.string.payment_amount_mode, payment.amountPaise / 100.0, payment.paymentMode), modifier = Modifier.weight(1f))
                                 TextButton(onClick = { editingRepayment = payment; editRepaymentAmount = "%.2f".format(payment.amountPaise / 100.0) }) { Text(stringResource(R.string.change)) }
                                 TextButton(onClick = { deletingRepayment = payment }) { Text(stringResource(R.string.remove)) }
-                                TextButton(onClick = { ShareHelper.shareUdhar(context, if (record.kind == "UDHAR_GIVEN") "REPAYMENT_IN" else "REPAYMENT_OUT", party, payment.amountPaise, remaining) }) { Text("मैसेज") }
+                                Row { TextButton(onClick = { ShareHelper.shareUdhar(context, if (record.kind == "UDHAR_GIVEN") "REPAYMENT_IN" else "REPAYMENT_OUT", party, payment.amountPaise, remaining) }) { Text("हिंदी") }; TextButton(onClick = { ShareHelper.shareUdharEnglish(context, if (record.kind == "UDHAR_GIVEN") "REPAYMENT_IN" else "REPAYMENT_OUT", party, payment.amountPaise, remaining) }) { Text("English") } }
                             }
                         }
                         if (remaining > 0L) TextButton(onClick = { repaymentFor = record; repaymentAmount = "" }) { Text(if (record.kind == "UDHAR_GIVEN") stringResource(R.string.record_collection) else stringResource(R.string.record_payment)) }
