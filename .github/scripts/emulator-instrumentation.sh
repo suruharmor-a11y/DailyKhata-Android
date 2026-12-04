@@ -72,28 +72,28 @@ if [[ "$install_ok" != "1" ]]; then
   exit 1
 fi
 
-"${ADB[@]}" shell am force-stop com.dailykhata.app.fresh
-"${ADB[@]}" shell am start -n com.dailykhata.app.fresh/.MainActivity
+"${ADB[@]}" shell am force-stop com.dailykhata.app
+"${ADB[@]}" shell am start -n com.dailykhata.app/.MainActivity
 sleep 5
 "${ADB[@]}" shell dumpsys activity activities > "$DIAG_DIR/activities.txt"
-"${ADB[@]}" shell dumpsys package com.dailykhata.app.fresh > "$DIAG_DIR/package.txt"
-grep -q "com.dailykhata.app.fresh" "$DIAG_DIR/package.txt"
+"${ADB[@]}" shell dumpsys package com.dailykhata.app > "$DIAG_DIR/package.txt"
+grep -q "com.dailykhata.app" "$DIAG_DIR/package.txt"
 ./gradlew --no-daemon :app:connectedDebugAndroidTest
 
 # When a persistent release key is configured, verify the signed release can be
 # installed and launched on this isolated, freshly wiped emulator after debug tests.
 if [[ -n "${DAILYKHATA_RELEASE_APK:-}" && -s "$DAILYKHATA_RELEASE_APK" ]]; then
   echo "Installing signed production candidate on the isolated emulator..."
-  "${ADB[@]}" shell am force-stop com.dailykhata.app.fresh || true
-  "${ADB[@]}" uninstall com.dailykhata.app.fresh
+  "${ADB[@]}" shell am force-stop com.dailykhata.app || true
+  "${ADB[@]}" uninstall com.dailykhata.app
   "${ADB[@]}" install --no-streaming "$DAILYKHATA_RELEASE_APK" | tee "$DIAG_DIR/release-install.txt"
-  "${ADB[@]}" shell monkey -p com.dailykhata.app.fresh 1 | tee "$DIAG_DIR/release-launch.txt"
+  "${ADB[@]}" shell monkey -p com.dailykhata.app 1 | tee "$DIAG_DIR/release-launch.txt"
   sleep 5
-  RELEASE_PID="$("${ADB[@]}" shell pidof com.dailykhata.app.fresh | tr -d '\r' || true)"
+  RELEASE_PID="$("${ADB[@]}" shell pidof com.dailykhata.app | tr -d '\r' || true)"
   test -n "$RELEASE_PID"
   "${ADB[@]}" shell dumpsys activity activities > "$DIAG_DIR/release-activities.txt"
-  "${ADB[@]}" shell dumpsys package com.dailykhata.app.fresh > "$DIAG_DIR/release-package.txt"
-  grep -q "com.dailykhata.app.fresh" "$DIAG_DIR/release-package.txt"
+  "${ADB[@]}" shell dumpsys package com.dailykhata.app > "$DIAG_DIR/release-package.txt"
+  grep -q "com.dailykhata.app" "$DIAG_DIR/release-package.txt"
   echo "Signed release APK installed and launched successfully (pid=$RELEASE_PID)."
 else
   echo "Release APK install/launch check not run: persistent signing secrets are not configured."
