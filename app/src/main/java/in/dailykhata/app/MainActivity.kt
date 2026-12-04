@@ -6,6 +6,10 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.background
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.rememberScrollState
@@ -89,10 +93,10 @@ class MainActivity:AppCompatActivity() {
       }
      }
     },
-    colors=TopAppBarDefaults.topAppBarColors(containerColor=MaterialTheme.colorScheme.surface)
+    colors=TopAppBarDefaults.topAppBarColors(containerColor=Color(0xFF041735),titleContentColor=Color.White,navigationIconContentColor=Color.White)
    ) },
    floatingActionButton={FloatingActionButton(onClick={edit=null;add=true},containerColor=MaterialTheme.colorScheme.primary,contentColor=MaterialTheme.colorScheme.onPrimary){Text("+")}},
-   bottomBar={NavigationBar(containerColor=MaterialTheme.colorScheme.surface){listOf("Home" to R.string.nav_home,"Transactions" to R.string.nav_transactions,"Khata" to R.string.nav_khata,"Reports" to R.string.nav_reports,"Settings" to R.string.nav_settings).forEach{(route,labelRes)->NavigationBarItem(selected=page==route,onClick={page=route},icon={ Icon(imageVector=when(route) { "Home" -> Icons.Filled.Home; "Transactions" -> Icons.Filled.ReceiptLong; "Khata" -> Icons.Filled.People; "Reports" -> Icons.Filled.Assessment; else -> Icons.Filled.Settings }, contentDescription=stringResource(labelRes)) },label={Text(stringResource(labelRes))},colors=NavigationBarItemDefaults.colors(selectedIconColor=MaterialTheme.colorScheme.primary,selectedTextColor=MaterialTheme.colorScheme.primary,indicatorColor=MaterialTheme.colorScheme.surfaceVariant))}}}
+   bottomBar={NavigationBar(containerColor=Color(0xFF041735),contentColor=Color.White){listOf("Home" to R.string.nav_home,"Transactions" to R.string.nav_transactions,"Khata" to R.string.nav_khata,"Reports" to R.string.nav_reports,"Settings" to R.string.nav_settings).forEach{(route,labelRes)->NavigationBarItem(selected=page==route,onClick={page=route},icon={ Icon(imageVector=when(route) { "Home" -> Icons.Filled.Home; "Transactions" -> Icons.Filled.ReceiptLong; "Khata" -> Icons.Filled.People; "Reports" -> Icons.Filled.Assessment; else -> Icons.Filled.Settings }, contentDescription=stringResource(labelRes)) },label={Text(stringResource(labelRes))},colors=NavigationBarItemDefaults.colors(selectedIconColor=MaterialTheme.colorScheme.primary,selectedTextColor=MaterialTheme.colorScheme.primary,indicatorColor=MaterialTheme.colorScheme.surfaceVariant))}}}
   ){pad->
    when(page) {
     "Transactions"->Transactions(rows,Modifier.padding(pad),{edit=it;add=true},{scope.launch{dao.delete(it)}})
@@ -134,20 +138,20 @@ class MainActivity:AppCompatActivity() {
  val bankBalance=MoneyMath.balance(rows.filter{it.paymentMode=="BANK_TRANSFER"})
  val netBalance=MoneyMath.balance(rows)
  fun money(value:Long)="₹"+String.format(Locale.US,"%.2f",value/100.0)
- Column(mod.fillMaxSize().padding(14.dp)) {
+ Column(mod.fillMaxSize().background(Brush.verticalGradient(listOf(Color(0xFF020B24),Color(0xFF08265D),Color(0xFF020B24)))).padding(14.dp)) {
   Text(stringResource(R.string.home_title),style=MaterialTheme.typography.headlineMedium)
-  Card(Modifier.fillMaxWidth().padding(vertical=6.dp),colors=CardDefaults.cardColors(containerColor=MaterialTheme.colorScheme.surfaceVariant)) {
+  Card(Modifier.fillMaxWidth().padding(vertical=6.dp),shape=RoundedCornerShape(24.dp),colors=CardDefaults.cardColors(containerColor=Color(0xFF0756B8)),elevation=CardDefaults.cardElevation(defaultElevation=10.dp)) {
    Column(Modifier.padding(16.dp)) {
     Text(stringResource(R.string.net_balance),style=MaterialTheme.typography.titleMedium,color=MaterialTheme.colorScheme.onSurfaceVariant)
     Text(money(netBalance),style=MaterialTheme.typography.headlineLarge,color=MaterialTheme.colorScheme.primary)
    }
   }
   Row {
-   Card(Modifier.weight(1f).padding(4.dp)){Column(Modifier.padding(12.dp)){Text(stringResource(R.string.total_income));Text(money(MoneyMath.total(rows,"INCOME"))) }}
+   Card(Modifier.weight(1f).padding(4.dp),shape=RoundedCornerShape(18.dp),colors=CardDefaults.cardColors(containerColor=Color(0xFF0A2A60)),elevation=CardDefaults.cardElevation(defaultElevation=6.dp)){Column(Modifier.padding(12.dp)){Text(stringResource(R.string.total_income));Text(money(MoneyMath.total(rows,"INCOME"))) }}
    Card(Modifier.weight(1f).padding(4.dp)){Column(Modifier.padding(12.dp)){Text(stringResource(R.string.total_expense));Text(money(MoneyMath.total(rows,"EXPENSE"))) }}
   }
   Row {
-   Card(Modifier.weight(1f).padding(3.dp)){Column(Modifier.padding(10.dp)){Text(stringResource(R.string.cash));Text(money(cashBalance),style=MaterialTheme.typography.titleMedium)}}
+   Card(Modifier.weight(1f).padding(3.dp),shape=RoundedCornerShape(18.dp),colors=CardDefaults.cardColors(containerColor=Color(0xFF0A2A60)),elevation=CardDefaults.cardElevation(defaultElevation=6.dp)){Column(Modifier.padding(10.dp)){Text(stringResource(R.string.cash));Text(money(cashBalance),style=MaterialTheme.typography.titleMedium)}}
    Card(Modifier.weight(1f).padding(3.dp)){Column(Modifier.padding(10.dp)){Text(stringResource(R.string.upi));Text(money(upiBalance),style=MaterialTheme.typography.titleMedium)}}
    Card(Modifier.weight(1f).padding(3.dp)){Column(Modifier.padding(10.dp)){Text(stringResource(R.string.bank));Text(money(bankBalance),style=MaterialTheme.typography.titleMedium)}}
   }
@@ -155,12 +159,12 @@ class MainActivity:AppCompatActivity() {
    Card(Modifier.weight(1f).padding(4.dp)){Column(Modifier.padding(10.dp)){Text(stringResource(R.string.udhar_given_remaining));Text(money(receivable))}}
    Card(Modifier.weight(1f).padding(4.dp)){Column(Modifier.padding(10.dp)){Text(stringResource(R.string.udhar_taken_remaining));Text(money(payable))}}
   }
-  Card(Modifier.fillMaxWidth().padding(4.dp)){Column(Modifier.padding(12.dp)){Text(stringResource(R.string.total_outstanding));Text(money(receivable+payable),style=MaterialTheme.typography.headlineSmall);Text(stringResource(R.string.net_status,money(receivable-payable)))}}
+  Card(Modifier.fillMaxWidth().padding(4.dp),shape=RoundedCornerShape(18.dp),colors=CardDefaults.cardColors(containerColor=Color(0xFF0A2A60)),elevation=CardDefaults.cardElevation(defaultElevation=6.dp)){Column(Modifier.padding(12.dp)){Text(stringResource(R.string.total_outstanding));Text(money(receivable+payable),style=MaterialTheme.typography.headlineSmall);Text(stringResource(R.string.net_status,money(receivable-payable)))}}
   Text(stringResource(R.string.today_summary,today.toString()),style=MaterialTheme.typography.titleLarge)
   Text(stringResource(R.string.income_expense_summary,money(todaySummary.incomePaise),money(todaySummary.expensePaise)))
   Text(stringResource(R.string.month_summary,month.toString()),style=MaterialTheme.typography.titleMedium)
   Text(stringResource(R.string.income_expense_summary,money(monthSummary.incomePaise),money(monthSummary.expensePaise)))
-  Card(Modifier.fillMaxWidth().padding(vertical = 6.dp)) {
+  Card(Modifier.fillMaxWidth().padding(vertical = 6.dp),shape=RoundedCornerShape(18.dp),colors=CardDefaults.cardColors(containerColor=Color(0xFF0B3475)),elevation=CardDefaults.cardElevation(defaultElevation=8.dp)) {
    Column(Modifier.padding(12.dp)) {
     Text("मेरे काम / रिमाइंडर", style = MaterialTheme.typography.titleLarge)
     Text("अपने काम और याद रखने वाली बातें यहाँ रखें")
