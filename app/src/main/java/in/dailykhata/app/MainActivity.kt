@@ -58,12 +58,12 @@ class MainActivity:AppCompatActivity() {
  val selectedTheme = settings.firstOrNull { it.key == "theme" }?.value ?: "dark"
  val useDarkTheme = when (selectedTheme) { "light" -> false; "system" -> isSystemInDarkTheme(); else -> true }
  val premiumColors = if (useDarkTheme) darkColorScheme(
-  primary=androidx.compose.ui.graphics.Color(0xFFF5C451),
+  primary=androidx.compose.ui.graphics.Color(0xFF28BFFF),
   onPrimary=androidx.compose.ui.graphics.Color(0xFF101827),
-  secondary=androidx.compose.ui.graphics.Color(0xFFFFD978),
-  background=androidx.compose.ui.graphics.Color(0xFF071326),
-  surface=androidx.compose.ui.graphics.Color(0xFF10213A),
-  surfaceVariant=androidx.compose.ui.graphics.Color(0xFF142844)
+  secondary=androidx.compose.ui.graphics.Color(0xFFFFC84A),
+  background=androidx.compose.ui.graphics.Color(0xFF03102D),
+  surface=androidx.compose.ui.graphics.Color(0xFF092452),
+  surfaceVariant=androidx.compose.ui.graphics.Color(0xFF10366F)
  ) else lightColorScheme(
   primary=androidx.compose.ui.graphics.Color(0xFF10213A),
   onPrimary=androidx.compose.ui.graphics.Color(0xFFFFFFFF),
@@ -81,7 +81,7 @@ class MainActivity:AppCompatActivity() {
       Image(painter=painterResource(dailyKhataLogoRes),contentDescription="DailyKhata",modifier=Modifier.size(40.dp))
      } else {
       Text("DK",style=MaterialTheme.typography.titleLarge,color=MaterialTheme.colorScheme.primary)
-     }; Column { Text("DAILY KHATA",style=MaterialTheme.typography.titleLarge); Text("Personal Finance • v0.4.1",style=MaterialTheme.typography.labelSmall,color=MaterialTheme.colorScheme.onSurfaceVariant) } }},
+     }; Column { Text("DAILY KHATA",style=MaterialTheme.typography.titleLarge); Text("Personal Finance • v0.4.5",style=MaterialTheme.typography.labelSmall,color=MaterialTheme.colorScheme.onSurfaceVariant) } }},
     navigationIcon={
      if (page in setOf("Udhar","Ledger","UPI Inbox","Backup")) {
       IconButton(onClick={page=if(page=="Udhar"||page=="Ledger") "Khata" else "Settings"}) {
