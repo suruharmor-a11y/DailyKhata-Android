@@ -53,7 +53,6 @@ class MainActivity:AppCompatActivity() {
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable fun DailyKhataApp(onPinSaved: () -> Unit = {}) {
  val ctx=LocalContext.current
- val dailyKhataLogoRes = remember(ctx) { ctx.resources.getIdentifier("dailykhata_logo", "drawable", ctx.packageName) }
  val database=remember { KhataDatabase.get(ctx) }; val dao=remember { database.dao() }; val repository=remember { KhataRepository(database) }; val scope=rememberCoroutineScope()
  val rows by dao.observeAll().collectAsStateWithLifecycle(emptyList())
  val udharRows by dao.observeAllUdhar().collectAsStateWithLifecycle(emptyList())
@@ -81,11 +80,7 @@ class MainActivity:AppCompatActivity() {
   Scaffold(
    containerColor=MaterialTheme.colorScheme.background,
    topBar={ TopAppBar(
-    title={Row(verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.spacedBy(8.dp)) { if (dailyKhataLogoRes != 0) {
-      Image(painter=painterResource(dailyKhataLogoRes),contentDescription="DailyKhata",modifier=Modifier.size(40.dp))
-     } else {
-      Text("DK",style=MaterialTheme.typography.titleLarge,color=MaterialTheme.colorScheme.primary)
-     }; Column { Text("DAILY KHATA",style=MaterialTheme.typography.titleLarge); Text("Personal Finance • v0.4.7",style=MaterialTheme.typography.labelSmall,color=MaterialTheme.colorScheme.onSurfaceVariant) } }},
+    title={Row(verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.spacedBy(8.dp)) { Text("₹",style=MaterialTheme.typography.headlineMedium,color=MaterialTheme.colorScheme.primary); Column { Text("DAILY KHATA",style=MaterialTheme.typography.titleLarge); Text("Personal Finance • v0.5.0",style=MaterialTheme.typography.labelSmall,color=MaterialTheme.colorScheme.onSurfaceVariant) } }},
     navigationIcon={
      if (page in setOf("Udhar","Ledger","UPI Inbox","Backup")) {
       IconButton(onClick={page=if(page=="Udhar"||page=="Ledger") "Khata" else "Settings"}) {
