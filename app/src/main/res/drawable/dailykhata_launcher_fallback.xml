@@ -1,12 +1,2 @@
 <?xml version="1.0" encoding="utf-8"?>
-<vector xmlns:android="http://schemas.android.com/apk/res/android"
-    android:width="108dp"
-    android:height="108dp"
-    android:viewportWidth="108"
-    android:viewportHeight="108">
-    <path android:fillColor="#0A1730" android:pathData="M54,3 A51,51 0,1 1,53.99 3 Z"/>
-    <path android:fillColor="#D4AF37" android:pathData="M23,24 L48,24 C51,24 54,25 57,28 C60,25 63,24 67,24 L85,24 L85,81 L66,81 C62,81 59,83 57,86 C54,83 51,81 47,81 L23,81 Z"/>
-    <path android:fillColor="#0A1730" android:pathData="M28,30 L48,30 C51,30 53,31 54,34 L54,77 C52,74 49,73 46,73 L28,73 Z"/>
-    <path android:fillColor="#0A1730" android:pathData="M60,34 C62,31 64,30 67,30 L80,30 L80,73 L66,73 C63,73 61,74 60,77 Z"/>
-    <path android:fillColor="#D4AF37" android:pathData="M34,42 L48,42 L48,46 L34,46 Z M34,53 L48,53 L48,57 L34,57 Z M66,42 L75,42 L75,46 L66,46 Z M66,53 L75,53 L75,57 L66,57 Z"/>
-</vector>
+<bitmap xmlns:android="http://schemas.android.com/apk/res/android" android:src="@drawable/dailykhata_logo" android:gravity="center" />
