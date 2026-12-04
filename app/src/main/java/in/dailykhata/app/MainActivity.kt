@@ -106,7 +106,7 @@ class MainActivity:AppCompatActivity() {
    }
   }
  }
- if(add) EntryDialog(edit,{add=false}){item->scope.launch{if(item.id==0L)dao.insert(item.copy(fingerprint=item.fingerprint.ifBlank { java.util.UUID.randomUUID().toString() }))else dao.update(item)};add=false}
+ if(add) EntryDialog(edit,{add=false}){item->scope.launch{if(item.id==0L) { val inserted=dao.insert(item.copy(fingerprint=item.fingerprint.ifBlank { java.util.UUID.randomUUID().toString() })); if(inserted>0L && item.kind=="INCOME" && settings.firstOrNull { it.key=="speech_alerts" }?.value!="false") TransactionSpeech.speak(ctx,"पैसे प्राप्त हुए ${item.amountPaise/100.0} रुपये") } else dao.update(item)};add=false}
 }
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable fun Home(rows:List<KhataTransaction>,udharRows:List<UdharRecord>,repaymentRows:List<Repayment>,mod:Modifier,onEdit:(KhataTransaction)->Unit,onDelete:(KhataTransaction)->Unit,onQuickExpense:(String,Long,String)->Unit) {
