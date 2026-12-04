@@ -19,6 +19,7 @@ import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import kotlinx.coroutines.launch
 
 @Composable
 fun SettingsScreen(onOpenBackup: () -> Unit, onOpenUpi: () -> Unit, onThemeChange: (String) -> Unit = {}, onPinSaved: () -> Unit = {}, modifier: Modifier = Modifier) {
@@ -30,6 +31,8 @@ fun SettingsScreen(onOpenBackup: () -> Unit, onOpenUpi: () -> Unit, onThemeChang
     val parties by dao.observeParties().collectAsStateWithLifecycle(emptyList())
     val settings by KhataDatabase.get(context).dao().observeSettings().collectAsStateWithLifecycle(emptyList())
     val selectedTheme = settings.firstOrNull { it.key == "theme" }?.value ?: "dark"
+    val speechEnabled = settings.firstOrNull { it.key == "speech_alerts" }?.value != "false"
+    val settingsScope = rememberCoroutineScope()
     val enabledListeners = Settings.Secure.getString(
         context.contentResolver,
         "enabled_notification_listeners"
@@ -58,6 +61,12 @@ fun SettingsScreen(onOpenBackup: () -> Unit, onOpenUpi: () -> Unit, onThemeChang
         verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
         Text(stringResource(R.string.settings), style = MaterialTheme.typography.headlineMedium)
+        Card(Modifier.fillMaxWidth()) {
+            Row(Modifier.fillMaxWidth().padding(14.dp), horizontalArrangement = Arrangement.SpaceBetween) {
+                Column(Modifier.weight(1f)) { Text(stringResource(R.string.speech_alerts), style = MaterialTheme.typography.titleMedium); Text(stringResource(R.string.speech_alerts_note), style = MaterialTheme.typography.bodySmall) }
+                Switch(checked = speechEnabled, onCheckedChange = { enabled -> settingsScope.launch { dao.putSetting(AppSetting("speech_alerts", enabled.toString())) } })
+            }
+        }
         Card(Modifier.fillMaxWidth()) {
             Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Text(stringResource(R.string.language), style = MaterialTheme.typography.titleMedium)
