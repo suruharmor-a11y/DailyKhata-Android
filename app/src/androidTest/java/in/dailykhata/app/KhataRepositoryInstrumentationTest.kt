@@ -56,12 +56,53 @@ class KhataRepositoryInstrumentationTest {
         assertEquals("PENDING", dao.udhar(debt)?.status)
     }
 
+    @Test fun internalTransferCreatesBalancedPairedRowsAtomically() = runBlocking {
+        val group = repository.recordInternalTransfer("CASH", "BANK_TRANSFER", 25_000L, "UTR-TRANSFER", "दुकान में जमा")
+        val rows = dao.all()
+        assertEquals(2, rows.size)
+        assertTrue(rows.all { it.transferGroupId == group })
+        assertEquals(25_000L, MoneyMath.balance(rows.filter { it.paymentMode == "BANK_TRANSFER" }))
+        assertEquals(-25_000L, MoneyMath.balance(rows.filter { it.paymentMode == "CASH" }))
+        assertEquals(0L, MoneyMath.balance(rows))
+        assertEquals(1, rows.count { it.reference == "UTR-TRANSFER" })
+    }
+
+    @Test fun internalTransferRejectsSameAccountAndInvalidAmounts() = runBlocking {
+        assertTrue(fails { repository.recordInternalTransfer("CASH", "CASH", 100L) } is IllegalArgumentException)
+        assertTrue(fails { repository.recordInternalTransfer("CASH", "BANK_TRANSFER", 0L) } is IllegalArgumentException)
+        assertTrue(dao.all().isEmpty())
+    }
+
+    @Test fun duplicateUtrReferenceDoesNotCreateSecondEntry() = runBlocking {
+        val first = KhataTransaction(amountPaise = 1_250L, kind = "INCOME", paymentMode = "UPI", reference = "UTR-UNIQUE-1")
+        assertTrue(dao.insert(first) > 0L)
+        assertEquals(-1L, dao.insert(first.copy(id = 0L, amountPaise = 9_999L, fingerprint = "different")))
+        assertEquals(1, dao.all().size)
+    }
+
     @Test fun duplicateTransactionFingerprintDoesNotCreateSecondEntry() = runBlocking {
         val first = KhataTransaction(amountPaise = 1_250L, kind = "INCOME", paymentMode = "CASH", fingerprint = "same-fingerprint")
         assertTrue(dao.insert(first) > 0L)
         assertEquals(-1L, dao.insert(first.copy(id = 0L, amountPaise = 9_999L)))
         assertEquals(1, dao.all().size)
         assertEquals(1_250L, dao.all().single().amountPaise)
+    }
+
+    @Test fun legacyV3BackupRestoresNewTransactionDefaults() = runBlocking {
+        val legacy = BackupSnapshot(
+            databaseVersion = 3,
+            transactions = listOf(KhataTransaction(
+                id = 71L, amountPaise = 2_500L, kind = "INCOME", paymentMode = "CASH",
+                fingerprint = "legacy-backup-row"
+            ).copy(transactionStatus = null, source = null)),
+            parties = emptyList(), udharRecords = emptyList(), repayments = emptyList(),
+            upiReviews = emptyList(), settings = emptyList()
+        )
+        repository.restoreBackupSnapshot(legacy)
+        val restored = dao.all().single()
+        assertEquals("SUCCESS", restored.transactionStatus)
+        assertEquals("MANUAL", restored.source)
+        assertEquals(2_500L, restored.amountPaise)
     }
 
     @Test fun restoreFailureRollsBackAndPreservesExistingData() = runBlocking {

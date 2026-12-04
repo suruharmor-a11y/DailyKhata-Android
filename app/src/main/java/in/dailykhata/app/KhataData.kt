@@ -6,7 +6,7 @@ import androidx.room.migration.Migration
 import androidx.sqlite.db.SupportSQLiteDatabase
 import kotlinx.coroutines.flow.Flow
 
-@Entity(tableName = "transactions", indices = [Index(value = ["fingerprint"], unique = true)])
+@Entity(tableName = "transactions", indices = [Index(value = ["fingerprint"], unique = true), Index(value = ["reference"], unique = true), Index(value = ["transferGroupId"])])
 data class KhataTransaction(
     @PrimaryKey(autoGenerate = true) val id: Long = 0,
     val amountPaise: Long,
@@ -16,7 +16,13 @@ data class KhataTransaction(
     val note: String = "",
     val category: String = "OTHER",
     val createdAt: Long = System.currentTimeMillis(),
-    val fingerprint: String = ""
+    val fingerprint: String = "",
+    val reference: String? = null,
+    @ColumnInfo(defaultValue = "'SUCCESS'") val transactionStatus: String? = "SUCCESS",
+    val receiptUri: String? = null,
+    @ColumnInfo(defaultValue = "'MANUAL'") val source: String? = "MANUAL",
+    val businessReceipt: Boolean = false,
+    val transferGroupId: String? = null
 )
 
 @Entity(tableName = "parties", indices = [Index(value = ["name"]), Index(value = ["mobile"])])
@@ -134,7 +140,7 @@ interface KhataDao {
 
 @Database(
     entities = [KhataTransaction::class, Party::class, UdharRecord::class, Repayment::class, UpiReview::class, AppSetting::class],
-    version = 3,
+    version = 4,
     exportSchema = true
 )
 abstract class KhataDatabase : RoomDatabase() {
@@ -176,23 +182,39 @@ abstract class KhataDatabase : RoomDatabase() {
             }
         }
 
+        val MIGRATION_3_4: Migration = object : Migration(3, 4) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL("ALTER TABLE transactions ADD COLUMN reference TEXT")
+                db.execSQL("ALTER TABLE transactions ADD COLUMN transactionStatus TEXT DEFAULT 'SUCCESS'")
+                db.execSQL("ALTER TABLE transactions ADD COLUMN receiptUri TEXT")
+                db.execSQL("ALTER TABLE transactions ADD COLUMN source TEXT DEFAULT 'MANUAL'")
+                db.execSQL("ALTER TABLE transactions ADD COLUMN businessReceipt INTEGER NOT NULL DEFAULT 0")
+                db.execSQL("ALTER TABLE transactions ADD COLUMN transferGroupId TEXT")
+                db.execSQL("CREATE UNIQUE INDEX IF NOT EXISTS index_transactions_reference ON transactions(reference)")
+                db.execSQL("CREATE INDEX IF NOT EXISTS index_transactions_transferGroupId ON transactions(transferGroupId)")
+            }
+        }
+
         @Volatile private var instance: KhataDatabase? = null
         fun get(context: Context): KhataDatabase = instance ?: synchronized(this) {
             instance ?: Room.databaseBuilder(context.applicationContext, KhataDatabase::class.java, "dailykhata.db")
-                .addMigrations(MIGRATION_1_2, MIGRATION_2_3)
+                .addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4)
                 .build().also { instance = it }
         }
     }
 }
 
 object MoneyMath {
-    fun balance(rows: List<KhataTransaction>): Long = rows.fold(0L) { total, row ->
-        Math.addExact(total, when (row.kind) {
-            "INCOME", "UDHAR_TAKEN", "REPAYMENT_IN" -> row.amountPaise
-            "EXPENSE", "UDHAR_GIVEN", "REPAYMENT_OUT" -> -row.amountPaise
-            else -> 0L
-        })
-    }
+    fun balance(rows: List<KhataTransaction>): Long = rows.asSequence()
+        .filter { it.transactionStatus == "SUCCESS" }
+        .fold(0L) { total, row ->
+            Math.addExact(total, when (row.kind) {
+                "INCOME", "UDHAR_TAKEN", "REPAYMENT_IN", "TRANSFER_IN" -> row.amountPaise
+                "EXPENSE", "UDHAR_GIVEN", "REPAYMENT_OUT", "TRANSFER_OUT" -> -row.amountPaise
+                else -> 0L
+            })
+        }
     fun total(rows: List<KhataTransaction>, kind: String): Long =
-        rows.filter { it.kind == kind }.fold(0L) { total, row -> Math.addExact(total, row.amountPaise) }
+        rows.asSequence().filter { it.kind == kind && it.transactionStatus == "SUCCESS" }
+            .fold(0L) { total, row -> Math.addExact(total, row.amountPaise) }
 }
