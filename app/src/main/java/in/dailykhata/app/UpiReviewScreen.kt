@@ -15,7 +15,10 @@ import kotlinx.coroutines.launch
 
 @Composable
 fun UpiReviewScreen(dao: KhataDao, repository: KhataRepository, modifier: Modifier = Modifier) {
+    val context = androidx.compose.ui.platform.LocalContext.current
     val allReviews by dao.observeAllUpiReviews().collectAsStateWithLifecycle(emptyList())
+    val appSettings by dao.observeSettings().collectAsStateWithLifecycle(emptyList())
+    val speechEnabled = appSettings.firstOrNull { it.key == "speech_alerts" }?.value != "false"
     val scope = rememberCoroutineScope()
     var showHistory by remember { mutableStateOf(false) }
     var actionReview by remember { mutableStateOf<UpiReview?>(null) }
@@ -104,6 +107,7 @@ fun UpiReviewScreen(dao: KhataDao, repository: KhataRepository, modifier: Modifi
                             runCatching {
                                 repository.approveUpiReview(review.id, actionKind, paise, correctedParty)
                             }.onSuccess {
+                                if (speechEnabled) TransactionSpeech.speak(context = context, message = if (actionKind == "INCOME") "Income received ${paise / 100.0} rupees. ${correctedParty}" else "Expense paid ${paise / 100.0} rupees. ${correctedParty}")
                                 actionReview = null
                                 error = ""
                             }.onFailure {
