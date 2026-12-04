@@ -185,4 +185,6 @@
     <string name="credit_given_label">कुल उधार दिया: ₹%1$s</string>
     <string name="credit_taken_label">कुल उधार लिया: ₹%1$s</string>
     <string name="payment_amount_mode">भुगतान: ₹%1$.2f • %2$s</string>
+    <string name="speech_alerts">बोलकर लेन-देन अलर्ट</string>
+    <string name="speech_alerts_note">UPI लेन-देन की पुष्टि के बाद राशि और विवरण बोलकर सुनाएँ।</string>
 </resources>
