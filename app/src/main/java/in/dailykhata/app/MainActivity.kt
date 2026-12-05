@@ -1,5 +1,7 @@
 package com.dailykhata.app
 import android.os.Bundle
+import android.content.Intent
+import android.speech.RecognizerIntent
 import androidx.appcompat.app.AppCompatActivity
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
@@ -105,7 +107,7 @@ class MainActivity:AppCompatActivity() {
     "UPI Inbox"->UpiReviewScreen(dao,repository,Modifier.padding(pad))
     "Backup"->BackupRestoreScreen(repository,Modifier.padding(pad))
     "Settings"->SettingsScreen(onOpenBackup={page="Backup"},onOpenUpi={page="UPI Inbox"},onThemeChange={value->scope.launch{dao.putSetting(AppSetting("theme",value))}},onPinSaved=onPinSaved,modifier=Modifier.padding(pad))
-    else->Home(rows,udharRows,repaymentRows,Modifier.padding(pad),{edit=it;add=true},{scope.launch{dao.delete(it)}},{label,amount,kind->scope.launch{dao.insert(KhataTransaction(amountPaise=amount,kind=kind,paymentMode="CASH",party="",note=label,category="CUSTOM",createdAt=System.currentTimeMillis(),fingerprint=java.util.UUID.randomUUID().toString()))}},{target->page=target})
+    else->Home(rows,udharRows,repaymentRows,Modifier.padding(pad),{edit=it;add=true},{scope.launch{dao.delete(it)}},{label,amount,kind,mode->scope.launch{dao.insert(KhataTransaction(amountPaise=amount,kind=kind,paymentMode=mode,party="",note=label,category="CUSTOM",createdAt=System.currentTimeMillis(),fingerprint=java.util.UUID.randomUUID().toString()))}},{target->page=target})
    }
   }
  }
@@ -115,7 +117,7 @@ class MainActivity:AppCompatActivity() {
 @Composable fun Home(
  rows:List<KhataTransaction>, udharRows:List<UdharRecord>, repaymentRows:List<Repayment>,
  mod:Modifier, onEdit:(KhataTransaction)->Unit, onDelete:(KhataTransaction)->Unit,
- onQuickExpense:(String,Long,String)->Unit, onNavigate:(String)->Unit = {}
+ onQuickExpense:(String,Long,String,String)->Unit, onNavigate:(String)->Unit = {}
 ) {
  val context=LocalContext.current
  val prefs=remember(context){context.getSharedPreferences("dailykhata_home_tools",android.content.Context.MODE_PRIVATE)}
@@ -128,6 +130,44 @@ class MainActivity:AppCompatActivity() {
  var selectedItem by remember{mutableStateOf<String?>(null)}
  var quickAmount by remember{mutableStateOf("")}
  var quickKind by remember{mutableStateOf("EXPENSE")}
+ var voiceText by remember{mutableStateOf("")}
+ val voicePermission=rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()){granted->
+  if(granted){
+   val intent=Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH).apply{
+    putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL,RecognizerIntent.LANGUAGE_MODEL_FREE_FORM)
+    putExtra(RecognizerIntent.EXTRA_LANGUAGE,"hi-IN")
+    putExtra(RecognizerIntent.EXTRA_PROMPT,"लेन-देन बोलें")
+   }
+   runCatching{voiceLauncher.launch(intent)}
+  }
+ }
+ val voiceLauncher=rememberLauncherForActivityResult(ActivityResultContracts.StartActivityForResult()){result->
+  val spoken=result.data?.getStringArrayListExtra(RecognizerIntent.EXTRA_RESULTS)?.firstOrNull()
+  if(!spoken.isNullOrBlank()) voiceText=spoken
+ }
+ fun parseVoiceCommand(command:String){
+  val amountText=Regex("(?:₹|rs\\.?\\s*)?(\\d+(?:[.,]\\d{1,2})?)",RegexOption.IGNORE_CASE).find(command)?.groupValues?.get(1)?.replace(",",".")
+  val amount=amountText?.let{MoneyInput.parsePaise(it)}
+  if(amount==null||amount<=0L){android.widget.Toast.makeText(context,"रकम समझ नहीं आई",android.widget.Toast.LENGTH_SHORT).show();return}
+  val lower=command.lowercase(Locale.ROOT)
+  val kind=when{
+   lower.contains("मुझे उधार")||lower.contains("liya udhar")||lower.contains("उधार लिया")->"UDHAR_TAKEN"
+   lower.contains("udhar")||lower.contains("उधार")->"UDHAR_GIVEN"
+   lower.contains("आए")||lower.contains("मिले")||lower.contains("income")||lower.contains("जमा")->"INCOME"
+   else->"EXPENSE"
+  }
+  val mode=when{
+   lower.contains("phonepe")->"PHONEPE"
+   lower.contains("google pay")||lower.contains("gpay")->"GOOGLE_PAY"
+   lower.contains("paytm")->"PAYTM"
+   lower.contains("bhim")->"BHIM"
+   lower.contains("upi")->"UPI"
+   lower.contains("bank")->"BANK_TRANSFER"
+   else->"CASH"
+  }
+  onQuickExpense(command,amount,kind,mode)
+  voiceText=""
+ }
  val reminderPermission=rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()){granted->if(granted)ReminderNotifications.show(context,reminderText)}
  val zone=java.time.ZoneId.systemDefault()
  val today=java.time.LocalDate.now(zone)
@@ -144,9 +184,33 @@ class MainActivity:AppCompatActivity() {
  val navy=Color(0xFF06183D); val card=Color(0xFF102F68); val blue=Color(0xFF075DE0)
  val cyan=Color(0xFF20BFFF); val gold=Color(0xFFFFC94D)
  Column(mod.fillMaxSize().background(Brush.verticalGradient(listOf(Color(0xFF020B24),Color(0xFF06245A),Color(0xFF020B24)))).verticalScroll(rememberScrollState()).padding(horizontal=12.dp, vertical=10.dp)) {
-  Row(Modifier.fillMaxWidth(),verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.SpaceBetween) {
-   Column { Text("Your Ledger",style=MaterialTheme.typography.headlineMedium,color=Color.White,fontWeight=FontWeight.Bold); Text("Personal Finance • $today",style=MaterialTheme.typography.labelMedium,color=cyan) }
-   Text("₹",style=MaterialTheme.typography.headlineLarge,color=gold,fontWeight=FontWeight.ExtraBold)
+  Row(Modifier.fillMaxWidth(),verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.spacedBy(12.dp)) {
+   Image(painter=painterResource(id=R.drawable.dailykhata_logo),contentDescription="DailyKhata Logo",modifier=Modifier.size(58.dp))
+   Column(Modifier.weight(1f)) {
+    Text("DAILYK HATA".replace(" ",""),style=MaterialTheme.typography.titleLarge,color=Color.White,fontWeight=FontWeight.ExtraBold)
+    Text("LIVE SMART LEDGER",style=MaterialTheme.typography.labelMedium,color=gold,fontWeight=FontWeight.Bold)
+    Text("बोलकर हिसाब • Unified UPI + Cash + सामग्री खाता",style=MaterialTheme.typography.labelSmall,color=cyan)
+   }
+   Text("☼",style=MaterialTheme.typography.headlineLarge,color=gold,fontWeight=FontWeight.ExtraBold)
+  }
+  Card(Modifier.fillMaxWidth().padding(top=12.dp,bottom=8.dp),shape=RoundedCornerShape(24.dp),colors=CardDefaults.cardColors(containerColor=Color(0xFF132D58)),border=BorderStroke(1.dp,Color(0xFF8B78FF).copy(alpha=.8f)),elevation=CardDefaults.cardElevation(10.dp)) {
+   Column(Modifier.padding(16.dp),verticalArrangement=Arrangement.spacedBy(10.dp)) {
+    Row(verticalAlignment=Alignment.CenterVertically) {
+     Column(Modifier.weight(1f)) { Text("🎙️  Voice Ledger",color=Color.White,style=MaterialTheme.typography.titleLarge,fontWeight=FontWeight.Bold); Text("हिंदी में बोलें या लिखें — हिसाब अपने-आप तैयार करें",color=Color(0xFFBBD5FF),style=MaterialTheme.typography.bodySmall) }
+     Button(onClick={
+      if(android.os.Build.VERSION.SDK_INT>=23&&context.checkSelfPermission(android.Manifest.permission.RECORD_AUDIO)!=android.content.pm.PackageManager.PERMISSION_GRANTED) voicePermission.launch(android.Manifest.permission.RECORD_AUDIO)
+      else { val intent=Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH).apply{putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL,RecognizerIntent.LANGUAGE_MODEL_FREE_FORM);putExtra(RecognizerIntent.EXTRA_LANGUAGE,"hi-IN");putExtra(RecognizerIntent.EXTRA_PROMPT,"लेन-देन बोलें")};runCatching{voiceLauncher.launch(intent)} }
+     },colors=ButtonDefaults.buttonColors(containerColor=Color(0xFF7357E8))) { Text("🎤 बोलें") }
+    }
+    OutlinedTextField(value=voiceText,onValueChange={voiceText=it},modifier=Modifier.fillMaxWidth(),placeholder={Text("जैसे: बिस्किट 5 रुपये cash")},singleLine=true,colors=OutlinedTextFieldDefaults.colors(focusedTextColor=Color.White,unfocusedTextColor=Color.White,focusedBorderColor=Color(0xFF8D7BFF),unfocusedBorderColor=Color(0xFF5575A8),focusedPlaceholderColor=Color(0xFF9FB5D8),unfocusedPlaceholderColor=Color(0xFF9FB5D8)))
+    Button(onClick={parseVoiceCommand(voiceText)},enabled=voiceText.isNotBlank(),modifier=Modifier.fillMaxWidth(),colors=ButtonDefaults.buttonColors(containerColor=Color(0xFF12A88A))) { Text("लेन-देन सेव करें") }
+    Text("एक-टैप उदाहरण",color=Color(0xFFFFD36B),fontWeight=FontWeight.Bold)
+    Row(Modifier.horizontalScroll(rememberScrollState()),horizontalArrangement=Arrangement.spacedBy(7.dp)) {
+     listOf("बिस्किट 5 रुपये cash","Ankit UPI 500 रुपये","पेट्रोल cash 1000 रुपये","Rahul udhar 700 रुपये").forEach { sample ->
+      AssistChip(onClick={voiceText=sample},label={Text(sample)},colors=AssistChipDefaults.assistChipColors(labelColor=Color.White,containerColor=Color(0xFF254A7C)))
+     }
+    }
+   }
   }
   Card(Modifier.fillMaxWidth().padding(top=12.dp,bottom=10.dp),shape=RoundedCornerShape(26.dp),colors=CardDefaults.cardColors(containerColor=blue),border=BorderStroke(1.dp,cyan.copy(alpha=.8f)),elevation=CardDefaults.cardElevation(12.dp)) {
    Row(Modifier.fillMaxWidth().background(Brush.horizontalGradient(listOf(Color(0xFF0754C8),Color(0xFF087DEB),Color(0xFF063C9A)))).padding(18.dp),verticalAlignment=Alignment.CenterVertically) {
@@ -229,7 +293,7 @@ class MainActivity:AppCompatActivity() {
   }
  }
  if(showItemManager) AlertDialog(onDismissRequest={showItemManager=false},title={Text("कस्टम खर्च सूची")},text={Column{OutlinedTextField(newItem,{newItem=it},label={Text("नया आइटम")});itemNames.forEach{n->Row(verticalAlignment=Alignment.CenterVertically){Text(n,Modifier.weight(1f));TextButton(onClick={itemNames=itemNames.filterNot{it==n};prefs.edit().putStringSet("expense_items",itemNames.toSet()).apply()}){Text("हटाएँ")}}}}},confirmButton={TextButton(onClick={if(newItem.isNotBlank()){itemNames=(itemNames+newItem.trim()).distinct();prefs.edit().putStringSet("expense_items",itemNames.toSet()).apply()};newItem="";showItemManager=false}){Text("सेव")}})
- if(selectedItem!=null) AlertDialog(onDismissRequest={selectedItem=null},title={Text(if(quickKind=="EXPENSE")"खर्च की रकम" else "आय की रकम")},text={Column{SingleChoiceSegmentedButtonRow{SegmentedButton(selected=quickKind=="EXPENSE",onClick={quickKind="EXPENSE"},shape=SegmentedButtonDefaults.itemShape(0,2)){Text("खर्च")};SegmentedButton(selected=quickKind=="INCOME",onClick={quickKind="INCOME"},shape=SegmentedButtonDefaults.itemShape(1,2)){Text("आय")}};OutlinedTextField(quickAmount,{quickAmount=it},label={Text("रकम ₹")},keyboardOptions=KeyboardOptions(keyboardType=KeyboardType.Decimal))}},confirmButton={TextButton(onClick={val amount=MoneyInput.parsePaise(quickAmount);if(amount!=null&&amount>0L){onQuickExpense(selectedItem?:"खर्च",amount,quickKind);selectedItem=null;quickAmount=""}}){Text("सेव करें")}})
+ if(selectedItem!=null) AlertDialog(onDismissRequest={selectedItem=null},title={Text(if(quickKind=="EXPENSE")"खर्च की रकम" else "आय की रकम")},text={Column{SingleChoiceSegmentedButtonRow{SegmentedButton(selected=quickKind=="EXPENSE",onClick={quickKind="EXPENSE"},shape=SegmentedButtonDefaults.itemShape(0,2)){Text("खर्च")};SegmentedButton(selected=quickKind=="INCOME",onClick={quickKind="INCOME"},shape=SegmentedButtonDefaults.itemShape(1,2)){Text("आय")}};OutlinedTextField(quickAmount,{quickAmount=it},label={Text("रकम ₹")},keyboardOptions=KeyboardOptions(keyboardType=KeyboardType.Decimal))}},confirmButton={TextButton(onClick={val amount=MoneyInput.parsePaise(quickAmount);if(amount!=null&&amount>0L){onQuickExpense(selectedItem?:"खर्च",amount,quickKind,"CASH");selectedItem=null;quickAmount=""}}){Text("सेव करें")}})
  if(showReminderDialog) AlertDialog(onDismissRequest={showReminderDialog=false},title={Text("नया रिमाइंडर")},text={OutlinedTextField(reminderText,{reminderText=it},label={Text("काम / रिमाइंडर")})},confirmButton={TextButton(onClick={if(reminderText.isNotBlank()){reminders=reminders+reminderText.trim();prefs.edit().putStringSet("reminders",reminders.toSet()).apply();if(android.os.Build.VERSION.SDK_INT>=33&&context.checkSelfPermission(android.Manifest.permission.POST_NOTIFICATIONS)!=android.content.pm.PackageManager.PERMISSION_GRANTED)reminderPermission.launch(android.Manifest.permission.POST_NOTIFICATIONS) else ReminderNotifications.show(context,reminderText.trim())};reminderText="";showReminderDialog=false}){Text("जोड़ें")}})
 }
 @Composable fun Transactions(rows:List<KhataTransaction>,mod:Modifier,onEdit:(KhataTransaction)->Unit,onDelete:(KhataTransaction)->Unit) {
