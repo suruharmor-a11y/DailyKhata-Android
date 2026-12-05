@@ -131,16 +131,6 @@ class MainActivity:AppCompatActivity() {
  var quickAmount by remember{mutableStateOf("")}
  var quickKind by remember{mutableStateOf("EXPENSE")}
  var voiceText by remember{mutableStateOf("")}
- val voicePermission=rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()){granted->
-  if(granted){
-   val intent=Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH).apply{
-    putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL,RecognizerIntent.LANGUAGE_MODEL_FREE_FORM)
-    putExtra(RecognizerIntent.EXTRA_LANGUAGE,"hi-IN")
-    putExtra(RecognizerIntent.EXTRA_PROMPT,"लेन-देन बोलें")
-   }
-   runCatching{voiceLauncher.launch(intent)}
-  }
- }
  val voiceLauncher=rememberLauncherForActivityResult(ActivityResultContracts.StartActivityForResult()){result->
   val spoken=result.data?.getStringArrayListExtra(RecognizerIntent.EXTRA_RESULTS)?.firstOrNull()
   if(!spoken.isNullOrBlank()) voiceText=spoken
@@ -167,6 +157,16 @@ class MainActivity:AppCompatActivity() {
   }
   onQuickExpense(command,amount,kind,mode)
   voiceText=""
+ }
+ val voicePermission=rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()){granted->
+  if(granted){
+   val intent=Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH).apply{
+    putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL,RecognizerIntent.LANGUAGE_MODEL_FREE_FORM)
+    putExtra(RecognizerIntent.EXTRA_LANGUAGE,"hi-IN")
+    putExtra(RecognizerIntent.EXTRA_PROMPT,"लेन-देन बोलें")
+   }
+   runCatching{voiceLauncher.launch(intent)}
+  }
  }
  val reminderPermission=rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()){granted->if(granted)ReminderNotifications.show(context,reminderText)}
  val zone=java.time.ZoneId.systemDefault()
