@@ -185,7 +185,7 @@ class MainActivity:AppCompatActivity() {
  val cyan=Color(0xFF20BFFF); val gold=Color(0xFFFFC94D)
  Column(mod.fillMaxSize().background(Brush.verticalGradient(listOf(Color(0xFF020B24),Color(0xFF06245A),Color(0xFF020B24)))).verticalScroll(rememberScrollState()).padding(horizontal=12.dp, vertical=10.dp)) {
   Row(Modifier.fillMaxWidth(),verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.spacedBy(12.dp)) {
-   Image(painter=painterResource(id=R.drawable.dailykhata_launcher_fallback),contentDescription="DailyKhata Logo",modifier=Modifier.size(58.dp))
+   Image(painter=painterResource(id=R.drawable.ic_launcher_foreground),contentDescription="DailyKhata Logo",modifier=Modifier.size(58.dp))
    Column(Modifier.weight(1f)) {
     Text("DailyKhata",style=MaterialTheme.typography.titleLarge,color=Color.White,fontWeight=FontWeight.ExtraBold)
     Text("LIVE SMART LEDGER",style=MaterialTheme.typography.labelMedium,color=gold,fontWeight=FontWeight.Bold)
