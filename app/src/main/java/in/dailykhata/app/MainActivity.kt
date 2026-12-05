@@ -187,8 +187,9 @@ class MainActivity:AppCompatActivity() {
   Row(Modifier.fillMaxWidth(),verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.spacedBy(12.dp)) {
    Image(painter=painterResource(id=R.drawable.dailykhata_logo),contentDescription="DailyKhata Logo",modifier=Modifier.size(58.dp))
    Column(Modifier.weight(1f)) {
-    Text("DAILYK HATA".replace(" ",""),style=MaterialTheme.typography.titleLarge,color=Color.White,fontWeight=FontWeight.ExtraBold)
+    Text("DailyKhata",style=MaterialTheme.typography.titleLarge,color=Color.White,fontWeight=FontWeight.ExtraBold)
     Text("LIVE SMART LEDGER",style=MaterialTheme.typography.labelMedium,color=gold,fontWeight=FontWeight.Bold)
+    Text("Your Ledger • $today",style=MaterialTheme.typography.labelSmall,color=Color.White.copy(alpha=.85f))
     Text("बोलकर हिसाब • Unified UPI + Cash + सामग्री खाता",style=MaterialTheme.typography.labelSmall,color=cyan)
    }
    Text("☼",style=MaterialTheme.typography.headlineLarge,color=gold,fontWeight=FontWeight.ExtraBold)
