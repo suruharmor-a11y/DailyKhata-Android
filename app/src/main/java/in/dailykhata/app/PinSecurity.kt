@@ -35,7 +35,7 @@ import javax.crypto.SecretKeyFactory
 import javax.crypto.spec.GCMParameterSpec
 import javax.crypto.spec.PBEKeySpec
 
-class PinSecurity(context: Context) {
+class PinSecurity(context: Context, private val nowMillis: () -> Long = System::currentTimeMillis) {
     private val prefs = context.getSharedPreferences("dailykhata_security", Context.MODE_PRIVATE)
 
     fun hasPin(): Boolean = !prefs.getString("pin_hash", null).isNullOrBlank()
@@ -54,8 +54,7 @@ class PinSecurity(context: Context) {
 
     fun verifyPin(pin: String): Boolean {
         if (!hasPin() || !pin.matches(Regex("[0-9]{4,8}"))) return false
-        val now = System.currentTimeMillis()
-        if (now < prefs.getLong("pin_lock_until", 0L)) return false
+        if (nowMillis() < prefs.getLong("pin_lock_until", 0L)) return false
 
         val verified = runCatching {
             val salt = Base64.decode(prefs.getString("pin_salt", null), Base64.NO_WRAP)
@@ -68,6 +67,7 @@ class PinSecurity(context: Context) {
             return true
         }
 
+        val failedAt = nowMillis()
         val attempts = prefs.getInt("pin_failed_attempts", 0) + 1
         val cooldownMillis = when {
             attempts < 5 -> 0L
@@ -77,13 +77,13 @@ class PinSecurity(context: Context) {
             else -> 15 * 60_000L
         }
         prefs.edit().putInt("pin_failed_attempts", attempts)
-            .putLong("pin_lock_until", if (cooldownMillis > 0L) now + cooldownMillis else 0L)
-            .apply()
+            .putLong("pin_lock_until", if (cooldownMillis > 0L) failedAt + cooldownMillis else 0L)
+            .commit()
         return false
     }
 
     fun remainingPinLockMillis(): Long =
-        (prefs.getLong("pin_lock_until", 0L) - System.currentTimeMillis()).coerceAtLeast(0L)
+        (prefs.getLong("pin_lock_until", 0L) - nowMillis()).coerceAtLeast(0L)
 
     fun removePin() {
         prefs.edit()
