@@ -25,8 +25,8 @@ android {
  buildTypes {
   getByName("debug") {
    // Install beside any existing production/older debug app; never require uninstall or risk local data.
-   applicationIdSuffix = ".validation"
-   versionNameSuffix = "-validation"
+   applicationIdSuffix = ".enterprise"
+   versionNameSuffix = "-enterprise"
   }
   getByName("release") {
    signingConfig = signingConfigs.getByName("release")
