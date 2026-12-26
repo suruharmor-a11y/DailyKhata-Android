@@ -130,7 +130,7 @@ jobs:
           set -euo pipefail
           APK="app/build/outputs/apk/debug/app-debug.apk"
           APK_SIGNATURE="debug signing (validation only)"
-          APK_NAME="DailyKhata-Debug-Validation-APK.apk"
+          APK_NAME="DailyKhata-Enterprise-Install-APK.apk"
           if [ -s "app/build/outputs/apk/release/app-release.apk" ]; then
             APK="app/build/outputs/apk/release/app-release.apk"
             APK_SIGNATURE="verified (release signing)"
@@ -148,7 +148,7 @@ jobs:
           PACKAGE_INFO="$("$APKANALYZER" manifest application-id "$APK")"
           VERSION_NAME="$("$APKANALYZER" manifest version-name "$APK")"
           VERSION_CODE="$("$APKANALYZER" manifest version-code "$APK")"
-          EXPECTED_PACKAGE="com.dailykhata.app.validation"
+          EXPECTED_PACKAGE="com.dailykhata.app.enterprise"
           if [ -s "app/build/outputs/apk/release/app-release.apk" ]; then EXPECTED_PACKAGE="com.dailykhata.app"; fi
           test "$PACKAGE_INFO" = "$EXPECTED_PACKAGE"
           "$BUILD_TOOLS/apksigner" verify --verbose --print-certs "$APK"
@@ -198,7 +198,7 @@ jobs:
         with:
           name: DailyKhata-Android-Validation-APK
           path: |
-            release/DailyKhata-Debug-Validation-APK.apk
+            release/DailyKhata-Enterprise-Install-APK.apk
             release/BUILD-INFO.txt
             release/SHA256SUMS.txt
           if-no-files-found: error
