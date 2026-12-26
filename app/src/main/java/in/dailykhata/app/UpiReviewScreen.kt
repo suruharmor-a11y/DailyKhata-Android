@@ -37,8 +37,8 @@ fun UpiReviewScreen(dao: KhataDao, repository: KhataRepository, modifier: Modifi
         Text(stringResource(R.string.upi_review_note_long), color = MaterialTheme.colorScheme.onSurfaceVariant)
         Card(Modifier.fillMaxWidth(), colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant)) {
             Row(Modifier.fillMaxWidth().padding(14.dp), horizontalArrangement = Arrangement.SpaceBetween) {
-                Column { Text("कुल UPI सूचनाएँ", style = MaterialTheme.typography.labelMedium); Text("\${allReviews.size}", style = MaterialTheme.typography.titleLarge) }
-                Column { Text("जाँच बाकी", style = MaterialTheme.typography.labelMedium); Text("\${pendingReviews.size}", style = MaterialTheme.typography.titleLarge, color = MaterialTheme.colorScheme.primary) }
+                Column { Text("कुल UPI सूचनाएँ", style = MaterialTheme.typography.labelMedium); Text("${allReviews.size}", style = MaterialTheme.typography.titleLarge) }
+                Column { Text("जाँच बाकी", style = MaterialTheme.typography.labelMedium); Text("${pendingReviews.size}", style = MaterialTheme.typography.titleLarge, color = MaterialTheme.colorScheme.primary) }
                 Column { Text("कुल राशि", style = MaterialTheme.typography.labelMedium); Text("₹%.2f".format(pendingTotal / 100.0), style = MaterialTheme.typography.titleLarge) }
             }
         }
