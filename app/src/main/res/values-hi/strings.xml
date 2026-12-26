@@ -20,6 +20,7 @@
     <string name="nav_home">होम</string>
     <string name="nav_transactions">लेन-देन</string>
     <string name="nav_khata">पार्टियाँ</string>
+    <string name="nav_upi">UPI</string>
     <string name="nav_reports">रिपोर्ट</string>
     <string name="nav_settings">सेटिंग्स</string>
     <string name="home_title">आपका हिसाब</string>
@@ -70,7 +71,7 @@
     <string name="not_allowed">अभी अनुमति नहीं दी गई</string>
     <string name="change_permission">अनुमति सेटिंग बदलें</string>
     <string name="enable_notification_access">Notification Access चालू करें</string>
-    <string name="upi_notifications_note">UPI सूचनाएँ केवल Review Inbox में आएँगी। आपकी पुष्टि के बिना कोई लेन-देन सेव नहीं होगा।</string>
+    <string name="upi_notifications_note">सहायित भुगतान ऐप के नोटिफिकेशन एक ही UPI Inbox में आएँगे। लेजर में जोड़ने से पहले हर सूचना जाँचें।</string>
     <string name="upi_review_inbox">UPI समीक्षा इनबॉक्स</string>
     <string name="upi_review_note">UPI सूचनाएँ लेजर में जोड़ने से पहले समीक्षा की जाती हैं।</string>
     <string name="open_upi_inbox">UPI Inbox खोलें</string>
@@ -186,5 +187,5 @@
     <string name="credit_taken_label">कुल उधार लिया: ₹%1$s</string>
     <string name="payment_amount_mode">भुगतान: ₹%1$.2f • %2$s</string>
     <string name="speech_alerts">बोलकर लेन-देन अलर्ट</string>
-    <string name="speech_alerts_note">UPI लेन-देन की पुष्टि के बाद राशि और विवरण बोलकर सुनाएँ।</string>
+    <string name="speech_alerts_note">नया भुगतान ऐप नोटिफिकेशन आते ही हिंदी में राशि बोलकर सुनाएँ। लेजर में जोड़ने से पहले आपकी पुष्टि जरूरी है।</string>
 </resources>

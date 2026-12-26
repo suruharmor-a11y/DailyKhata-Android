@@ -26,17 +26,29 @@ fun UpiReviewScreen(dao: KhataDao, repository: KhataRepository, modifier: Modifi
     var correctedAmount by remember { mutableStateOf("") }
     var correctedParty by remember { mutableStateOf("") }
     var error by remember { mutableStateOf("") }
-    val visibleReviews = if (showHistory) allReviews.filter { it.status != "PENDING" } else allReviews.filter { it.status == "PENDING" }
+    var searchQuery by remember { mutableStateOf("") }
+    val pendingReviews = allReviews.filter { it.status == "PENDING" }
+    val pendingTotal = pendingReviews.sumOf { it.amountPaise }
+    val baseReviews = if (showHistory) allReviews.filter { it.status != "PENDING" } else pendingReviews
+    val visibleReviews = baseReviews.filter { review -> searchQuery.isBlank() || review.paymentApp.contains(searchQuery, ignoreCase = true) || review.counterparty.contains(searchQuery, ignoreCase = true) }
 
     Column(modifier.fillMaxSize().padding(12.dp)) {
         Text(stringResource(R.string.upi_confirm_inbox), style = MaterialTheme.typography.headlineSmall)
-        Text(stringResource(R.string.upi_review_note_long))
+        Text(stringResource(R.string.upi_review_note_long), color = MaterialTheme.colorScheme.onSurfaceVariant)
+        Card(Modifier.fillMaxWidth(), colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant)) {
+            Row(Modifier.fillMaxWidth().padding(14.dp), horizontalArrangement = Arrangement.SpaceBetween) {
+                Column { Text("कुल UPI सूचनाएँ", style = MaterialTheme.typography.labelMedium); Text("${allReviews.size}", style = MaterialTheme.typography.titleLarge) }
+                Column { Text("जाँच बाकी", style = MaterialTheme.typography.labelMedium); Text("${pendingReviews.size}", style = MaterialTheme.typography.titleLarge, color = MaterialTheme.colorScheme.primary) }
+                Column { Text("कुल राशि", style = MaterialTheme.typography.labelMedium); Text("₹%.2f".format(pendingTotal / 100.0), style = MaterialTheme.typography.titleLarge) }
+            }
+        }
+        OutlinedTextField(value = searchQuery, onValueChange = { searchQuery = it }, modifier = Modifier.fillMaxWidth(), singleLine = true, label = { Text("ऐप या पार्टी खोजें") })
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             FilterChip(selected = !showHistory, onClick = { showHistory = false }, label = { Text(stringResource(R.string.pending)) })
             FilterChip(selected = showHistory, onClick = { showHistory = true }, label = { Text(stringResource(R.string.history)) })
         }
         if (visibleReviews.isEmpty()) {
-            Text(if (showHistory) stringResource(R.string.no_settled_upi) else stringResource(R.string.no_pending_upi), modifier = Modifier.padding(16.dp))
+            Text(if (searchQuery.isNotBlank()) "कोई मिलान नहीं मिला।" else if (showHistory) stringResource(R.string.no_settled_upi) else stringResource(R.string.no_pending_upi), modifier = Modifier.padding(16.dp))
         }
         LazyColumn {
             items(visibleReviews, key = { it.id }) { review ->
@@ -107,7 +119,7 @@ fun UpiReviewScreen(dao: KhataDao, repository: KhataRepository, modifier: Modifi
                             runCatching {
                                 repository.approveUpiReview(review.id, actionKind, paise, correctedParty)
                             }.onSuccess {
-                                if (speechEnabled) TransactionSpeech.speak(context = context, message = if (actionKind == "INCOME") "Income received ${paise / 100.0} rupees. ${correctedParty}" else "Expense paid ${paise / 100.0} rupees. ${correctedParty}")
+                                if (speechEnabled) TransactionSpeech.speak(context = context, message = if (actionKind == "INCOME") "आय की पुष्टि हुई है। राशि ${paise / 100.0} रुपये। ${correctedParty}" else "खर्च की पुष्टि हुई है। राशि ${paise / 100.0} रुपये। ${correctedParty}")
                                 actionReview = null
                                 error = ""
                             }.onFailure {
