@@ -119,7 +119,7 @@ fun UpiReviewScreen(dao: KhataDao, repository: KhataRepository, modifier: Modifi
                             runCatching {
                                 repository.approveUpiReview(review.id, actionKind, paise, correctedParty)
                             }.onSuccess {
-                                if (speechEnabled) TransactionSpeech.speak(context = context, message = if (actionKind == "INCOME") "Income received ${paise / 100.0} rupees. ${correctedParty}" else "Expense paid ${paise / 100.0} rupees. ${correctedParty}")
+                                if (speechEnabled) TransactionSpeech.speak(context = context, message = if (actionKind == "INCOME") "आय की पुष्टि हुई है। राशि ${paise / 100.0} रुपये। ${correctedParty}" else "खर्च की पुष्टि हुई है। राशि ${paise / 100.0} रुपये। ${correctedParty}")
                                 actionReview = null
                                 error = ""
                             }.onFailure {
