@@ -59,22 +59,22 @@ class MainActivity:AppCompatActivity() {
  val udharRows by dao.observeAllUdhar().collectAsStateWithLifecycle(emptyList())
  val repaymentRows by dao.observeAllRepayments().collectAsStateWithLifecycle(emptyList())
  val settings by dao.observeSettings().collectAsStateWithLifecycle(emptyList())
- val selectedTheme = settings.firstOrNull { it.key == "theme" }?.value ?: "dark"
+ val selectedTheme = settings.firstOrNull { it.key == "theme" }?.value ?: "light"
  val useDarkTheme = when (selectedTheme) { "light" -> false; "system" -> isSystemInDarkTheme(); else -> true }
  val premiumColors = if (useDarkTheme) darkColorScheme(
-  primary=androidx.compose.ui.graphics.Color(0xFF28BFFF),
-  onPrimary=androidx.compose.ui.graphics.Color(0xFF101827),
-  secondary=androidx.compose.ui.graphics.Color(0xFFFFC84A),
-  background=androidx.compose.ui.graphics.Color(0xFF03102D),
-  surface=androidx.compose.ui.graphics.Color(0xFF092452),
-  surfaceVariant=androidx.compose.ui.graphics.Color(0xFF10366F)
- ) else lightColorScheme(
-  primary=androidx.compose.ui.graphics.Color(0xFF10213A),
+  primary=androidx.compose.ui.graphics.Color(0xFF3157D5),
   onPrimary=androidx.compose.ui.graphics.Color(0xFFFFFFFF),
-  secondary=androidx.compose.ui.graphics.Color(0xFFB8860B),
+  secondary=androidx.compose.ui.graphics.Color(0xFF0F9D8A),
   background=androidx.compose.ui.graphics.Color(0xFFF4F6FA),
   surface=androidx.compose.ui.graphics.Color(0xFFFFFFFF),
-  surfaceVariant=androidx.compose.ui.graphics.Color(0xFFE8EDF5)
+  surfaceVariant=androidx.compose.ui.graphics.Color(0xFFEAF0F8)
+ ) else lightColorScheme(
+  primary=androidx.compose.ui.graphics.Color(0xFF3157D5),
+  onPrimary=androidx.compose.ui.graphics.Color(0xFFFFFFFF),
+  secondary=androidx.compose.ui.graphics.Color(0xFF0F9D8A),
+  background=androidx.compose.ui.graphics.Color(0xFFF4F6FA),
+  surface=androidx.compose.ui.graphics.Color(0xFFFFFFFF),
+  surfaceVariant=androidx.compose.ui.graphics.Color(0xFFEAF0F8)
  )
  var add by remember { mutableStateOf(false) }; var page by remember { mutableStateOf("Home") }; var edit by remember { mutableStateOf<KhataTransaction?>(null) }
  MaterialTheme(colorScheme=premiumColors) {
@@ -89,10 +89,10 @@ class MainActivity:AppCompatActivity() {
       }
      }
     },
-    colors=TopAppBarDefaults.topAppBarColors(containerColor=Color(0xFF041735),titleContentColor=Color.White,navigationIconContentColor=Color.White)
+    colors=TopAppBarDefaults.topAppBarColors(containerColor=MaterialTheme.colorScheme.surface,titleContentColor=Color(0xFF172033),navigationIconContentColor=Color(0xFF172033))
    ) },
    floatingActionButton={FloatingActionButton(onClick={edit=null;add=true},containerColor=MaterialTheme.colorScheme.primary,contentColor=MaterialTheme.colorScheme.onPrimary){Text("+")}},
-   bottomBar={NavigationBar(containerColor=Color(0xFF041735),contentColor=Color.White){listOf("Home" to R.string.nav_home,"Transactions" to R.string.nav_transactions,"UPI Inbox" to R.string.nav_upi,"Khata" to R.string.nav_khata,"Reports" to R.string.nav_reports,"Settings" to R.string.nav_settings).forEach{(route,labelRes)->NavigationBarItem(selected=page==route,onClick={page=route},icon={ Icon(imageVector=when(route) { "Home" -> Icons.Filled.Home; "Transactions" -> Icons.Filled.ReceiptLong; "Khata" -> Icons.Filled.People; "UPI Inbox" -> Icons.Filled.Notifications; "Reports" -> Icons.Filled.Assessment; else -> Icons.Filled.Settings }, contentDescription=stringResource(labelRes)) },label={Text(stringResource(labelRes))},colors=NavigationBarItemDefaults.colors(selectedIconColor=MaterialTheme.colorScheme.primary,selectedTextColor=MaterialTheme.colorScheme.primary,indicatorColor=MaterialTheme.colorScheme.surfaceVariant))}}}
+   bottomBar={NavigationBar(containerColor=MaterialTheme.colorScheme.surface,contentColor=Color(0xFF172033)){listOf("Home" to R.string.nav_home,"Transactions" to R.string.nav_transactions,"UPI Inbox" to R.string.nav_upi,"Khata" to R.string.nav_khata,"Reports" to R.string.nav_reports,"Settings" to R.string.nav_settings).forEach{(route,labelRes)->NavigationBarItem(selected=page==route,onClick={page=route},icon={ Icon(imageVector=when(route) { "Home" -> Icons.Filled.Home; "Transactions" -> Icons.Filled.ReceiptLong; "Khata" -> Icons.Filled.People; "UPI Inbox" -> Icons.Filled.Notifications; "Reports" -> Icons.Filled.Assessment; else -> Icons.Filled.Settings }, contentDescription=stringResource(labelRes)) },label={Text(stringResource(labelRes))},colors=NavigationBarItemDefaults.colors(selectedIconColor=MaterialTheme.colorScheme.primary,selectedTextColor=MaterialTheme.colorScheme.primary,indicatorColor=MaterialTheme.colorScheme.surfaceVariant))}}}
   ){pad->
    when(page) {
     "Transactions"->Transactions(rows,Modifier.padding(pad),{edit=it;add=true},{scope.launch{dao.delete(it)}})
@@ -136,20 +136,20 @@ class MainActivity:AppCompatActivity() {
  val bankBalance=MoneyMath.balance(rows.filter{it.paymentMode=="BANK_TRANSFER"})
  val netBalance=MoneyMath.balance(rows)
  fun money(value:Long)="₹"+String.format(Locale.US,"%.2f",value/100.0)
- Column(mod.fillMaxSize().background(Brush.verticalGradient(listOf(Color(0xFF020B24),Color(0xFF08265D),Color(0xFF020B24)))).padding(14.dp)) {
+ Column(mod.fillMaxSize().background(MaterialTheme.colorScheme.background).padding(horizontal=18.dp, vertical=16.dp), verticalArrangement=Arrangement.spacedBy(10.dp)) {
   Text(stringResource(R.string.home_title),style=MaterialTheme.typography.headlineMedium)
-  Card(Modifier.fillMaxWidth().padding(vertical=6.dp),shape=RoundedCornerShape(24.dp),colors=CardDefaults.cardColors(containerColor=Color(0xFF0756B8)),elevation=CardDefaults.cardElevation(defaultElevation=10.dp)) {
+  Card(Modifier.fillMaxWidth().padding(vertical=4.dp),shape=RoundedCornerShape(24.dp),colors=CardDefaults.cardColors(containerColor=Color(0xFF263F9E)),elevation=CardDefaults.cardElevation(defaultElevation=2.dp)) {
    Column(Modifier.padding(16.dp)) {
-    Text(stringResource(R.string.net_balance),style=MaterialTheme.typography.titleMedium,color=MaterialTheme.colorScheme.onSurfaceVariant)
-    Text(money(netBalance),style=MaterialTheme.typography.headlineLarge,color=MaterialTheme.colorScheme.primary)
+    Text("TOTAL AVAILABLE BALANCE",style=MaterialTheme.typography.labelMedium,color=Color(0xFFD8E2FF))
+    Text(money(netBalance),style=MaterialTheme.typography.headlineLarge,color=Color.White)
    }
   }
   Row {
-   Card(Modifier.weight(1f).padding(4.dp),shape=RoundedCornerShape(18.dp),colors=CardDefaults.cardColors(containerColor=Color(0xFF0A2A60)),elevation=CardDefaults.cardElevation(defaultElevation=6.dp)){Column(Modifier.padding(12.dp)){Text(stringResource(R.string.total_income));Text(money(MoneyMath.total(rows,"INCOME"))) }}
+   Card(Modifier.weight(1f).padding(4.dp),shape=RoundedCornerShape(18.dp),colors=CardDefaults.cardColors(containerColor=MaterialTheme.colorScheme.surface),elevation=CardDefaults.cardElevation(defaultElevation=1.dp)){Column(Modifier.padding(12.dp)){Text(stringResource(R.string.total_income));Text(money(MoneyMath.total(rows,"INCOME"))) }}
    Card(Modifier.weight(1f).padding(4.dp)){Column(Modifier.padding(12.dp)){Text(stringResource(R.string.total_expense));Text(money(MoneyMath.total(rows,"EXPENSE"))) }}
   }
   Row {
-   Card(Modifier.weight(1f).padding(3.dp),shape=RoundedCornerShape(18.dp),colors=CardDefaults.cardColors(containerColor=Color(0xFF0A2A60)),elevation=CardDefaults.cardElevation(defaultElevation=6.dp)){Column(Modifier.padding(10.dp)){Text(stringResource(R.string.cash));Text(money(cashBalance),style=MaterialTheme.typography.titleMedium)}}
+   Card(Modifier.weight(1f).padding(3.dp),shape=RoundedCornerShape(18.dp),colors=CardDefaults.cardColors(containerColor=MaterialTheme.colorScheme.surface),elevation=CardDefaults.cardElevation(defaultElevation=1.dp)){Column(Modifier.padding(10.dp)){Text(stringResource(R.string.cash));Text(money(cashBalance),style=MaterialTheme.typography.titleMedium)}}
    Card(Modifier.weight(1f).padding(3.dp)){Column(Modifier.padding(10.dp)){Text(stringResource(R.string.upi));Text(money(upiBalance),style=MaterialTheme.typography.titleMedium)}}
    Card(Modifier.weight(1f).padding(3.dp)){Column(Modifier.padding(10.dp)){Text(stringResource(R.string.bank));Text(money(bankBalance),style=MaterialTheme.typography.titleMedium)}}
   }
@@ -162,7 +162,7 @@ class MainActivity:AppCompatActivity() {
   Text(stringResource(R.string.income_expense_summary,money(todaySummary.incomePaise),money(todaySummary.expensePaise)))
   Text(stringResource(R.string.month_summary,month.toString()),style=MaterialTheme.typography.titleMedium)
   Text(stringResource(R.string.income_expense_summary,money(monthSummary.incomePaise),money(monthSummary.expensePaise)))
-  Card(Modifier.fillMaxWidth().padding(vertical = 6.dp),shape=RoundedCornerShape(18.dp),colors=CardDefaults.cardColors(containerColor=Color(0xFF0B3475)),elevation=CardDefaults.cardElevation(defaultElevation=8.dp)) {
+  Card(Modifier.fillMaxWidth().padding(vertical = 6.dp),shape=RoundedCornerShape(18.dp),colors=CardDefaults.cardColors(containerColor=MaterialTheme.colorScheme.surface),elevation=CardDefaults.cardElevation(defaultElevation=1.dp)) {
    Column(Modifier.padding(12.dp)) {
     Text("मेरे काम / रिमाइंडर", style = MaterialTheme.typography.titleLarge)
     Text("अपने काम और याद रखने वाली बातें यहाँ रखें")

@@ -1,6 +1,8 @@
 package com.dailykhata.app
 
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.text.KeyboardOptions
@@ -32,10 +34,10 @@ fun UpiReviewScreen(dao: KhataDao, repository: KhataRepository, modifier: Modifi
     val baseReviews = if (showHistory) allReviews.filter { it.status != "PENDING" } else pendingReviews
     val visibleReviews = baseReviews.filter { review -> searchQuery.isBlank() || review.paymentApp.contains(searchQuery, ignoreCase = true) || review.counterparty.contains(searchQuery, ignoreCase = true) }
 
-    Column(modifier.fillMaxSize().padding(12.dp)) {
+    Column(modifier.fillMaxSize().background(MaterialTheme.colorScheme.background).padding(horizontal=18.dp, vertical=16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
         Text(stringResource(R.string.upi_confirm_inbox), style = MaterialTheme.typography.headlineSmall)
         Text(stringResource(R.string.upi_review_note_long), color = MaterialTheme.colorScheme.onSurfaceVariant)
-        Card(Modifier.fillMaxWidth(), colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant)) {
+        Card(Modifier.fillMaxWidth(), shape = RoundedCornerShape(20.dp), colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface), elevation = CardDefaults.cardElevation(defaultElevation = 1.dp)) {
             Row(Modifier.fillMaxWidth().padding(14.dp), horizontalArrangement = Arrangement.SpaceBetween) {
                 Column { Text("कुल UPI सूचनाएँ", style = MaterialTheme.typography.labelMedium); Text("${allReviews.size}", style = MaterialTheme.typography.titleLarge) }
                 Column { Text("जाँच बाकी", style = MaterialTheme.typography.labelMedium); Text("${pendingReviews.size}", style = MaterialTheme.typography.titleLarge, color = MaterialTheme.colorScheme.primary) }
@@ -52,9 +54,9 @@ fun UpiReviewScreen(dao: KhataDao, repository: KhataRepository, modifier: Modifi
         }
         LazyColumn {
             items(visibleReviews, key = { it.id }) { review ->
-                Card(Modifier.fillMaxWidth().padding(vertical = 5.dp)) {
+                Card(Modifier.fillMaxWidth().padding(vertical = 5.dp), shape = RoundedCornerShape(18.dp), elevation = CardDefaults.cardElevation(defaultElevation = 1.dp)) {
                     Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                        Text(review.paymentApp, style = MaterialTheme.typography.titleMedium)
+                        Text(review.paymentApp, style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.primary)
                         Text(stringResource(R.string.amount_label,"%.2f".format(review.amountPaise / 100.0)))
                         if (review.counterparty.isNotBlank()) Text(stringResource(R.string.details_label,review.counterparty))
                         Text(stringResource(R.string.date_label,java.text.SimpleDateFormat("dd-MM-yyyy HH:mm", java.util.Locale.getDefault()).format(java.util.Date(review.createdAt))))
