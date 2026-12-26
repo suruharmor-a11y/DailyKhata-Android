@@ -42,7 +42,7 @@ class UpiNotificationListener : NotificationListenerService() {
             else -> "UNKNOWN"
         }
         val safeCounterparty = title.replace(Regex("""[^\p{L}\p{N} ._-]"""), "").trim().take(60)
-        val fingerprintInput = "$pkg|\${sbn.key}|$amountPaise|$direction|\${sbn.postTime}"
+        val fingerprintInput = pkg + "|" + sbn.key + "|" + amountPaise + "|" + direction + "|" + sbn.postTime
         val fingerprint = MessageDigest.getInstance("SHA-256")
             .digest(fingerprintInput.toByteArray(Charsets.UTF_8))
             .joinToString("") { "%02x".format(it) }
