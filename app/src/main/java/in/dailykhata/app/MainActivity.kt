@@ -203,28 +203,34 @@ class MainActivity:AppCompatActivity() {
  val netBalance=MoneyMath.balance(rows)
  fun money(value:Long)="₹"+String.format(Locale.US,"%.2f",value/100.0)
  Column(mod.fillMaxSize().background(MaterialTheme.colorScheme.background).padding(horizontal=18.dp, vertical=16.dp), verticalArrangement=Arrangement.spacedBy(10.dp)) {
-  Text(stringResource(R.string.home_title),style=MaterialTheme.typography.headlineMedium)
-  Card(Modifier.fillMaxWidth().padding(vertical=4.dp),shape=RoundedCornerShape(24.dp),colors=CardDefaults.cardColors(containerColor=Color(0xFF263F9E)),elevation=CardDefaults.cardElevation(defaultElevation=2.dp)) {
-   Column(Modifier.padding(16.dp)) {
-    Text("TOTAL AVAILABLE BALANCE",style=MaterialTheme.typography.labelMedium,color=Color(0xFFD8E2FF))
-    Text(money(netBalance),style=MaterialTheme.typography.headlineLarge,color=Color.White)
+  val todayNet = todaySummary.incomePaise - todaySummary.expensePaise
+  val totalPaid = repaymentRows.sumOf { it.amountPaise }
+  Text("नमस्ते! आपका DailyKhata",style=MaterialTheme.typography.headlineSmall)
+  Text(java.time.format.DateTimeFormatter.ofPattern("dd MMMM yyyy, EEEE", Locale("hi", "IN")).format(today),style=MaterialTheme.typography.bodyMedium,color=MaterialTheme.colorScheme.onSurfaceVariant)
+  Row(horizontalArrangement=Arrangement.spacedBy(8.dp)) {
+   Card(Modifier.weight(1f),shape=RoundedCornerShape(18.dp),colors=CardDefaults.cardColors(containerColor=Color(0xFFE1F5E8))) { Column(Modifier.padding(12.dp)) { Text("आज की बिक्री / आय",color=Color(0xFF176B35)); Text(money(todaySummary.incomePaise),style=MaterialTheme.typography.titleLarge,color=Color(0xFF14532D)) } }
+   Card(Modifier.weight(1f),shape=RoundedCornerShape(18.dp),colors=CardDefaults.cardColors(containerColor=Color(0xFFFFE4E6))) { Column(Modifier.padding(12.dp)) { Text("आज का खर्च",color=Color(0xFF9F1239)); Text(money(todaySummary.expensePaise),style=MaterialTheme.typography.titleLarge,color=Color(0xFF9F1239)) } }
+  }
+  Row(horizontalArrangement=Arrangement.spacedBy(8.dp)) {
+   Card(Modifier.weight(1f),shape=RoundedCornerShape(18.dp),colors=CardDefaults.cardColors(containerColor=Color(0xFFDCEBFF))) { Column(Modifier.padding(12.dp)) { Text("आज की शुद्ध कमाई",color=Color(0xFF1E40AF)); Text(money(todayNet),style=MaterialTheme.typography.titleLarge,color=Color(0xFF1E3A8A)) } }
+   Card(Modifier.weight(1f),shape=RoundedCornerShape(18.dp),colors=CardDefaults.cardColors(containerColor=Color(0xFFFFF0CC))) { Column(Modifier.padding(12.dp)) { Text("कुल उधार लेना है",color=Color(0xFF92400E)); Text(money(receivable),style=MaterialTheme.typography.titleLarge,color=Color(0xFF78350F)) } }
+  }
+  Row(horizontalArrangement=Arrangement.spacedBy(8.dp)) {
+   Card(Modifier.weight(1f),shape=RoundedCornerShape(18.dp),colors=CardDefaults.cardColors(containerColor=Color(0xFFEDE3FF))) { Column(Modifier.padding(12.dp)) { Text("कुल भुगतान",color=Color(0xFF6B21A8)); Text(money(totalPaid),style=MaterialTheme.typography.titleLarge,color=Color(0xFF581C87)) } }
+   Card(Modifier.weight(1f),shape=RoundedCornerShape(18.dp),colors=CardDefaults.cardColors(containerColor=Color(0xFFDDF4FF))) { Column(Modifier.padding(12.dp)) { Text("उपलब्ध बैलेंस",color=Color(0xFF075985)); Text(money(netBalance),style=MaterialTheme.typography.titleLarge,color=Color(0xFF0C4A6E)) } }
+  }
+  Card(Modifier.fillMaxWidth(),shape=RoundedCornerShape(18.dp),colors=CardDefaults.cardColors(containerColor=MaterialTheme.colorScheme.surface),elevation=CardDefaults.cardElevation(defaultElevation=2.dp)) {
+   Column(Modifier.padding(12.dp)) {
+    Text("Cash • UPI • Bank",style=MaterialTheme.typography.titleMedium)
+    Row(horizontalArrangement=Arrangement.spacedBy(8.dp)) {
+     Column(Modifier.weight(1f)) { Text("Cash",color=MaterialTheme.colorScheme.onSurfaceVariant); Text(money(cashBalance),style=MaterialTheme.typography.titleMedium) }
+     Column(Modifier.weight(1f)) { Text("UPI",color=MaterialTheme.colorScheme.onSurfaceVariant); Text(money(upiBalance),style=MaterialTheme.typography.titleMedium) }
+     Column(Modifier.weight(1f)) { Text("Bank",color=MaterialTheme.colorScheme.onSurfaceVariant); Text(money(bankBalance),style=MaterialTheme.typography.titleMedium) }
+    }
+    Text("उधार दिया शेष: " + money(receivable) + "  •  उधार लिया शेष: " + money(payable),style=MaterialTheme.typography.bodySmall)
    }
   }
-  Row {
-   Card(Modifier.weight(1f).padding(4.dp),shape=RoundedCornerShape(18.dp),colors=CardDefaults.cardColors(containerColor=MaterialTheme.colorScheme.surface),elevation=CardDefaults.cardElevation(defaultElevation=1.dp)){Column(Modifier.padding(12.dp)){Text(stringResource(R.string.total_income));Text(money(MoneyMath.total(rows,"INCOME"))) }}
-   Card(Modifier.weight(1f).padding(4.dp)){Column(Modifier.padding(12.dp)){Text(stringResource(R.string.total_expense));Text(money(MoneyMath.total(rows,"EXPENSE"))) }}
-  }
-  Row {
-   Card(Modifier.weight(1f).padding(3.dp),shape=RoundedCornerShape(18.dp),colors=CardDefaults.cardColors(containerColor=MaterialTheme.colorScheme.surface),elevation=CardDefaults.cardElevation(defaultElevation=1.dp)){Column(Modifier.padding(10.dp)){Text(stringResource(R.string.cash));Text(money(cashBalance),style=MaterialTheme.typography.titleMedium)}}
-   Card(Modifier.weight(1f).padding(3.dp)){Column(Modifier.padding(10.dp)){Text(stringResource(R.string.upi));Text(money(upiBalance),style=MaterialTheme.typography.titleMedium)}}
-   Card(Modifier.weight(1f).padding(3.dp)){Column(Modifier.padding(10.dp)){Text(stringResource(R.string.bank));Text(money(bankBalance),style=MaterialTheme.typography.titleMedium)}}
-  }
-  Row {
-   Card(Modifier.weight(1f).padding(4.dp)){Column(Modifier.padding(10.dp)){Text(stringResource(R.string.udhar_given_remaining));Text(money(receivable))}}
-   Card(Modifier.weight(1f).padding(4.dp)){Column(Modifier.padding(10.dp)){Text(stringResource(R.string.udhar_taken_remaining));Text(money(payable))}}
-  }
-  Card(Modifier.fillMaxWidth().padding(4.dp),shape=RoundedCornerShape(18.dp),colors=CardDefaults.cardColors(containerColor=Color(0xFF0A2A60)),elevation=CardDefaults.cardElevation(defaultElevation=6.dp)){Column(Modifier.padding(12.dp)){Text(stringResource(R.string.total_outstanding));Text(money(receivable+payable),style=MaterialTheme.typography.headlineSmall);Text(stringResource(R.string.net_status,money(receivable-payable)))}}
-  Text(stringResource(R.string.today_summary,today.toString()),style=MaterialTheme.typography.titleLarge)
+  Text("आज और इस महीने का हिसाब",style=MaterialTheme.typography.titleLarge)
   Text(stringResource(R.string.income_expense_summary,money(todaySummary.incomePaise),money(todaySummary.expensePaise)))
   Text(stringResource(R.string.month_summary,month.toString()),style=MaterialTheme.typography.titleMedium)
   Text(stringResource(R.string.income_expense_summary,money(monthSummary.incomePaise),money(monthSummary.expensePaise)))
