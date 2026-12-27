@@ -42,12 +42,18 @@ object UpiNotificationParser {
             outgoing.containsMatchIn(visibleText) -> "OUT"
             else -> "UNKNOWN"
         }
-        val counterparty = partyPatterns.firstNotNullOfOrNull { pattern ->
-            pattern.find(visibleText)?.groupValues?.getOrNull(1)
-                ?.replace(Regex("""\s+"""), " ")?.trim()?.takeIf { candidate ->
-                    candidate.isNotBlank() && !candidate.equals(paymentApp, ignoreCase = true)
-                }
-        }.orEmpty().take(60)
+        // Parse each notification field separately so an app title (e.g. "PhonePe")
+        // cannot be accidentally prefixed to a payer name from the message body.
+        val counterparty = texts.asSequence()
+            .map(String::trim)
+            .filter(String::isNotEmpty)
+            .flatMap { field -> partyPatterns.asSequence().mapNotNull { pattern ->
+                pattern.find(field)?.groupValues?.getOrNull(1)
+            } }
+            .map { it.replace(Regex("""\s+"""), " ").trim() }
+            .firstOrNull { candidate ->
+                candidate.isNotBlank() && !candidate.equals(paymentApp, ignoreCase = true)
+            }.orEmpty().take(60)
 
         return ParsedUpiNotification(paise, direction, counterparty)
     }
