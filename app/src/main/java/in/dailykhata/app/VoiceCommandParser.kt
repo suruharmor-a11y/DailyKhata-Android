@@ -17,6 +17,7 @@ object VoiceCommandParser {
         val kind = when {
             listOf("उधार दिया", "उधार दे दिया", "उधार दिए", "udhar diya").any(lower::contains) -> "UDHAR_GIVEN"
             listOf("उधार लिया", "उधार ले लिया", "udhar liya").any(lower::contains) -> "UDHAR_TAKEN"
+            (lower.startsWith("मैंने") || lower.startsWith("maine")) && listOf("भुगतान किया", "पेमेंट किया", "जमा किया", "वापस किया").any(lower::contains) -> "REPAYMENT_OUT"
             lower.contains("ने") && listOf("भुगतान किया", "पेमेंट किया", "जमा किया", "वापस किया").any(lower::contains) -> "REPAYMENT_IN"
             listOf("खर्च", "खरीदा", "पेमेंट किया", "भुगतान किया", "expense").any(lower::contains) -> "EXPENSE"
             listOf("आय", "कमाई", "बिक्री", "प्राप्त हुआ", "मिला", "income", "sale").any(lower::contains) -> "INCOME"
@@ -33,7 +34,7 @@ object VoiceCommandParser {
             paymentMode = "CASH",
             party = if (kind.startsWith("UDHAR")) cleaned else "",
             note = spoken,
-            category = if (kind == "EXPENSE") "VOICE_EXPENSE" else if (kind == "REPAYMENT_IN") "VOICE_REPAYMENT" else "VOICE_ENTRY",
+            category = if (kind == "EXPENSE") "VOICE_EXPENSE" else if (kind == "REPAYMENT_IN" || kind == "REPAYMENT_OUT") "VOICE_REPAYMENT" else "VOICE_ENTRY",
             fingerprint = java.util.UUID.randomUUID().toString()
         )
     }
