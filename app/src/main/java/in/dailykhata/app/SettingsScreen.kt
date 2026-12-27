@@ -67,6 +67,7 @@ fun SettingsScreen(onOpenBackup: () -> Unit, onOpenUpi: () -> Unit, onThemeChang
         var cloudOtp by remember { mutableStateOf("") }
         var otpRequested by remember { mutableStateOf(false) }
         var cloudBusy by remember { mutableStateOf(false) }
+        var pendingCloudRestore by remember { mutableStateOf<BackupSnapshot?>(null) }
         var cloudMessage by remember { mutableStateOf("मोबाइल नंबर से सुरक्षित लॉगिन और क्लाउड बैकअप") }
         Card(Modifier.fillMaxWidth()) {
             Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -142,6 +143,15 @@ fun SettingsScreen(onOpenBackup: () -> Unit, onOpenUpi: () -> Unit, onThemeChang
                             cloudBusy = false
                         }
                     }, modifier = Modifier.fillMaxWidth()) { Text(if (cloudBusy) "सिंक हो रहा है…" else "अभी क्लाउड बैकअप करें") }
+                    OutlinedButton(enabled = !cloudBusy, onClick = {
+                        cloudBusy = true
+                        settingsScope.launch {
+                            runCatching { cloud.downloadBackupSnapshot() }
+                                .onSuccess { snapshot -> pendingCloudRestore = snapshot; cloudMessage = "क्लाउड बैकअप मिला। Restore से पहले विवरण जाँचें।" }
+                                .onFailure { cloudMessage = it.message ?: "क्लाउड बैकअप डाउनलोड नहीं हुआ" }
+                            cloudBusy = false
+                        }
+                    }, modifier = Modifier.fillMaxWidth()) { Text(if (cloudBusy) "डाउनलोड हो रहा है…" else "क्लाउड बैकअप डाउनलोड / Restore") }
                     OutlinedButton(onClick = { cloud.signOut(); cloudLoggedIn = false; otpRequested = false; cloudOtp = ""; cloudMessage = "लॉगआउट हो गया" }, modifier = Modifier.fillMaxWidth()) { Text("लॉगआउट") }
                 }
                 Text(cloudMessage, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.primary)
