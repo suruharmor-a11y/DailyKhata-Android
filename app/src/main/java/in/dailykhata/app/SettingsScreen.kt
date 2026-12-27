@@ -157,6 +157,27 @@ fun SettingsScreen(onOpenBackup: () -> Unit, onOpenUpi: () -> Unit, onThemeChang
                 Text(cloudMessage, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.primary)
             }
         }
+        pendingCloudRestore?.let { snapshot ->
+            AlertDialog(
+                onDismissRequest = { pendingCloudRestore = null },
+                title = { Text("क्लाउड बैकअप Restore करें?") },
+                text = {
+                    Text("यह इस फोन का मौजूदा DailyKhata डेटा बदल देगा। बैकअप में " + snapshot.transactions.size + " लेन-देन, " + snapshot.parties.size + " ग्राहक, " + snapshot.udharRecords.size + " उधार और " + snapshot.repayments.size + " भुगतान हैं। आगे बढ़ने से पहले अपने मौजूदा डेटा का अलग Backup बना लें।")
+                },
+                confirmButton = {
+                    TextButton(onClick = {
+                        cloudBusy = true
+                        settingsScope.launch {
+                            runCatching { KhataRepository(KhataDatabase.get(context)).restoreBackupSnapshot(snapshot) }
+                                .onSuccess { cloudMessage = "क्लाउड बैकअप Restore सफल हुआ"; pendingCloudRestore = null }
+                                .onFailure { cloudMessage = it.message ?: "क्लाउड Restore असफल हुआ" }
+                            cloudBusy = false
+                        }
+                    }, enabled = !cloudBusy) { Text("मौजूदा डेटा बदलकर Restore करें") }
+                },
+                dismissButton = { TextButton(onClick = { pendingCloudRestore = null }) { Text("रद्द करें") } }
+            )
+        }
         Card(Modifier.fillMaxWidth()) {
             Row(Modifier.fillMaxWidth().padding(14.dp), horizontalArrangement = Arrangement.SpaceBetween) {
                 Column(Modifier.weight(1f)) { Text(stringResource(R.string.speech_alerts), style = MaterialTheme.typography.titleMedium); Text(stringResource(R.string.speech_alerts_note), style = MaterialTheme.typography.bodySmall) }
