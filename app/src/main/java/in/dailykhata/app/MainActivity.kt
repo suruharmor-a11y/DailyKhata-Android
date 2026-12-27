@@ -59,22 +59,27 @@ class MainActivity:AppCompatActivity() {
  val udharRows by dao.observeAllUdhar().collectAsStateWithLifecycle(emptyList())
  val repaymentRows by dao.observeAllRepayments().collectAsStateWithLifecycle(emptyList())
  val settings by dao.observeSettings().collectAsStateWithLifecycle(emptyList())
- val selectedTheme = settings.firstOrNull { it.key == "theme" }?.value ?: "light"
+ val selectedTheme = settings.firstOrNull { it.key == "theme" }?.value ?: "dark"
  val useDarkTheme = when (selectedTheme) { "light" -> false; "system" -> isSystemInDarkTheme(); else -> true }
  val premiumColors = if (useDarkTheme) darkColorScheme(
-  primary=androidx.compose.ui.graphics.Color(0xFF3157D5),
-  onPrimary=androidx.compose.ui.graphics.Color(0xFFFFFFFF),
-  secondary=androidx.compose.ui.graphics.Color(0xFF0F9D8A),
-  background=androidx.compose.ui.graphics.Color(0xFFF4F6FA),
-  surface=androidx.compose.ui.graphics.Color(0xFFFFFFFF),
-  surfaceVariant=androidx.compose.ui.graphics.Color(0xFFEAF0F8)
+  primary=Color(0xFF83A9FF),
+  onPrimary=Color(0xFF07152D),
+  secondary=Color(0xFF35D6C2),
+  onSecondary=Color(0xFF00211D),
+  background=Color(0xFF080F1E),
+  onBackground=Color(0xFFF4F7FF),
+  surface=Color(0xFF111D32),
+  onSurface=Color(0xFFF4F7FF),
+  surfaceVariant=Color(0xFF1B2A45),
+  onSurfaceVariant=Color(0xFFB7C4DA),
+  outline=Color(0xFF3A4B68)
  ) else lightColorScheme(
-  primary=androidx.compose.ui.graphics.Color(0xFF3157D5),
-  onPrimary=androidx.compose.ui.graphics.Color(0xFFFFFFFF),
-  secondary=androidx.compose.ui.graphics.Color(0xFF0F9D8A),
-  background=androidx.compose.ui.graphics.Color(0xFFF4F6FA),
-  surface=androidx.compose.ui.graphics.Color(0xFFFFFFFF),
-  surfaceVariant=androidx.compose.ui.graphics.Color(0xFFEAF0F8)
+  primary=Color(0xFF3157D5),
+  onPrimary=Color(0xFFFFFFFF),
+  secondary=Color(0xFF0F9D8A),
+  background=Color(0xFFF4F6FA),
+  surface=Color(0xFFFFFFFF),
+  surfaceVariant=Color(0xFFEAF0F8)
  )
  var add by remember { mutableStateOf(false) }; var page by remember { mutableStateOf("Home") }; var edit by remember { mutableStateOf<KhataTransaction?>(null) }
  val voiceLauncher = rememberLauncherForActivityResult(ActivityResultContracts.StartActivityForResult()) { result ->
@@ -107,13 +112,13 @@ class MainActivity:AppCompatActivity() {
       }
      }
     },
-    colors=TopAppBarDefaults.topAppBarColors(containerColor=MaterialTheme.colorScheme.surface,titleContentColor=Color(0xFF172033),navigationIconContentColor=Color(0xFF172033))
+    colors=TopAppBarDefaults.topAppBarColors(containerColor=MaterialTheme.colorScheme.surface,titleContentColor=MaterialTheme.colorScheme.onSurface,navigationIconContentColor=MaterialTheme.colorScheme.onSurface)
    ) },
    floatingActionButton={Column(verticalArrangement=Arrangement.spacedBy(10.dp),horizontalAlignment=Alignment.End) {
     SmallFloatingActionButton(onClick={voicePermission.launch(android.Manifest.permission.RECORD_AUDIO)},containerColor=Color(0xFF0F9D8A),contentColor=Color.White) { Text("🎙") }
     FloatingActionButton(onClick={edit=null;add=true},containerColor=MaterialTheme.colorScheme.primary,contentColor=MaterialTheme.colorScheme.onPrimary){Text("+")}
    }},
-   bottomBar={NavigationBar(containerColor=MaterialTheme.colorScheme.surface,contentColor=Color(0xFF172033)){listOf("Home" to R.string.nav_home,"Transactions" to R.string.nav_transactions,"UPI Inbox" to R.string.nav_upi,"Khata" to R.string.nav_khata,"Reports" to R.string.nav_reports,"Settings" to R.string.nav_settings).forEach{(route,labelRes)->NavigationBarItem(selected=page==route,onClick={page=route},icon={ Icon(imageVector=when(route) { "Home" -> Icons.Filled.Home; "Transactions" -> Icons.Filled.ReceiptLong; "Khata" -> Icons.Filled.People; "UPI Inbox" -> Icons.Filled.Notifications; "Reports" -> Icons.Filled.Assessment; else -> Icons.Filled.Settings }, contentDescription=stringResource(labelRes)) },label={Text(stringResource(labelRes))},colors=NavigationBarItemDefaults.colors(selectedIconColor=MaterialTheme.colorScheme.primary,selectedTextColor=MaterialTheme.colorScheme.primary,indicatorColor=MaterialTheme.colorScheme.surfaceVariant))}}}
+   bottomBar={NavigationBar(containerColor=MaterialTheme.colorScheme.surface,contentColor=MaterialTheme.colorScheme.onSurface){listOf("Home" to R.string.nav_home,"Transactions" to R.string.nav_transactions,"UPI Inbox" to R.string.nav_upi,"Khata" to R.string.nav_khata,"Reports" to R.string.nav_reports,"Settings" to R.string.nav_settings).forEach{(route,labelRes)->NavigationBarItem(selected=page==route,onClick={page=route},icon={ Icon(imageVector=when(route) { "Home" -> Icons.Filled.Home; "Transactions" -> Icons.Filled.ReceiptLong; "Khata" -> Icons.Filled.People; "UPI Inbox" -> Icons.Filled.Notifications; "Reports" -> Icons.Filled.Assessment; else -> Icons.Filled.Settings }, contentDescription=stringResource(labelRes)) },label={Text(stringResource(labelRes))},colors=NavigationBarItemDefaults.colors(selectedIconColor=MaterialTheme.colorScheme.primary,selectedTextColor=MaterialTheme.colorScheme.primary,indicatorColor=MaterialTheme.colorScheme.surfaceVariant))}}}
   ){pad->
    when(page) {
     "Transactions"->Transactions(rows,Modifier.padding(pad),{edit=it;add=true},{scope.launch{dao.delete(it)}})
