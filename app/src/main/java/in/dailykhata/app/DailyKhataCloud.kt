@@ -52,6 +52,19 @@ class DailyKhataCloud(private val context:Context) {
         "मोबाइल नंबर से लॉगिन सफल: $normalized"
     }
 
+    suspend fun downloadBackupSnapshot():BackupSnapshot=withContext(Dispatchers.IO){
+        val token=prefs.getString("access_token",null) ?: error("पहले मोबाइल नंबर से लॉगिन करें")
+        val uid=prefs.getString("user_id",null) ?: error("सेशन उपलब्ध नहीं")
+        require(uid.matches(Regex("[0-9a-fA-F-]{36}"))) { "क्लाउड उपयोगकर्ता पहचान अमान्य है" }
+        val response=request("GET","/rest/v1/user_backups?select=payload&user_id=eq.$uid&limit=1",null,token)
+        val rows=org.json.JSONArray(response)
+        require(rows.length()>0) { "इस खाते के लिए क्लाउड बैकअप उपलब्ध नहीं है" }
+        val payload=rows.getJSONObject(0).optJSONObject("payload") ?: error("क्लाउड बैकअप डेटा अमान्य है")
+        val snapshot=requireNotNull(gson.fromJson(payload.toString(),BackupSnapshot::class.java)) { "क्लाउड बैकअप खाली है" }
+        snapshot.validate()
+        snapshot
+    }
+
     suspend fun sync(repository:KhataRepository):String=withContext(Dispatchers.IO){
         val token=prefs.getString("access_token",null) ?: error("पहले मोबाइल नंबर से लॉगिन करें")
         val uid=prefs.getString("user_id",null) ?: error("सेशन उपलब्ध नहीं")
