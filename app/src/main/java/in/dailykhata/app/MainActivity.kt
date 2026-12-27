@@ -108,7 +108,7 @@ class MainActivity:AppCompatActivity() {
   Scaffold(
    containerColor=MaterialTheme.colorScheme.background,
    topBar={ TopAppBar(
-    title={Row(verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.spacedBy(8.dp)) { Image(painter=painterResource(R.drawable.dailykhata_logo_vector),contentDescription="Daily Khata logo",modifier=Modifier.size(42.dp)); Column { Text("DAILY KHATA",style=MaterialTheme.typography.titleLarge); Text("SMART LEDGER • UPI ALERTS",style=MaterialTheme.typography.labelSmall,color=MaterialTheme.colorScheme.onSurfaceVariant) } }},
+    title={Row(verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.spacedBy(8.dp)) { Image(painter=painterResource(R.drawable.dailykhata_logo_vector),contentDescription="Daily Khata logo",modifier=Modifier.size(42.dp)); Column { Text("DailyKhata Pro",style=MaterialTheme.typography.titleLarge); Text("BUSINESS & PERSONAL ACCOUNTING",style=MaterialTheme.typography.labelSmall,color=MaterialTheme.colorScheme.onSurfaceVariant) } }},
     navigationIcon={
      if (page in setOf("Udhar","Ledger","Backup")) {
       IconButton(onClick={page=if(page=="Udhar"||page=="Ledger") "Khata" else "Settings"}) {
@@ -226,8 +226,26 @@ class MainActivity:AppCompatActivity() {
  Column(mod.fillMaxSize().background(MaterialTheme.colorScheme.background).padding(horizontal=18.dp, vertical=16.dp), verticalArrangement=Arrangement.spacedBy(10.dp)) {
   val todayNet = todaySummary.incomePaise - todaySummary.expensePaise
   val totalPaid = repaymentRows.sumOf { it.amountPaise }
-  Text("नमस्ते! आपका DailyKhata",style=MaterialTheme.typography.headlineSmall)
-  Text(java.time.format.DateTimeFormatter.ofPattern("dd MMMM yyyy, EEEE", Locale("hi", "IN")).format(today),style=MaterialTheme.typography.bodyMedium,color=MaterialTheme.colorScheme.onSurfaceVariant)
+  Card(
+   Modifier.fillMaxWidth(),
+   shape=RoundedCornerShape(24.dp),
+   colors=CardDefaults.cardColors(containerColor=Color(0xFF123F91)),
+   elevation=CardDefaults.cardElevation(defaultElevation=5.dp)
+  ) {
+   Row(
+    Modifier.fillMaxWidth().background(Brush.linearGradient(listOf(Color(0xFF123F91), Color(0xFF2477E8)))).padding(18.dp),
+    verticalAlignment=Alignment.CenterVertically,
+    horizontalArrangement=Arrangement.SpaceBetween
+   ) {
+    Column(Modifier.weight(1f), verticalArrangement=Arrangement.spacedBy(5.dp)) {
+     Text("DAILYK HATA PRO", style=MaterialTheme.typography.labelLarge, color=Color.White)
+     Text("नमस्ते! आपका अपना डिजिटल खाता", style=MaterialTheme.typography.titleLarge, color=Color.White)
+     Text(java.time.format.DateTimeFormatter.ofPattern("dd MMMM yyyy, EEEE", Locale("hi", "IN")).format(today), style=MaterialTheme.typography.bodySmall, color=Color(0xFFE3EEFF))
+     Text("Business & Personal Accounting", style=MaterialTheme.typography.labelMedium, color=Color(0xFFE3EEFF))
+    }
+    Text("₹", style=MaterialTheme.typography.displayMedium, color=Color.White)
+   }
+  }
   Row(horizontalArrangement=Arrangement.spacedBy(8.dp)) {
    Card(Modifier.weight(1f),shape=RoundedCornerShape(18.dp),colors=CardDefaults.cardColors(containerColor=Color(0xFFE1F5E8))) { Column(Modifier.padding(12.dp)) { Text("आज की बिक्री / आय",color=Color(0xFF176B35)); Text(money(todaySummary.incomePaise),style=MaterialTheme.typography.titleLarge,color=Color(0xFF14532D)) } }
    Card(Modifier.weight(1f),shape=RoundedCornerShape(18.dp),colors=CardDefaults.cardColors(containerColor=Color(0xFFFFE4E6))) { Column(Modifier.padding(12.dp)) { Text("आज का खर्च",color=Color(0xFF9F1239)); Text(money(todaySummary.expensePaise),style=MaterialTheme.typography.titleLarge,color=Color(0xFF9F1239)) } }
