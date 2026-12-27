@@ -59,8 +59,9 @@ class UpiNotificationListener : NotificationListenerService() {
                         .firstOrNull { it.key == "speech_alerts" }?.value != "false"
                     if (speechEnabled) {
                         val rupees = amount.stripTrailingZeros().toPlainString()
+                        val payerText = safeCounterparty.takeIf { it.isNotBlank() }?.let { "$it से " }.orEmpty()
                         val message = when (direction) {
-                            "IN" -> "$app पर $rupees रुपये प्राप्त होने का नोटिफिकेशन आया है। बैंक खाते में पुष्टि करें।"
+                            "IN" -> "$payerText$app पर $rupees रुपये प्राप्त होने का नोटिफिकेशन आया है। बैंक खाते में पुष्टि करें।"
                             "OUT" -> "$app से $rupees रुपये का भुगतान भेजने का नोटिफिकेशन आया है। बैंक खाते में पुष्टि करें।"
                             else -> "$app पर $rupees रुपये का UPI नोटिफिकेशन आया है। कृपया जाँच करें।"
                         }
