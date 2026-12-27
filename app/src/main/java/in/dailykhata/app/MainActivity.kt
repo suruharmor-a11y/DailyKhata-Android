@@ -140,7 +140,7 @@ class MainActivity:AppCompatActivity() {
  if(add) EntryDialog(edit,{add=false}){item->scope.launch{if(item.id==0L)dao.insert(item.copy(fingerprint=item.fingerprint.ifBlank { java.util.UUID.randomUUID().toString() }))else dao.update(item)};add=false}
  voiceUdharDraft?.let { draft ->
   val matchedParty = partyRows.singleOrNull { it.name.trim().equals(draft.party.trim(), ignoreCase = true) }
-  val matchedOpenUdhar = if (draft.kind == "REPAYMENT_IN" && matchedParty != null) {
+  val matchedOpenUdhar = if (draft.kind in setOf("REPAYMENT_IN", "REPAYMENT_OUT") && matchedParty != null) {
    val open = udharRows.filter { record ->
     record.partyId == matchedParty.id && record.kind == (if (draft.kind == "REPAYMENT_IN") "UDHAR_GIVEN" else "UDHAR_TAKEN") &&
      (record.amountPaise - repaymentRows.filter { it.udharId == record.id }.sumOf { it.amountPaise }) > 0L
@@ -169,7 +169,7 @@ class MainActivity:AppCompatActivity() {
    },
    confirmButton = {
     TextButton(onClick = {
-     if (matchedParty == null || (draft.kind == "REPAYMENT_IN" && matchedOpenUdhar == null)) {
+     if (matchedParty == null || (draft.kind in setOf("REPAYMENT_IN", "REPAYMENT_OUT") && matchedOpenUdhar == null)) {
       voiceUdharDraft = null
       page = if (matchedParty == null) "Khata" else "Udhar"
       android.widget.Toast.makeText(ctx, "सही ग्राहक और एक खुला उधार रिकॉर्ड चुनकर ही भुगतान सेव होगा।", android.widget.Toast.LENGTH_LONG).show()
