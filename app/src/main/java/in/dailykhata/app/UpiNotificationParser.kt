@@ -17,17 +17,17 @@ object UpiNotificationParser {
         RegexOption.IGNORE_CASE
     )
     private val hindiIncoming = Regex(
-        """[\p{L}][\p{L} .'-]{1,48}\s+ने\s+आपको\s+(?:₹|रु?\.?\s*)?[0-9,]+\s*(?:भेजा|भेजे|दिए)"""
+        """[\p{L}\p{M}][\p{L}\p{M} .'-]{1,48}\s+ने\s+आपको\s+(?:₹|रु?\.?\s*)?[0-9,]+\s*(?:भेजा|भेजे|दिए)"""
     )
     private val outgoing = Regex(
         """(sent|paid|debited|payment to|transferred|भेजा|भुगतान|कटा|भेजे)""",
         RegexOption.IGNORE_CASE
     )
     private val partyPatterns = listOf(
-        Regex("""(?:received|credited|deposited)\s+(?:₹|INR\s?|Rs\.?\s?)?[0-9,.]+\s+(?:from|by)\s+([\p{L}][\p{L} .'-]{1,48})""", RegexOption.IGNORE_CASE),
-        Regex("""([\p{L}][\p{L} .'-]{1,48})\s+(?:sent|transferred|paid)\s+(?:you|₹|INR|Rs)""", RegexOption.IGNORE_CASE),
-        Regex("""([\p{L}][\p{L} .'-]{1,48})\s+ने\s+आपको\s+(?:₹|रु?\.?\s*)?[0-9,]+\s*(?:भेजा|भेजे|दिए)"""),
-        Regex("""आपको\s+([\p{L}][\p{L} .'-]{1,48})\s+से\s+(?:₹|रु?\.?\s*)?[0-9,]+\s*(?:प्राप्त|मिले|जमा)""")
+        Regex("""(?:received|credited|deposited)\s+(?:₹|INR\s?|Rs\.?\s?)?[0-9,.]+\s+(?:from|by)\s+([\p{L}\p{M}][\p{L}\p{M} .'-]{1,48})""", RegexOption.IGNORE_CASE),
+        Regex("""([\p{L}\p{M}][\p{L}\p{M} .'-]{1,48})\s+(?:sent|transferred|paid)\s+(?:you|₹|INR|Rs)""", RegexOption.IGNORE_CASE),
+        Regex("""([\p{L}\p{M}][\p{L}\p{M} .'-]{1,48})\s+ने\s+आपको\s+(?:₹|रु?\.?\s*)?[0-9,]+\s*(?:भेजा|भेजे|दिए)"""),
+        Regex("""आपको\s+([\p{L}\p{M}][\p{L}\p{M} .'-]{1,48})\s+से\s+(?:₹|रु?\.?\s*)?[0-9,]+\s*(?:प्राप्त|मिले|जमा)""")
     )
 
     fun parse(texts: List<String>, paymentApp: String): ParsedUpiNotification? {
