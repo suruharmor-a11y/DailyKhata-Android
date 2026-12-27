@@ -1,7 +1,5 @@
 package com.dailykhata.app
 
-import java.math.BigDecimal
-
 data class ParsedUpiNotification(
     val amountPaise: Long,
     val direction: String,
@@ -11,7 +9,7 @@ data class ParsedUpiNotification(
 /** Conservative parser: only stores a counterparty when notification wording identifies one. */
 object UpiNotificationParser {
     private val amountPattern = Regex(
-        """(?:₹|INR\\s?|Rs\\.?\\s?)([0-9,]+(?:\\.[0-9]{1,2})?)""",
+        """(?:₹|INR\s?|Rs\.?\s?)([0-9,]+(?:\.[0-9]{1,2})?)""",
         RegexOption.IGNORE_CASE
     )
     private val incoming = Regex(
@@ -23,10 +21,10 @@ object UpiNotificationParser {
         RegexOption.IGNORE_CASE
     )
     private val partyPatterns = listOf(
-        Regex("""(?:received|credited|deposited)\\s+(?:₹|INR\\s?|Rs\\.?\\s?)?[0-9,.]+\\s+(?:from|by)\\s+([\\p{L}][\\p{L} .'-]{1,48})""", RegexOption.IGNORE_CASE),
-        Regex("""([\\p{L}][\\p{L} .'-]{1,48})\\s+(?:sent|transferred|paid)\\s+(?:you|₹|INR|Rs)""", RegexOption.IGNORE_CASE),
-        Regex("""([\\p{L}][\\p{L} .'-]{1,48})\\s+ने\\s+आपको\\s+(?:₹|रु?\\.?\\s*)?[0-9,]+\\s*(?:भेजा|भेजे|दिए)"""),
-        Regex("""आपको\\s+([\\p{L}][\\p{L} .'-]{1,48})\\s+से\\s+(?:₹|रु?\\.?\\s*)?[0-9,]+\\s*(?:प्राप्त|मिले|जमा)""")
+        Regex("""(?:received|credited|deposited)\s+(?:₹|INR\s?|Rs\.?\s?)?[0-9,.]+\s+(?:from|by)\s+([\p{L}][\p{L} .'-]{1,48})""", RegexOption.IGNORE_CASE),
+        Regex("""([\p{L}][\p{L} .'-]{1,48})\s+(?:sent|transferred|paid)\s+(?:you|₹|INR|Rs)""", RegexOption.IGNORE_CASE),
+        Regex("""([\p{L}][\p{L} .'-]{1,48})\s+ने\s+आपको\s+(?:₹|रु?\.?\s*)?[0-9,]+\s*(?:भेजा|भेजे|दिए)"""),
+        Regex("""आपको\s+([\p{L}][\p{L} .'-]{1,48})\s+से\s+(?:₹|रु?\.?\s*)?[0-9,]+\s*(?:प्राप्त|मिले|जमा)""")
     )
 
     fun parse(texts: List<String>, paymentApp: String): ParsedUpiNotification? {
@@ -43,7 +41,7 @@ object UpiNotificationParser {
         }
         val counterparty = partyPatterns.firstNotNullOfOrNull { pattern ->
             pattern.find(visibleText)?.groupValues?.getOrNull(1)
-                ?.replace(Regex("""\\s+"""), " ")?.trim()?.takeIf { candidate ->
+                ?.replace(Regex("""\s+"""), " ")?.trim()?.takeIf { candidate ->
                     candidate.isNotBlank() && !candidate.equals(paymentApp, ignoreCase = true)
                 }
         }.orEmpty().take(60)
