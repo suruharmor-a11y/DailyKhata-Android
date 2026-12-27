@@ -129,7 +129,7 @@ class MainActivity:AppCompatActivity() {
     "Khata"->PartyManagementScreen(dao,repository,onOpenUdhar={page="Udhar"},onOpenLedger={page="Ledger"},modifier=Modifier.padding(pad))
     "Udhar"->UdharManagementScreen(dao,repository,Modifier.padding(pad))
     "Ledger"->PartyLedgerScreen(dao,Modifier.padding(pad))
-    "Reports"->Reports(rows,Modifier.padding(pad))
+    "Reports"->Reports(rows,udharRows,repaymentRows,partyRows,Modifier.padding(pad))
     "UPI Inbox"->UpiReviewScreen(dao,repository,Modifier.padding(pad))
     "Backup"->BackupRestoreScreen(repository,Modifier.padding(pad))
     "Settings"->SettingsScreen(onOpenBackup={page="Backup"},onOpenUpi={page="UPI Inbox"},onThemeChange={value->scope.launch{dao.putSetting(AppSetting("theme",value))}},onPinSaved=onPinSaved,modifier=Modifier.padding(pad))
@@ -343,19 +343,29 @@ class MainActivity:AppCompatActivity() {
 @Composable fun Ledger(rows:List<KhataTransaction>,mod:Modifier) {
  Column(mod.padding(14.dp)){Text(stringResource(R.string.party_ledger),style=MaterialTheme.typography.headlineSmall);val grouped=rows.filter{it.party.isNotBlank()}.groupBy{it.party};LazyColumn{items(grouped.keys.toList()){p->ListItem(headlineContent={Text(p)},supportingContent={Text(stringResource(R.string.transactions_count,grouped[p]!!.size))},trailingContent={Text("₹"+MoneyMath.balance(grouped[p]!!)/100.0)})}}}
 }
-@Composable fun Reports(rows:List<KhataTransaction>,mod:Modifier) {
+@Composable fun Reports(rows:List<KhataTransaction>,udharRows:List<UdharRecord>,repaymentRows:List<Repayment>,parties:List<Party>,mod:Modifier) {
  val zone=java.time.ZoneId.systemDefault()
  val today=java.time.LocalDate.now(zone)
  val month=java.time.YearMonth.from(today)
  val daily=KhataAnalytics.summary(KhataAnalytics.forDay(rows,today,zone))
  val monthly=KhataAnalytics.summary(KhataAnalytics.forMonth(rows,month,zone))
  val context=LocalContext.current
+ val partyNames=parties.associate { it.id to it.name }
+ val exportRows=buildList {
+  addAll(rows)
+  udharRows.forEach { record -> add(KhataTransaction(id=record.id,amountPaise=record.amountPaise,kind=record.kind,paymentMode="UDHAR",party=partyNames[record.partyId] ?: "Party #"+record.partyId,note=record.note,createdAt=record.createdAt,category="UDHAR")) }
+  repaymentRows.forEach { payment ->
+   val record=udharRows.firstOrNull { it.id==payment.udharId }
+   if(record!=null) add(KhataTransaction(id=payment.id,amountPaise=payment.amountPaise,kind=if(record.kind=="UDHAR_GIVEN") "REPAYMENT_IN" else "REPAYMENT_OUT",paymentMode=payment.paymentMode,party=partyNames[record.partyId] ?: "Party #"+record.partyId,note=payment.note,createdAt=payment.paidAt,category="REPAYMENT"))
+  }
+ }
+ val outstanding=KhataAnalytics.udharBalance(udharRows,repaymentRows)
  val csvLauncher = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("text/csv")) { uri ->
-  if (uri != null) runCatching { ReportExport.writeCsv(context, uri, rows) }
+  if (uri != null) runCatching { ReportExport.writeCsv(context, uri, exportRows) }
    .onFailure { android.widget.Toast.makeText(context, it.message ?: "CSV export failed", android.widget.Toast.LENGTH_LONG).show() }
  }
  val pdfLauncher = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/pdf")) { uri ->
-  if (uri != null) runCatching { ReportExport.writePdf(context, uri, rows) }
+  if (uri != null) runCatching { ReportExport.writePdf(context, uri, exportRows) }
    .onFailure { android.widget.Toast.makeText(context, it.message ?: "PDF export failed", android.widget.Toast.LENGTH_LONG).show() }
  }
  var shareDraft by remember { mutableStateOf("") }
@@ -393,6 +403,7 @@ class MainActivity:AppCompatActivity() {
    OutlinedButton(onClick={csvLauncher.launch("DailyKhata-Transactions.csv")}) { Text(stringResource(R.string.csv_export)) }
    OutlinedButton(onClick={pdfLauncher.launch("DailyKhata-Report.pdf")}) { Text(stringResource(R.string.pdf_export)) }
   }
+  Card(Modifier.fillMaxWidth()) { Column(Modifier.padding(12.dp)) { Text("कुल उधार स्थिति",style=MaterialTheme.typography.titleMedium); Text("आपको प्राप्त होना: ₹" + "%.2f".format(outstanding.receivablePaise/100.0)); Text("आपको भुगतान करना: ₹" + "%.2f".format(outstanding.payablePaise/100.0)); Text("कुल वसूली: ₹" + "%.2f".format(outstanding.recoveredPaise/100.0) + " • कुल भुगतान: ₹" + "%.2f".format(outstanding.paidPaise/100.0)) } }
   Text(stringResource(R.string.daily_report),style=MaterialTheme.typography.headlineSmall)
   listOf(R.string.daily_income to daily.incomePaise,R.string.daily_expense to daily.expensePaise,R.string.daily_cash_net to daily.cashNetPaise,R.string.daily_upi_net to daily.upiNetPaise,R.string.daily_credit_given to daily.udharGivenPaise,R.string.daily_credit_taken to daily.udharTakenPaise,R.string.daily_recovered to daily.recoveredPaise,R.string.daily_paid to daily.paidPaise).forEach {
    ListItem(headlineContent={Text(stringResource(it.first))},trailingContent={Text("₹"+ "%.2f".format(it.second/100.0))})
