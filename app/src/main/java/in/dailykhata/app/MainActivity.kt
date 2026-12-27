@@ -58,6 +58,7 @@ class MainActivity:AppCompatActivity() {
  val rows by dao.observeAll().collectAsStateWithLifecycle(emptyList())
  val udharRows by dao.observeAllUdhar().collectAsStateWithLifecycle(emptyList())
  val repaymentRows by dao.observeAllRepayments().collectAsStateWithLifecycle(emptyList())
+ val partyRows by dao.observeParties().collectAsStateWithLifecycle(emptyList())
  val settings by dao.observeSettings().collectAsStateWithLifecycle(emptyList())
  val selectedTheme = settings.firstOrNull { it.key == "theme" }?.value ?: "dark"
  val useDarkTheme = when (selectedTheme) { "light" -> false; "system" -> isSystemInDarkTheme(); else -> true }
@@ -82,11 +83,14 @@ class MainActivity:AppCompatActivity() {
   surfaceVariant=Color(0xFFEAF0F8)
  )
  var add by remember { mutableStateOf(false) }; var page by remember { mutableStateOf("Home") }; var edit by remember { mutableStateOf<KhataTransaction?>(null) }
+ var voiceUdharDraft by remember { mutableStateOf<KhataTransaction?>(null) }
  val voiceLauncher = rememberLauncherForActivityResult(ActivityResultContracts.StartActivityForResult()) { result ->
   if (result.resultCode == android.app.Activity.RESULT_OK) {
    val spoken = result.data?.getStringArrayListExtra(android.speech.RecognizerIntent.EXTRA_RESULTS)?.firstOrNull().orEmpty()
    val parsed = VoiceCommandParser.parse(spoken)
-   if (parsed != null) { edit = parsed; add = true }
+   if (parsed != null && parsed.kind in setOf("UDHAR_GIVEN", "UDHAR_TAKEN")) {
+    voiceUdharDraft = parsed
+   } else if (parsed != null) { edit = parsed; add = true }
    else android.widget.Toast.makeText(ctx, "राशि या लेन-देन समझ नहीं आया। दोबारा बोलें।", android.widget.Toast.LENGTH_LONG).show()
   }
  }
@@ -134,6 +138,42 @@ class MainActivity:AppCompatActivity() {
   }
  }
  if(add) EntryDialog(edit,{add=false}){item->scope.launch{if(item.id==0L)dao.insert(item.copy(fingerprint=item.fingerprint.ifBlank { java.util.UUID.randomUUID().toString() }))else dao.update(item)};add=false}
+ voiceUdharDraft?.let { draft ->
+  val matchedParty = partyRows.singleOrNull { it.name.trim().equals(draft.party.trim(), ignoreCase = true) }
+  AlertDialog(
+   onDismissRequest = { voiceUdharDraft = null },
+   title = { Text("बोला गया उधार जाँचें") },
+   text = {
+    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+     Text("राशि: ₹" + String.format(Locale.US, "%.2f", draft.amountPaise / 100.0))
+     Text("ग्राहक: " + draft.party.ifBlank { "नाम नहीं पहचाना गया" })
+     Text(if (draft.kind == "UDHAR_GIVEN") "आपने ग्राहक को उधार दिया" else "आपने ग्राहक से उधार लिया")
+     Text(if (matchedParty != null) "ग्राहक आपकी सूची में मिल गया। सेव करने से पहले जाँच लें।" else "इस नाम का एकदम सही ग्राहक आपकी सूची में नहीं मिला। गलत खाते में एंट्री नहीं की जाएगी।")
+    }
+   },
+   confirmButton = {
+    TextButton(onClick = {
+     if (matchedParty == null) {
+      voiceUdharDraft = null
+      page = "Khata"
+      android.widget.Toast.makeText(ctx, "पहले सही ग्राहक जोड़ें, फिर आवाज़ से उधार दर्ज करें।", android.widget.Toast.LENGTH_LONG).show()
+     } else {
+      scope.launch {
+       runCatching { repository.addUdhar(matchedParty.id, draft.kind, draft.amountPaise, note = draft.note) }
+        .onSuccess {
+         voiceUdharDraft = null
+         android.widget.Toast.makeText(ctx, "उधार ग्राहक खाते में सेव हो गया।", android.widget.Toast.LENGTH_LONG).show()
+        }
+        .onFailure {
+         android.widget.Toast.makeText(ctx, it.message ?: "उधार सेव नहीं हुआ।", android.widget.Toast.LENGTH_LONG).show()
+        }
+      }
+     }
+    }) { Text(if (matchedParty == null) "ग्राहक जोड़ें" else "उधार सेव करें") }
+   },
+   dismissButton = { TextButton(onClick = { voiceUdharDraft = null }) { Text("रद्द करें") } }
+  )
+ }
 }
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable fun Home(rows:List<KhataTransaction>,udharRows:List<UdharRecord>,repaymentRows:List<Repayment>,mod:Modifier,onEdit:(KhataTransaction)->Unit,onDelete:(KhataTransaction)->Unit,onQuickExpense:(String,Long,String)->Unit) {
