@@ -58,7 +58,7 @@ class UpiNotificationListener : NotificationListenerService() {
                     val speechEnabled = dao.allSettings()
                         .firstOrNull { it.key == "speech_alerts" }?.value != "false"
                     if (speechEnabled) {
-                        val rupees = amount.stripTrailingZeros().toPlainString()
+                        val rupees = java.math.BigDecimal.valueOf(amountPaise, 2).stripTrailingZeros().toPlainString()
                         val payerText = safeCounterparty.takeIf { it.isNotBlank() }?.let { "$it से " }.orEmpty()
                         val message = when (direction) {
                             "IN" -> "$payerText$app पर $rupees रुपये प्राप्त होने का नोटिफिकेशन आया है। बैंक खाते में पुष्टि करें।"
