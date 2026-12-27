@@ -72,12 +72,22 @@ if [[ "$install_ok" != "1" ]]; then
   exit 1
 fi
 
-"${ADB[@]}" shell am force-stop com.dailykhata.app.enterprise
-"${ADB[@]}" shell am start -n com.dailykhata.app.enterprise/.MainActivity
-sleep 5
+APP_ID="com.dailykhata.app.enterprise"
+"${ADB[@]}" shell am force-stop "$APP_ID"
+# Resolve launcher from installed manifest: Kotlin namespace differs from applicationId.
+"${ADB[@]}" shell cmd package resolve-activity --brief "$APP_ID" | tee "$DIAG_DIR/launcher-activity.txt"
+"${ADB[@]}" shell monkey -p "$APP_ID" 1 | tee "$DIAG_DIR/launch.txt"
+sleep 8
 "${ADB[@]}" shell dumpsys activity activities > "$DIAG_DIR/activities.txt"
-"${ADB[@]}" shell dumpsys package com.dailykhata.app.enterprise > "$DIAG_DIR/package.txt"
-grep -q "com.dailykhata.app.enterprise" "$DIAG_DIR/package.txt"
+"${ADB[@]}" shell dumpsys package "$APP_ID" > "$DIAG_DIR/package.txt"
+grep -q "$APP_ID" "$DIAG_DIR/package.txt"
+APP_PID="$("${ADB[@]}" shell pidof "$APP_ID" | tr -d '\\r' || true)"
+if [[ -z "$APP_PID" ]]; then
+  "${ADB[@]}" logcat -d -t 6000 > "$DIAG_DIR/logcat-launch-failure.txt" 2>&1 || true
+  echo "Launcher activity did not remain running after launch."
+  exit 1
+fi
+echo "Debug APK installed and launcher started (pid=$APP_PID)."
 ./gradlew --no-daemon :app:connectedDebugAndroidTest
 
 # When a persistent release key is configured, verify the signed release can be
