@@ -1,4 +1,4 @@
-package in.dailykhata.app
+package com.dailykhata.app
 
 import com.dailykhata.app.UpiNotificationParser
 import org.junit.Assert.*
