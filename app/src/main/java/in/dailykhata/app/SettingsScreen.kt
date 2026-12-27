@@ -30,7 +30,7 @@ fun SettingsScreen(onOpenBackup: () -> Unit, onOpenUpi: () -> Unit, onThemeChang
     val repayments by dao.observeAllRepayments().collectAsStateWithLifecycle(emptyList())
     val parties by dao.observeParties().collectAsStateWithLifecycle(emptyList())
     val settings by KhataDatabase.get(context).dao().observeSettings().collectAsStateWithLifecycle(emptyList())
-    val selectedTheme = settings.firstOrNull { it.key == "theme" }?.value ?: "dark"
+    val selectedTheme = settings.firstOrNull { it.key == "theme" }?.value ?: "light"
     val speechEnabled = settings.firstOrNull { it.key == "speech_alerts" }?.value != "false"
     val settingsScope = rememberCoroutineScope()
     val enabledListeners = Settings.Secure.getString(
