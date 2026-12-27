@@ -81,7 +81,7 @@ class MainActivity:AppCompatActivity() {
   Scaffold(
    containerColor=MaterialTheme.colorScheme.background,
    topBar={ TopAppBar(
-    title={Row(verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.spacedBy(8.dp)) { Image(painter=painterResource(R.drawable.dailykhata_logo),contentDescription="Daily Khata logo",modifier=Modifier.size(42.dp)); Column { Text("DAILY KHATA",style=MaterialTheme.typography.titleLarge); Text("SMART LEDGER • UPI ALERTS",style=MaterialTheme.typography.labelSmall,color=MaterialTheme.colorScheme.onSurfaceVariant) } }},
+    title={Row(verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.spacedBy(8.dp)) { Image(painter=painterResource(R.drawable.dailykhata_logo_vector),contentDescription="Daily Khata logo",modifier=Modifier.size(42.dp)); Column { Text("DAILY KHATA",style=MaterialTheme.typography.titleLarge); Text("SMART LEDGER • UPI ALERTS",style=MaterialTheme.typography.labelSmall,color=MaterialTheme.colorScheme.onSurfaceVariant) } }},
     navigationIcon={
      if (page in setOf("Udhar","Ledger","Backup")) {
       IconButton(onClick={page=if(page=="Udhar"||page=="Ledger") "Khata" else "Settings"}) {
