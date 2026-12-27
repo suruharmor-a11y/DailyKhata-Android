@@ -60,7 +60,7 @@ class MainActivity:AppCompatActivity() {
  val repaymentRows by dao.observeAllRepayments().collectAsStateWithLifecycle(emptyList())
  val partyRows by dao.observeParties().collectAsStateWithLifecycle(emptyList())
  val settings by dao.observeSettings().collectAsStateWithLifecycle(emptyList())
- val selectedTheme = settings.firstOrNull { it.key == "theme" }?.value ?: "dark"
+ val selectedTheme = settings.firstOrNull { it.key == "theme" }?.value ?: "light"
  val useDarkTheme = when (selectedTheme) { "light" -> false; "system" -> isSystemInDarkTheme(); else -> true }
  val premiumColors = if (useDarkTheme) darkColorScheme(
   primary=Color(0xFF83A9FF),
