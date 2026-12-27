@@ -25,23 +25,16 @@ class UpiNotificationListener : NotificationListenerService() {
         val extras = sbn.notification.extras
         val title = extras.getCharSequence("android.title")?.toString().orEmpty()
         val body = extras.getCharSequence("android.text")?.toString().orEmpty()
-        val visibleText = "$title $body"
-        val amountMatch = Regex(
-            """(?:₹|INR\s?|Rs\.?\s?)([0-9,]+(?:\.[0-9]{1,2})?)""",
-            RegexOption.IGNORE_CASE
-        ).find(visibleText) ?: return
-        val amount = amountMatch.groupValues[1].replace(",", "").toBigDecimalOrNull() ?: return
-        val amountPaise = runCatching { amount.movePointRight(2).longValueExact() }.getOrNull() ?: return
-        if (amountPaise <= 0L) return
-
-        val direction = when {
-            Regex("(received|credited|deposited|refund|added to|प्राप्त|जमा|मिले|वापस)", RegexOption.IGNORE_CASE)
-                .containsMatchIn(visibleText) -> "IN"
-            Regex("(sent|paid|debited|payment to|transferred|भेजा|भुगतान|कटा|भेजे)", RegexOption.IGNORE_CASE)
-                .containsMatchIn(visibleText) -> "OUT"
-            else -> "UNKNOWN"
-        }
-        val safeCounterparty = title.replace(Regex("""[^\p{L}\p{N} ._-]"""), "").trim().take(60)
+        val bigText = extras.getCharSequence("android.bigText")?.toString().orEmpty()
+        val textLines = extras.getCharSequenceArray("android.textLines")
+            ?.joinToString(" ") { it.toString() }.orEmpty()
+        val parsed = UpiNotificationParser.parse(
+            texts = listOf(title, body, bigText, textLines),
+            paymentApp = app
+        ) ?: return
+        val amountPaise = parsed.amountPaise
+        val direction = parsed.direction
+        val safeCounterparty = parsed.counterparty
         val fingerprintInput = pkg + "|" + sbn.key + "|" + amountPaise + "|" + direction + "|" + sbn.postTime
         val fingerprint = MessageDigest.getInstance("SHA-256")
             .digest(fingerprintInput.toByteArray(Charsets.UTF_8))
