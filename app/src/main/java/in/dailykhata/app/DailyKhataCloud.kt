@@ -52,6 +52,6 @@ class DailyKhataCloud(private val context:Context) {
         val response=stream?.bufferedReader()?.use{it.readText()} ?: ""
         conn.disconnect()
         if(code !in 200..299) error("Cloud error $code: ${runCatching{JSONObject(response).optString("message",response)}.getOrDefault(response)}")
-        response
+        return response
     }
 }
