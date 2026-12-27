@@ -61,6 +61,49 @@ fun SettingsScreen(onOpenBackup: () -> Unit, onOpenUpi: () -> Unit, onThemeChang
         verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
         Text(stringResource(R.string.settings), style = MaterialTheme.typography.headlineMedium)
+        val cloud = remember { DailyKhataCloud(context) }
+        var cloudLoggedIn by remember { mutableStateOf(cloud.hasSession()) }
+        var cloudEmail by remember { mutableStateOf(cloud.email()) }
+        var cloudPassword by remember { mutableStateOf("") }
+        var cloudCreate by remember { mutableStateOf(false) }
+        var cloudBusy by remember { mutableStateOf(false) }
+        var cloudMessage by remember { mutableStateOf("अलग DailyKhata Cloud सुरक्षित बैकअप") }
+        Card(Modifier.fillMaxWidth()) {
+            Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Text("DailyKhata Cloud Sync", style = MaterialTheme.typography.titleMedium)
+                Text("आपका डेटा आपके अपने DailyKhata खाते में सुरक्षित रहेगा।")
+                if (!cloudLoggedIn) {
+                    OutlinedTextField(value = cloudEmail, onValueChange = { cloudEmail = it }, label = { Text("ईमेल") }, singleLine = true, modifier = Modifier.fillMaxWidth())
+                    OutlinedTextField(value = cloudPassword, onValueChange = { cloudPassword = it }, label = { Text("पासवर्ड (कम से कम 6 अक्षर)") }, visualTransformation = PasswordVisualTransformation(), singleLine = true, modifier = Modifier.fillMaxWidth())
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        FilterChip(selected = !cloudCreate, onClick = { cloudCreate = false }, label = { Text("लॉगिन") })
+                        FilterChip(selected = cloudCreate, onClick = { cloudCreate = true }, label = { Text("नया खाता") })
+                    }
+                    Button(enabled = !cloudBusy && cloudEmail.isNotBlank() && cloudPassword.length >= 6, onClick = {
+                        cloudBusy = true
+                        settingsScope.launch {
+                            runCatching { cloud.authenticate(cloudEmail, cloudPassword, cloudCreate) }
+                                .onSuccess { cloudMessage = it; cloudLoggedIn = true; cloudPassword = "" }
+                                .onFailure { cloudMessage = it.message ?: "क्लाउड लॉगिन विफल" }
+                            cloudBusy = false
+                        }
+                    }) { Text(if (cloudBusy) "कृपया प्रतीक्षा करें…" else if (cloudCreate) "खाता बनाएँ" else "लॉगिन करें") }
+                } else {
+                    Text("लॉगिन: ${cloud.email()}")
+                    Button(enabled = !cloudBusy, onClick = {
+                        cloudBusy = true
+                        settingsScope.launch {
+                            runCatching { cloud.sync(KhataRepository(KhataDatabase.get(context))) }
+                                .onSuccess { cloudMessage = it }
+                                .onFailure { cloudMessage = it.message ?: "क्लाउड बैकअप विफल" }
+                            cloudBusy = false
+                        }
+                    }, modifier = Modifier.fillMaxWidth()) { Text(if (cloudBusy) "सिंक हो रहा है…" else "अभी क्लाउड बैकअप करें") }
+                    OutlinedButton(onClick = { cloud.signOut(); cloudLoggedIn = false; cloudMessage = "लॉगआउट हो गया" }, modifier = Modifier.fillMaxWidth()) { Text("लॉगआउट") }
+                }
+                Text(cloudMessage, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.primary)
+            }
+        }
         Card(Modifier.fillMaxWidth()) {
             Row(Modifier.fillMaxWidth().padding(14.dp), horizontalArrangement = Arrangement.SpaceBetween) {
                 Column(Modifier.weight(1f)) { Text(stringResource(R.string.speech_alerts), style = MaterialTheme.typography.titleMedium); Text(stringResource(R.string.speech_alerts_note), style = MaterialTheme.typography.bodySmall) }
