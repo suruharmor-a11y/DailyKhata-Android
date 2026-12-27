@@ -214,10 +214,14 @@ class MainActivity:AppCompatActivity() {
  val udharSummary=KhataAnalytics.udharBalance(udharRows,repaymentRows)
  val receivable=udharSummary.receivablePaise
  val payable=udharSummary.payablePaise
- val cashBalance=MoneyMath.balance(rows.filter{it.paymentMode=="CASH"})
- val upiBalance=MoneyMath.balance(rows.filter{it.paymentMode in setOf("UPI","GOOGLE_PAY","PHONEPE","PAYTM")})
- val bankBalance=MoneyMath.balance(rows.filter{it.paymentMode=="BANK_TRANSFER"})
- val netBalance=MoneyMath.balance(rows)
+ val cashflowRows=rows + repaymentRows.mapNotNull { payment ->
+  val record=udharRows.firstOrNull { it.id==payment.udharId }
+  if(record==null) null else KhataTransaction(amountPaise=payment.amountPaise,kind=if(record.kind=="UDHAR_GIVEN") "REPAYMENT_IN" else "REPAYMENT_OUT",paymentMode=payment.paymentMode,party="",note=payment.note,createdAt=payment.paidAt,category="REPAYMENT")
+ }
+ val cashBalance=MoneyMath.balance(cashflowRows.filter{it.paymentMode=="CASH"})
+ val upiBalance=MoneyMath.balance(cashflowRows.filter{it.paymentMode in setOf("UPI","GOOGLE_PAY","PHONEPE","PAYTM")})
+ val bankBalance=MoneyMath.balance(cashflowRows.filter{it.paymentMode=="BANK_TRANSFER"})
+ val netBalance=MoneyMath.balance(cashflowRows)
  fun money(value:Long)="₹"+String.format(Locale.US,"%.2f",value/100.0)
  Column(mod.fillMaxSize().background(MaterialTheme.colorScheme.background).padding(horizontal=18.dp, vertical=16.dp), verticalArrangement=Arrangement.spacedBy(10.dp)) {
   val todayNet = todaySummary.incomePaise - todaySummary.expensePaise
