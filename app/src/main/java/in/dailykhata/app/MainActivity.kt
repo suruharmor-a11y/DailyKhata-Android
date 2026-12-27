@@ -77,6 +77,24 @@ class MainActivity:AppCompatActivity() {
   surfaceVariant=androidx.compose.ui.graphics.Color(0xFFEAF0F8)
  )
  var add by remember { mutableStateOf(false) }; var page by remember { mutableStateOf("Home") }; var edit by remember { mutableStateOf<KhataTransaction?>(null) }
+ val voiceLauncher = rememberLauncherForActivityResult(ActivityResultContracts.StartActivityForResult()) { result ->
+  if (result.resultCode == android.app.Activity.RESULT_OK) {
+   val spoken = result.data?.getStringArrayListExtra(android.speech.RecognizerIntent.EXTRA_RESULTS)?.firstOrNull().orEmpty()
+   val parsed = VoiceCommandParser.parse(spoken)
+   if (parsed != null) { edit = parsed; add = true }
+   else android.widget.Toast.makeText(ctx, "राशि या लेन-देन समझ नहीं आया। दोबारा बोलें।", android.widget.Toast.LENGTH_LONG).show()
+  }
+ }
+ val voicePermission = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
+  if (granted) {
+   val intent = android.content.Intent(android.speech.RecognizerIntent.ACTION_RECOGNIZE_SPEECH).apply {
+    putExtra(android.speech.RecognizerIntent.EXTRA_LANGUAGE_MODEL, android.speech.RecognizerIntent.LANGUAGE_MODEL_FREE_FORM)
+    putExtra(android.speech.RecognizerIntent.EXTRA_LANGUAGE, "hi-IN")
+    putExtra(android.speech.RecognizerIntent.EXTRA_PROMPT, "लेन-देन बोलें, जैसे 500 रुपये रामलाल को उधार दिया")
+   }
+   voiceLauncher.launch(intent)
+  } else android.widget.Toast.makeText(ctx, "Voice entry के लिए Microphone अनुमति दें", android.widget.Toast.LENGTH_LONG).show()
+ }
  MaterialTheme(colorScheme=premiumColors) {
   Scaffold(
    containerColor=MaterialTheme.colorScheme.background,
@@ -91,7 +109,10 @@ class MainActivity:AppCompatActivity() {
     },
     colors=TopAppBarDefaults.topAppBarColors(containerColor=MaterialTheme.colorScheme.surface,titleContentColor=Color(0xFF172033),navigationIconContentColor=Color(0xFF172033))
    ) },
-   floatingActionButton={FloatingActionButton(onClick={edit=null;add=true},containerColor=MaterialTheme.colorScheme.primary,contentColor=MaterialTheme.colorScheme.onPrimary){Text("+")}},
+   floatingActionButton={Column(verticalArrangement=Arrangement.spacedBy(10.dp),horizontalAlignment=Alignment.End) {
+    SmallFloatingActionButton(onClick={voicePermission.launch(android.Manifest.permission.RECORD_AUDIO)},containerColor=Color(0xFF0F9D8A),contentColor=Color.White) { Text("🎙") }
+    FloatingActionButton(onClick={edit=null;add=true},containerColor=MaterialTheme.colorScheme.primary,contentColor=MaterialTheme.colorScheme.onPrimary){Text("+")}
+   }},
    bottomBar={NavigationBar(containerColor=MaterialTheme.colorScheme.surface,contentColor=Color(0xFF172033)){listOf("Home" to R.string.nav_home,"Transactions" to R.string.nav_transactions,"UPI Inbox" to R.string.nav_upi,"Khata" to R.string.nav_khata,"Reports" to R.string.nav_reports,"Settings" to R.string.nav_settings).forEach{(route,labelRes)->NavigationBarItem(selected=page==route,onClick={page=route},icon={ Icon(imageVector=when(route) { "Home" -> Icons.Filled.Home; "Transactions" -> Icons.Filled.ReceiptLong; "Khata" -> Icons.Filled.People; "UPI Inbox" -> Icons.Filled.Notifications; "Reports" -> Icons.Filled.Assessment; else -> Icons.Filled.Settings }, contentDescription=stringResource(labelRes)) },label={Text(stringResource(labelRes))},colors=NavigationBarItemDefaults.colors(selectedIconColor=MaterialTheme.colorScheme.primary,selectedTextColor=MaterialTheme.colorScheme.primary,indicatorColor=MaterialTheme.colorScheme.surfaceVariant))}}}
   ){pad->
    when(page) {
