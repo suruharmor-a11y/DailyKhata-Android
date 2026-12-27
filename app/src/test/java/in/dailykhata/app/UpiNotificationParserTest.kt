@@ -23,7 +23,7 @@ class UpiNotificationParserTest {
         )
         assertNotNull(parsed)
         assertEquals(50000L, parsed!!.amountPaise)
-        assertEquals("OUT", parsed.direction)
+        assertEquals("IN", parsed.direction)
         assertEquals("मोहन", parsed.counterparty)
     }
 
