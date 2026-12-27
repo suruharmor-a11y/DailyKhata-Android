@@ -439,7 +439,7 @@ class MainActivity:AppCompatActivity() {
   OutlinedTextField(endText,{endText=it;rangeRows=null},label={Text(stringResource(R.string.end_date))},singleLine=true)
   Button(onClick={
    runCatching {
-    KhataAnalytics.forDateRange(rows,java.time.LocalDate.parse(startText.trim()),java.time.LocalDate.parse(endText.trim()),zone)
+    KhataAnalytics.forDateRange(exportRows,java.time.LocalDate.parse(startText.trim()),java.time.LocalDate.parse(endText.trim()),zone)
    }.onSuccess { rangeRows=it;rangeError="" }.onFailure { rangeRows=null;rangeError=it.message ?: "तारीख सही लिखें" }
   }) { Text(stringResource(R.string.show_report)) }
   if(rangeError.isNotBlank()) Text(rangeError,color=MaterialTheme.colorScheme.error)
@@ -457,7 +457,7 @@ class MainActivity:AppCompatActivity() {
   }
   Divider()
   Text(stringResource(R.string.category_totals),style=MaterialTheme.typography.titleLarge)
-  KhataAnalytics.categoryTotals(rows).forEach { (category,total) -> ListItem(headlineContent={Text(category)},trailingContent={Text("₹"+ "%.2f".format(total/100.0))}) }
+  KhataAnalytics.categoryTotals(exportRows).forEach { (category,total) -> ListItem(headlineContent={Text(category)},trailingContent={Text("₹"+ "%.2f".format(total/100.0))}) }
  }
  if(shareOpen) AlertDialog(
   onDismissRequest={shareOpen=false},
