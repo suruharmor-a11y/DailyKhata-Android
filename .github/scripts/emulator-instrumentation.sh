@@ -72,7 +72,7 @@ if [[ "$install_ok" != "1" ]]; then
   exit 1
 fi
 
-APP_ID="com.dailykhata.app.enterprise"
+APP_ID="com.dailykhata.app.enterprise2"
 "${ADB[@]}" shell am force-stop "$APP_ID"
 # Resolve launcher from installed manifest: Kotlin namespace differs from applicationId.
 "${ADB[@]}" shell cmd package resolve-activity --brief "$APP_ID" | tee "$DIAG_DIR/launcher-activity.txt"
@@ -94,16 +94,16 @@ echo "Debug APK installed and launcher started (pid=$APP_PID)."
 # installed and launched on this isolated, freshly wiped emulator after debug tests.
 if [[ -n "${DAILYKHATA_RELEASE_APK:-}" && -s "$DAILYKHATA_RELEASE_APK" ]]; then
   echo "Installing signed production candidate on the isolated emulator..."
-  "${ADB[@]}" shell am force-stop com.dailykhata.app.enterprise || true
-  "${ADB[@]}" uninstall com.dailykhata.app.enterprise
+  "${ADB[@]}" shell am force-stop com.dailykhata.app || true
+  "${ADB[@]}" uninstall com.dailykhata.app
   "${ADB[@]}" install --no-streaming "$DAILYKHATA_RELEASE_APK" | tee "$DIAG_DIR/release-install.txt"
-  "${ADB[@]}" shell monkey -p com.dailykhata.app.enterprise 1 | tee "$DIAG_DIR/release-launch.txt"
+  "${ADB[@]}" shell monkey -p com.dailykhata.app 1 | tee "$DIAG_DIR/release-launch.txt"
   sleep 5
-  RELEASE_PID="$("${ADB[@]}" shell pidof com.dailykhata.app.enterprise | tr -d '\r' || true)"
+  RELEASE_PID="$("${ADB[@]}" shell pidof com.dailykhata.app | tr -d '\r' || true)"
   test -n "$RELEASE_PID"
   "${ADB[@]}" shell dumpsys activity activities > "$DIAG_DIR/release-activities.txt"
-  "${ADB[@]}" shell dumpsys package com.dailykhata.app.enterprise > "$DIAG_DIR/release-package.txt"
-  grep -q "com.dailykhata.app.enterprise" "$DIAG_DIR/release-package.txt"
+  "${ADB[@]}" shell dumpsys package com.dailykhata.app > "$DIAG_DIR/release-package.txt"
+  grep -q "com.dailykhata.app" "$DIAG_DIR/release-package.txt"
   echo "Signed release APK installed and launched successfully (pid=$RELEASE_PID)."
 else
   echo "Release APK install/launch check not run: persistent signing secrets are not configured."
