@@ -23,6 +23,14 @@ class VoiceCommandParserTest {
     }
 
     @Test
+    fun parsesOutgoingRepaymentSeparately() {
+        val draft = VoiceCommandParser.parse("मैंने रामलाल को 700 रुपये भुगतान किया")
+        assertEquals("REPAYMENT_OUT", draft?.kind)
+        assertEquals("रामलाल", draft?.party)
+        assertEquals(70_000L, draft?.amountPaise)
+    }
+
+    @Test
     fun parsesExpenseAndIncome() {
         assertEquals("EXPENSE", VoiceCommandParser.parse("आज का खर्च 1200 जोड़ो")?.kind)
         assertEquals("INCOME", VoiceCommandParser.parse("आज की कमाई 3800")?.kind)
