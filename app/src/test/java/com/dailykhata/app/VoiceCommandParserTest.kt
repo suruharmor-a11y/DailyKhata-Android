@@ -1,6 +1,6 @@
 package com.dailykhata.app
 
-import in.dailykhata.app.VoiceCommandParser
+import com.dailykhata.app.VoiceCommandParser
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Test
