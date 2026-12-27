@@ -150,7 +150,7 @@ jobs:
           PACKAGE_INFO="$("$APKANALYZER" manifest application-id "$APK")"
           VERSION_NAME="$("$APKANALYZER" manifest version-name "$APK")"
           VERSION_CODE="$("$APKANALYZER" manifest version-code "$APK")"
-          EXPECTED_PACKAGE="com.dailykhata.app.enterprise"
+          EXPECTED_PACKAGE="com.dailykhata.app.enterprise2"
           if [ -s "app/build/outputs/apk/release/app-release.apk" ]; then EXPECTED_PACKAGE="com.dailykhata.app"; fi
           test "$PACKAGE_INFO" = "$EXPECTED_PACKAGE"
           "$BUILD_TOOLS/apksigner" verify --verbose --print-certs "$APK"
