@@ -347,8 +347,24 @@ class MainActivity:AppCompatActivity() {
  val zone=java.time.ZoneId.systemDefault()
  val today=java.time.LocalDate.now(zone)
  val month=java.time.YearMonth.from(today)
- val daily=KhataAnalytics.summary(KhataAnalytics.forDay(rows,today,zone))
- val monthly=KhataAnalytics.summary(KhataAnalytics.forMonth(rows,month,zone))
+ fun reportDay(timestamp:Long)=java.time.Instant.ofEpochMilli(timestamp).atZone(zone).toLocalDate()
+ val dayUdhar=udharRows.filter { reportDay(it.createdAt)==today }
+ val monthUdhar=udharRows.filter { java.time.YearMonth.from(reportDay(it.createdAt))==month }
+ val dayPayments=repaymentRows.filter { reportDay(it.paidAt)==today }
+ val monthPayments=repaymentRows.filter { java.time.YearMonth.from(reportDay(it.paidAt))==month }
+ fun repaymentTotal(payments:List<Repayment>,kind:String):Long=payments.filter { payment -> udharRows.any { it.id==payment.udharId && it.kind==kind } }.fold(0L) { total,payment -> Math.addExact(total,payment.amountPaise) }
+ val daily=KhataAnalytics.summary(KhataAnalytics.forDay(rows,today,zone)).copy(
+  udharGivenPaise=dayUdhar.filter { it.kind=="UDHAR_GIVEN" }.fold(0L) { total,item -> Math.addExact(total,item.amountPaise) },
+  udharTakenPaise=dayUdhar.filter { it.kind=="UDHAR_TAKEN" }.fold(0L) { total,item -> Math.addExact(total,item.amountPaise) },
+  recoveredPaise=repaymentTotal(dayPayments,"UDHAR_GIVEN"),
+  paidPaise=repaymentTotal(dayPayments,"UDHAR_TAKEN")
+ )
+ val monthly=KhataAnalytics.summary(KhataAnalytics.forMonth(rows,month,zone)).copy(
+  udharGivenPaise=monthUdhar.filter { it.kind=="UDHAR_GIVEN" }.fold(0L) { total,item -> Math.addExact(total,item.amountPaise) },
+  udharTakenPaise=monthUdhar.filter { it.kind=="UDHAR_TAKEN" }.fold(0L) { total,item -> Math.addExact(total,item.amountPaise) },
+  recoveredPaise=repaymentTotal(monthPayments,"UDHAR_GIVEN"),
+  paidPaise=repaymentTotal(monthPayments,"UDHAR_TAKEN")
+ )
  val context=LocalContext.current
  val partyNames=parties.associate { it.id to it.name }
  val exportRows=buildList {
