@@ -16,6 +16,9 @@ object UpiNotificationParser {
         """(received|credited|deposited|refund|added to|प्राप्त|जमा|मिले|वापस)""",
         RegexOption.IGNORE_CASE
     )
+    private val hindiIncoming = Regex(
+        """[\\p{L}][\\p{L} .'-]{1,48}\\s+ने\\s+आपको\\s+(?:₹|रु?\\.?\\s*)?[0-9,]+\\s*(?:भेजा|भेजे|दिए)"""
+    )
     private val outgoing = Regex(
         """(sent|paid|debited|payment to|transferred|भेजा|भुगतान|कटा|भेजे)""",
         RegexOption.IGNORE_CASE
@@ -35,7 +38,7 @@ object UpiNotificationParser {
         if (paise <= 0L) return null
 
         val direction = when {
-            incoming.containsMatchIn(visibleText) -> "IN"
+            incoming.containsMatchIn(visibleText) || hindiIncoming.containsMatchIn(visibleText) -> "IN"
             outgoing.containsMatchIn(visibleText) -> "OUT"
             else -> "UNKNOWN"
         }
