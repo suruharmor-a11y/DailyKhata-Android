@@ -61,6 +61,92 @@ fun SettingsScreen(onOpenBackup: () -> Unit, onOpenUpi: () -> Unit, onThemeChang
         verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
         Text(stringResource(R.string.settings), style = MaterialTheme.typography.headlineMedium)
+        val cloud = remember { DailyKhataCloud(context) }
+        var cloudLoggedIn by remember { mutableStateOf(cloud.hasSession()) }
+        var cloudPhone by remember { mutableStateOf(cloud.phone()) }
+        var cloudOtp by remember { mutableStateOf("") }
+        var otpRequested by remember { mutableStateOf(false) }
+        var cloudBusy by remember { mutableStateOf(false) }
+        var cloudMessage by remember { mutableStateOf("मोबाइल नंबर से सुरक्षित लॉगिन और क्लाउड बैकअप") }
+        Card(Modifier.fillMaxWidth()) {
+            Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Text("DailyKhata Cloud Sync", style = MaterialTheme.typography.titleMedium)
+                Text("मोबाइल नंबर और SMS OTP से लॉगिन करें।")
+                if (!cloudLoggedIn) {
+                    OutlinedTextField(
+                        value = cloudPhone,
+                        onValueChange = { cloudPhone = it.filter { ch -> ch.isDigit() || ch == '+' }.take(16) },
+                        label = { Text("मोबाइल नंबर (+91)") },
+                        placeholder = { Text("9876543210") },
+                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Phone),
+                        singleLine = true,
+                        modifier = Modifier.fillMaxWidth()
+                    )
+                    if (otpRequested) {
+                        OutlinedTextField(
+                            value = cloudOtp,
+                            onValueChange = { cloudOtp = it.filter(Char::isDigit).take(8) },
+                            label = { Text("SMS से प्राप्त OTP") },
+                            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.NumberPassword),
+                            singleLine = true,
+                            modifier = Modifier.fillMaxWidth()
+                        )
+                        Button(
+                            enabled = !cloudBusy && cloudOtp.length >= 4,
+                            onClick = {
+                                cloudBusy = true
+                                settingsScope.launch {
+                                    runCatching { cloud.verifyPhoneOtp(cloudPhone, cloudOtp) }
+                                        .onSuccess { cloudMessage = it; cloudLoggedIn = true; cloudOtp = "" }
+                                        .onFailure { cloudMessage = it.message ?: "OTP सत्यापन विफल" }
+                                    cloudBusy = false
+                                }
+                            },
+                            modifier = Modifier.fillMaxWidth()
+                        ) { Text(if (cloudBusy) "सत्यापन हो रहा है…" else "OTP सत्यापित करें और लॉगिन") }
+                        TextButton(
+                            enabled = !cloudBusy,
+                            onClick = {
+                                cloudBusy = true
+                                settingsScope.launch {
+                                    runCatching { cloud.requestPhoneOtp(cloudPhone) }
+                                        .onSuccess { cloudMessage = "नया OTP भेजने का अनुरोध किया गया" }
+                                        .onFailure { cloudMessage = it.message ?: "OTP दोबारा नहीं भेजा गया" }
+                                    cloudBusy = false
+                                }
+                            }
+                        ) { Text("OTP दोबारा भेजें") }
+                    } else {
+                        Button(
+                            enabled = !cloudBusy && cloudPhone.filter(Char::isDigit).length >= 10,
+                            onClick = {
+                                cloudBusy = true
+                                settingsScope.launch {
+                                    runCatching { cloud.requestPhoneOtp(cloudPhone) }
+                                        .onSuccess { otpRequested = true; cloudMessage = "SMS OTP भेजा गया। अपना संदेश देखें।" }
+                                        .onFailure { cloudMessage = it.message ?: "OTP भेजना विफल" }
+                                    cloudBusy = false
+                                }
+                            },
+                            modifier = Modifier.fillMaxWidth()
+                        ) { Text(if (cloudBusy) "OTP भेजा जा रहा है…" else "SMS OTP भेजें") }
+                    }
+                } else {
+                    Text("लॉगिन मोबाइल: ${cloud.phone()}")
+                    Button(enabled = !cloudBusy, onClick = {
+                        cloudBusy = true
+                        settingsScope.launch {
+                            runCatching { cloud.sync(KhataRepository(KhataDatabase.get(context))) }
+                                .onSuccess { cloudMessage = it }
+                                .onFailure { cloudMessage = it.message ?: "क्लाउड बैकअप विफल" }
+                            cloudBusy = false
+                        }
+                    }, modifier = Modifier.fillMaxWidth()) { Text(if (cloudBusy) "सिंक हो रहा है…" else "अभी क्लाउड बैकअप करें") }
+                    OutlinedButton(onClick = { cloud.signOut(); cloudLoggedIn = false; otpRequested = false; cloudOtp = ""; cloudMessage = "लॉगआउट हो गया" }, modifier = Modifier.fillMaxWidth()) { Text("लॉगआउट") }
+                }
+                Text(cloudMessage, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.primary)
+            }
+        }
         Card(Modifier.fillMaxWidth()) {
             Row(Modifier.fillMaxWidth().padding(14.dp), horizontalArrangement = Arrangement.SpaceBetween) {
                 Column(Modifier.weight(1f)) { Text(stringResource(R.string.speech_alerts), style = MaterialTheme.typography.titleMedium); Text(stringResource(R.string.speech_alerts_note), style = MaterialTheme.typography.bodySmall) }

@@ -1,7 +1,9 @@
 package com.dailykhata.app
 
+import android.content.ActivityNotFoundException
 import android.content.Context
 import android.content.Intent
+import android.net.Uri
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
@@ -16,7 +18,6 @@ object ShareHelper {
         context.startActivity(Intent.createChooser(intent, title))
     }
 
-    // Each ledger direction has its own clear customer-facing acknowledgement.
     fun udharMessage(kind: String, party: String, amountPaise: Long, remainingPaise: Long, dateMillis: Long = System.currentTimeMillis()): String {
         val amount = "₹" + String.format(Locale.ROOT, "%.2f", amountPaise / 100.0)
         val remaining = "₹" + String.format(Locale.ROOT, "%.2f", remainingPaise / 100.0)
@@ -30,13 +31,33 @@ object ShareHelper {
         }
     }
 
-    fun shareUdhar(context: Context, kind: String, party: String, amountPaise: Long, remainingPaise: Long) {
+    /** Opens WhatsApp with a ready-to-send message; the user must tap Send. */
+    fun shareUdhar(context: Context, kind: String, party: String, amountPaise: Long, remainingPaise: Long, mobile: String = "") {
         val title = when (kind) {
             "UDHAR_GIVEN" -> "उधार दिया — WhatsApp / SMS"
             "UDHAR_TAKEN" -> "उधार लिया — WhatsApp / SMS"
             "REPAYMENT_IN" -> "उधार जमा हुआ — WhatsApp / SMS"
             else -> "लिया हुआ उधार जमा — WhatsApp / SMS"
         }
-        shareText(context, title, udharMessage(kind, party, amountPaise, remainingPaise))
+        val message = udharMessage(kind, party, amountPaise, remainingPaise)
+        val digits = mobile.filter(Char::isDigit)
+        val phone = when {
+            digits.length == 10 -> "91$digits"
+            digits.length == 12 && digits.startsWith("91") -> digits
+            digits.length == 11 && digits.startsWith("0") -> "91" + digits.drop(1)
+            else -> ""
+        }
+        if (phone.isNotBlank()) {
+            val whatsapp = Intent(Intent.ACTION_VIEW, Uri.parse("https://wa.me/" + phone + "?text=" + Uri.encode(message)))
+            try {
+                context.startActivity(whatsapp)
+                return
+            } catch (_: ActivityNotFoundException) {
+                // Fall back to Android share sheet.
+            } catch (_: SecurityException) {
+                // Fall back to Android share sheet.
+            }
+        }
+        shareText(context, title, message)
     }
 }

@@ -103,7 +103,7 @@ fun UdharManagementScreen(dao: KhataDao, repository: KhataRepository, modifier: 
             if (id == null || paise == null || paise <= 0) error = "पार्टी और सही राशि चुनें"
             else scope.launch {
                 runCatching { repository.addUdhar(id, kind, paise, note = note) }
-                    .onSuccess { val p = parties.firstOrNull { it.id == id }; if (p != null) ShareHelper.shareUdhar(context, kind, p.name, paise, paise); amount = ""; note = ""; error = "" }
+                    .onSuccess { val p = parties.firstOrNull { it.id == id }; if (p != null) ShareHelper.shareUdhar(context, kind, p.name, paise, paise, p.mobile); amount = ""; note = ""; error = "" }
                     .onFailure { error = it.message ?: "उधार सेव नहीं हुआ" }
             }
         }) { Text(stringResource(R.string.save_udhar)) }
@@ -123,13 +123,13 @@ fun UdharManagementScreen(dao: KhataDao, repository: KhataRepository, modifier: 
                         Text(stringResource(R.string.original_amount) + " " + "%.2f".format(record.amountPaise / 100.0) + " • " + record.status)
                         Text(stringResource(R.string.paid_remaining, paid / 100.0, remaining / 100.0))
                         Text(record.note)
-                        TextButton(onClick = { ShareHelper.shareUdhar(context, record.kind, party, record.amountPaise, remaining) }) { Text("WhatsApp / SMS संदेश") }
+                        TextButton(onClick = { ShareHelper.shareUdhar(context, record.kind, party, record.amountPaise, remaining, parties.firstOrNull { it.id == record.partyId }?.mobile.orEmpty()) }) { Text("WhatsApp / SMS संदेश") }
                         repayments.forEach { payment ->
                             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
                                 Text(stringResource(R.string.payment_amount_mode, payment.amountPaise / 100.0, payment.paymentMode), modifier = Modifier.weight(1f))
                                 TextButton(onClick = { editingRepayment = payment; editRepaymentAmount = "%.2f".format(payment.amountPaise / 100.0) }) { Text(stringResource(R.string.change)) }
                                 TextButton(onClick = { deletingRepayment = payment }) { Text(stringResource(R.string.remove)) }
-                                TextButton(onClick = { ShareHelper.shareUdhar(context, if (record.kind == "UDHAR_GIVEN") "REPAYMENT_IN" else "REPAYMENT_OUT", party, payment.amountPaise, remaining) }) { Text("मैसेज") }
+                                TextButton(onClick = { ShareHelper.shareUdhar(context, if (record.kind == "UDHAR_GIVEN") "REPAYMENT_IN" else "REPAYMENT_OUT", party, payment.amountPaise, remaining, parties.firstOrNull { it.id == record.partyId }?.mobile.orEmpty()) }) { Text("मैसेज") }
                             }
                         }
                         if (remaining > 0L) TextButton(onClick = { repaymentFor = record; repaymentAmount = "" }) { Text(if (record.kind == "UDHAR_GIVEN") stringResource(R.string.record_collection) else stringResource(R.string.record_payment)) }
