@@ -32,7 +32,7 @@ object VoiceCommandParser {
             amountPaise = amount,
             kind = kind,
             paymentMode = "CASH",
-            party = if (kind.startsWith("UDHAR")) cleaned else "",
+            party = if (kind.startsWith("UDHAR") || kind.startsWith("REPAYMENT")) cleaned else "",
             note = spoken,
             category = if (kind == "EXPENSE") "VOICE_EXPENSE" else if (kind == "REPAYMENT_IN" || kind == "REPAYMENT_OUT") "VOICE_REPAYMENT" else "VOICE_ENTRY",
             fingerprint = java.util.UUID.randomUUID().toString()
