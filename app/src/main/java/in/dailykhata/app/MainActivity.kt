@@ -238,7 +238,7 @@ class MainActivity:AppCompatActivity() {
     horizontalArrangement=Arrangement.SpaceBetween
    ) {
     Column(Modifier.weight(1f), verticalArrangement=Arrangement.spacedBy(5.dp)) {
-     Text("DAILYK HATA PRO", style=MaterialTheme.typography.labelLarge, color=Color.White)
+     Text("DAILYKHATA PRO", style=MaterialTheme.typography.labelLarge, color=Color.White)
      Text("नमस्ते! आपका अपना डिजिटल खाता", style=MaterialTheme.typography.titleLarge, color=Color.White)
      Text(java.time.format.DateTimeFormatter.ofPattern("dd MMMM yyyy, EEEE", Locale("hi", "IN")).format(today), style=MaterialTheme.typography.bodySmall, color=Color(0xFFE3EEFF))
      Text("Business & Personal Accounting", style=MaterialTheme.typography.labelMedium, color=Color(0xFFE3EEFF))
