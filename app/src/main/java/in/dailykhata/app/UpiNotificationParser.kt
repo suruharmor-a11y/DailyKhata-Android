@@ -17,7 +17,7 @@ object UpiNotificationParser {
         RegexOption.IGNORE_CASE
     )
     private val hindiIncoming = Regex(
-        """[\\p{L}][\\p{L} .'-]{1,48}\\s+ने\\s+आपको\\s+(?:₹|रु?\\.?\\s*)?[0-9,]+\\s*(?:भेजा|भेजे|दिए)"""
+        """[\p{L}][\p{L} .'-]{1,48}\s+ने\s+आपको\s+(?:₹|रु?\.?\s*)?[0-9,]+\s*(?:भेजा|भेजे|दिए)"""
     )
     private val outgoing = Regex(
         """(sent|paid|debited|payment to|transferred|भेजा|भुगतान|कटा|भेजे)""",
