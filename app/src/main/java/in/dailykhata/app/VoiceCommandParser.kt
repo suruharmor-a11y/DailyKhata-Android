@@ -17,13 +17,14 @@ object VoiceCommandParser {
         val kind = when {
             listOf("उधार दिया", "उधार दे दिया", "उधार दिए", "udhar diya").any(lower::contains) -> "UDHAR_GIVEN"
             listOf("उधार लिया", "उधार ले लिया", "udhar liya").any(lower::contains) -> "UDHAR_TAKEN"
+            lower.contains("ने") && listOf("भुगतान किया", "पेमेंट किया", "जमा किया", "वापस किया").any(lower::contains) -> "REPAYMENT_IN"
             listOf("खर्च", "खरीदा", "पेमेंट किया", "भुगतान किया", "expense").any(lower::contains) -> "EXPENSE"
             listOf("आय", "कमाई", "बिक्री", "प्राप्त हुआ", "मिला", "income", "sale").any(lower::contains) -> "INCOME"
             else -> return null
         }
         val cleaned = spoken
             .replace(amountMatch.value, " ")
-            .replace(Regex("""(?i)आज|रुपये?|रूपये?|का|की|को|ने|मुझे|मैंने|जोड़ो|जोड़ना|दर्ज करो|सेव करो|खर्च|खरीदा|पेमेंट किया|भुगतान किया|उधार दिया|उधार दे दिया|उधार दिए|उधार लिया|उधार ले लिया|आय|कमाई|बिक्री|प्राप्त हुआ|मिला|udhar diya|udhar liya|expense|income|sale"""), " ")
+            .replace(Regex("""(?i)आज|रुपये?|रूपये?|का|की|को|ने|मुझे|मैंने|जोड़ो|जोड़ना|दर्ज करो|सेव करो|खर्च|खरीदा|पेमेंट किया|भुगतान किया|उधार दिया|उधार दे दिया|उधार दिए|उधार लिया|उधार ले लिया|भुगतान किया|पेमेंट किया|जमा किया|वापस किया|आय|कमाई|बिक्री|प्राप्त हुआ|मिला|udhar diya|udhar liya|expense|income|sale"""), " ")
             .replace(Regex("""\s+"""), " ")
             .trim()
         return KhataTransaction(
@@ -32,7 +33,7 @@ object VoiceCommandParser {
             paymentMode = "CASH",
             party = if (kind.startsWith("UDHAR")) cleaned else "",
             note = spoken,
-            category = if (kind == "EXPENSE") "VOICE_EXPENSE" else "VOICE_ENTRY",
+            category = if (kind == "EXPENSE") "VOICE_EXPENSE" else if (kind == "REPAYMENT_IN") "VOICE_REPAYMENT" else "VOICE_ENTRY",
             fingerprint = java.util.UUID.randomUUID().toString()
         )
     }
