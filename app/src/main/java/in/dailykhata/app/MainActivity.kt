@@ -88,7 +88,7 @@ class MainActivity:AppCompatActivity() {
   if (result.resultCode == android.app.Activity.RESULT_OK) {
    val spoken = result.data?.getStringArrayListExtra(android.speech.RecognizerIntent.EXTRA_RESULTS)?.firstOrNull().orEmpty()
    val parsed = VoiceCommandParser.parse(spoken)
-   if (parsed != null && parsed.kind in setOf("UDHAR_GIVEN", "UDHAR_TAKEN")) {
+   if (parsed != null && parsed.kind in setOf("UDHAR_GIVEN", "UDHAR_TAKEN", "REPAYMENT_IN")) {
     voiceUdharDraft = parsed
    } else if (parsed != null) { edit = parsed; add = true }
    else android.widget.Toast.makeText(ctx, "राशि या लेन-देन समझ नहीं आया। दोबारा बोलें।", android.widget.Toast.LENGTH_LONG).show()
@@ -140,6 +140,13 @@ class MainActivity:AppCompatActivity() {
  if(add) EntryDialog(edit,{add=false}){item->scope.launch{if(item.id==0L)dao.insert(item.copy(fingerprint=item.fingerprint.ifBlank { java.util.UUID.randomUUID().toString() }))else dao.update(item)};add=false}
  voiceUdharDraft?.let { draft ->
   val matchedParty = partyRows.singleOrNull { it.name.trim().equals(draft.party.trim(), ignoreCase = true) }
+  val matchedOpenUdhar = if (draft.kind == "REPAYMENT_IN" && matchedParty != null) {
+   val open = udharRows.filter { record ->
+    record.partyId == matchedParty.id && record.kind == "UDHAR_GIVEN" &&
+     (record.amountPaise - repaymentRows.filter { it.udharId == record.id }.sumOf { it.amountPaise }) > 0L
+   }
+   open.singleOrNull()
+  } else null
   AlertDialog(
    onDismissRequest = { voiceUdharDraft = null },
    title = { Text("बोला गया उधार जाँचें") },
@@ -147,29 +154,38 @@ class MainActivity:AppCompatActivity() {
     Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
      Text("राशि: ₹" + String.format(Locale.US, "%.2f", draft.amountPaise / 100.0))
      Text("ग्राहक: " + draft.party.ifBlank { "नाम नहीं पहचाना गया" })
-     Text(if (draft.kind == "UDHAR_GIVEN") "आपने ग्राहक को उधार दिया" else "आपने ग्राहक से उधार लिया")
-     Text(if (matchedParty != null) "ग्राहक आपकी सूची में मिल गया। सेव करने से पहले जाँच लें।" else "इस नाम का एकदम सही ग्राहक आपकी सूची में नहीं मिला। गलत खाते में एंट्री नहीं की जाएगी।")
+     Text(when (draft.kind) {
+      "UDHAR_GIVEN" -> "आपने ग्राहक को उधार दिया"
+      "UDHAR_TAKEN" -> "आपने ग्राहक से उधार लिया"
+      else -> "ग्राहक ने आपको भुगतान किया"
+     })
+     Text(when {
+      matchedParty == null -> "इस नाम का एकदम सही ग्राहक आपकी सूची में नहीं मिला। गलत खाते में एंट्री नहीं की जाएगी।"
+      draft.kind == "REPAYMENT_IN" && matchedOpenUdhar == null -> "इस ग्राहक का एक ही खुला उधार रिकॉर्ड नहीं मिला। सही उधार रिकॉर्ड चुनने के लिए उधार स्क्रीन खोलें।"
+      else -> "ग्राहक और संबंधित रिकॉर्ड मिल गया। सेव करने से पहले जाँच लें।"
+     })
     }
    },
    confirmButton = {
     TextButton(onClick = {
-     if (matchedParty == null) {
+     if (matchedParty == null || (draft.kind == "REPAYMENT_IN" && matchedOpenUdhar == null)) {
       voiceUdharDraft = null
-      page = "Khata"
-      android.widget.Toast.makeText(ctx, "पहले सही ग्राहक जोड़ें, फिर आवाज़ से उधार दर्ज करें।", android.widget.Toast.LENGTH_LONG).show()
+      page = if (matchedParty == null) "Khata" else "Udhar"
+      android.widget.Toast.makeText(ctx, "सही ग्राहक और एक खुला उधार रिकॉर्ड चुनकर ही भुगतान सेव होगा।", android.widget.Toast.LENGTH_LONG).show()
      } else {
       scope.launch {
-       runCatching { repository.addUdhar(matchedParty.id, draft.kind, draft.amountPaise, note = draft.note) }
-        .onSuccess {
-         voiceUdharDraft = null
-         android.widget.Toast.makeText(ctx, "उधार ग्राहक खाते में सेव हो गया।", android.widget.Toast.LENGTH_LONG).show()
-        }
-        .onFailure {
-         android.widget.Toast.makeText(ctx, it.message ?: "उधार सेव नहीं हुआ।", android.widget.Toast.LENGTH_LONG).show()
-        }
+       runCatching {
+        if (draft.kind == "REPAYMENT_IN") repository.addRepayment(requireNotNull(matchedOpenUdhar).id, draft.amountPaise, "CASH", draft.note)
+        else repository.addUdhar(matchedParty.id, draft.kind, draft.amountPaise, note = draft.note)
+       }.onSuccess {
+        voiceUdharDraft = null
+        android.widget.Toast.makeText(ctx, if (draft.kind == "REPAYMENT_IN") "ग्राहक का भुगतान उधार खाते में सेव हो गया।" else "उधार ग्राहक खाते में सेव हो गया।", android.widget.Toast.LENGTH_LONG).show()
+       }.onFailure {
+        android.widget.Toast.makeText(ctx, it.message ?: "रिकॉर्ड सेव नहीं हुआ।", android.widget.Toast.LENGTH_LONG).show()
+       }
       }
      }
-    }) { Text(if (matchedParty == null) "ग्राहक जोड़ें" else "उधार सेव करें") }
+    }) { Text(if (matchedParty == null || (draft.kind == "REPAYMENT_IN" && matchedOpenUdhar == null)) "खाता खोलें" else if (draft.kind == "REPAYMENT_IN") "भुगतान सेव करें" else "उधार सेव करें") }
    },
    dismissButton = { TextButton(onClick = { voiceUdharDraft = null }) { Text("रद्द करें") } }
   )
