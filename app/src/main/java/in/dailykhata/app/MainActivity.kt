@@ -194,18 +194,16 @@ class MainActivity:AppCompatActivity() {
 }
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable fun Home(rows:List<KhataTransaction>,udharRows:List<UdharRecord>,repaymentRows:List<Repayment>,mod:Modifier,onEdit:(KhataTransaction)->Unit,onDelete:(KhataTransaction)->Unit,onQuickExpense:(String,Long,String)->Unit) {
- val context = LocalContext.current
- val prefs = remember(context) { context.getSharedPreferences("dailykhata_home_tools", android.content.Context.MODE_PRIVATE) }
- var itemNames by remember { mutableStateOf(prefs.getStringSet("expense_items", setOf("बिस्किट", "चाय", "नाश्ता"))?.toList() ?: listOf("बिस्किट", "चाय", "नाश्ता")) }
- var reminders by remember { mutableStateOf(prefs.getStringSet("reminders", emptySet())?.toList() ?: emptyList()) }
- var showItemManager by remember { mutableStateOf(false) }
+ val context=LocalContext.current
+ val prefs=remember(context){context.getSharedPreferences("dailykhata_home_tools",android.content.Context.MODE_PRIVATE)}
+ var reminders by remember { mutableStateOf(prefs.getStringSet("reminders",emptySet())?.toList() ?: emptyList()) }
  var showReminderDialog by remember { mutableStateOf(false) }
- var newItem by remember { mutableStateOf("") }
  var reminderText by remember { mutableStateOf("") }
  var selectedItem by remember { mutableStateOf<String?>(null) }
  var quickAmount by remember { mutableStateOf("") }
  var quickKind by remember { mutableStateOf("EXPENSE") }
- val reminderPermission = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted -> if (granted) ReminderNotifications.show(context, reminderText) }
+ var showQuick by remember { mutableStateOf(false) }
+ val reminderPermission=rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()){granted->if(granted)ReminderNotifications.show(context,reminderText)}
  val zone=java.time.ZoneId.systemDefault()
  val today=java.time.LocalDate.now(zone)
  val month=java.time.YearMonth.from(today)
@@ -214,161 +212,163 @@ class MainActivity:AppCompatActivity() {
  val udharSummary=KhataAnalytics.udharBalance(udharRows,repaymentRows)
  val receivable=udharSummary.receivablePaise
  val payable=udharSummary.payablePaise
- val cashflowRows=rows + repaymentRows.mapNotNull { payment ->
-  val record=udharRows.firstOrNull { it.id==payment.udharId }
-  if(record==null) null else KhataTransaction(amountPaise=payment.amountPaise,kind=if(record.kind=="UDHAR_GIVEN") "REPAYMENT_IN" else "REPAYMENT_OUT",paymentMode=payment.paymentMode,party="",note=payment.note,createdAt=payment.paidAt,category="REPAYMENT")
+ val cashflowRows=rows+repaymentRows.mapNotNull{payment->
+  val record=udharRows.firstOrNull{it.id==payment.udharId}
+  if(record==null)null else KhataTransaction(amountPaise=payment.amountPaise,kind=if(record.kind=="UDHAR_GIVEN")"REPAYMENT_IN" else "REPAYMENT_OUT",paymentMode=payment.paymentMode,party="",note=payment.note,createdAt=payment.paidAt,category="REPAYMENT")
  }
  val cashBalance=MoneyMath.balance(cashflowRows.filter{it.paymentMode=="CASH"})
  val upiBalance=MoneyMath.balance(cashflowRows.filter{it.paymentMode in setOf("UPI","GOOGLE_PAY","PHONEPE","PAYTM")})
  val bankBalance=MoneyMath.balance(cashflowRows.filter{it.paymentMode=="BANK_TRANSFER"})
  val netBalance=MoneyMath.balance(cashflowRows)
- fun money(value:Long)="₹"+String.format(Locale.US,"%.2f",value/100.0)
- Column(mod.fillMaxSize().background(MaterialTheme.colorScheme.background).padding(horizontal=18.dp, vertical=16.dp), verticalArrangement=Arrangement.spacedBy(10.dp)) {
-  val todayNet = todaySummary.incomePaise - todaySummary.expensePaise
-  val totalPaid = repaymentRows.sumOf { it.amountPaise }
-  Card(
-   Modifier.fillMaxWidth(),
-   shape=RoundedCornerShape(22.dp),
-   colors=CardDefaults.cardColors(containerColor=MaterialTheme.colorScheme.surface),
-   elevation=CardDefaults.cardElevation(defaultElevation=3.dp)
-  ) {
-   Row(
-    Modifier.fillMaxWidth().padding(14.dp),
-    verticalAlignment=Alignment.CenterVertically,
-    horizontalArrangement=Arrangement.spacedBy(12.dp)
-   ) {
-    Box(
-     Modifier.size(52.dp).background(Color(0xFFE7F0FF), RoundedCornerShape(18.dp)),
-     contentAlignment=Alignment.Center
-    ) { Text("👤", style=MaterialTheme.typography.headlineMedium) }
-    Column(Modifier.weight(1f), verticalArrangement=Arrangement.spacedBy(3.dp)) {
-     Text("नमस्ते,", style=MaterialTheme.typography.bodyMedium, color=MaterialTheme.colorScheme.onSurfaceVariant)
-     Text("Aaryan Bhagoraa", style=MaterialTheme.typography.titleMedium, color=MaterialTheme.colorScheme.onSurface)
-     Text("DailyKhata Pro में आपका स्वागत है 👋", style=MaterialTheme.typography.bodySmall, color=MaterialTheme.colorScheme.onSurfaceVariant)
-    }
-    Column(
-     Modifier.background(Color(0xFFEAF1FF), RoundedCornerShape(14.dp)).padding(horizontal=10.dp, vertical=9.dp),
-     horizontalAlignment=Alignment.CenterHorizontally
-    ) {
-     Text("📅", style=MaterialTheme.typography.titleMedium)
-     Text(java.time.format.DateTimeFormatter.ofPattern("dd MMM", Locale("hi", "IN")).format(today), style=MaterialTheme.typography.labelMedium, color=Color(0xFF173D8F))
-     Text(java.time.format.DateTimeFormatter.ofPattern("EEEE", Locale("hi", "IN")).format(today), style=MaterialTheme.typography.labelSmall, color=Color(0xFF173D8F))
+ val todayNet=todaySummary.incomePaise-todaySummary.expensePaise
+ val totalPaid=repaymentRows.sumOf{it.amountPaise}
+ fun money(v:Long)="₹"+String.format(Locale.US,"%,.2f",v/100.0)
+ val blue=Color(0xFF2456C8)
+ val navy=Color(0xFF14264B)
+ val muted=Color(0xFF66738A)
+ @Composable fun metric(title:String,subtitle:String,value:Long,emoji:String,bg:Color,fg:Color){
+  Card(Modifier.fillMaxWidth(),shape=RoundedCornerShape(20.dp),colors=CardDefaults.cardColors(containerColor=bg),elevation=CardDefaults.cardElevation(1.dp)){
+   Row(Modifier.fillMaxWidth().padding(14.dp),verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.spacedBy(10.dp)){
+    Box(Modifier.size(40.dp).background(Color.White.copy(alpha=.72f),RoundedCornerShape(14.dp)),contentAlignment=Alignment.Center){Text(emoji,style=MaterialTheme.typography.titleLarge)}
+    Column(Modifier.weight(1f),verticalArrangement=Arrangement.spacedBy(3.dp)){
+     Text(title,style=MaterialTheme.typography.labelLarge,color=fg)
+     Text(subtitle,style=MaterialTheme.typography.labelSmall,color=fg.copy(alpha=.78f))
+     Text(money(value),style=MaterialTheme.typography.titleLarge,color=fg)
     }
    }
   }
-  Row(horizontalArrangement=Arrangement.spacedBy(8.dp)) {
-   Card(Modifier.weight(1f),shape=RoundedCornerShape(18.dp),colors=CardDefaults.cardColors(containerColor=Color(0xFFE1F5E8))) { Column(Modifier.padding(12.dp)) { Text("आज की बिक्री / आय",color=Color(0xFF176B35)); Text(money(todaySummary.incomePaise),style=MaterialTheme.typography.titleLarge,color=Color(0xFF14532D)) } }
-   Card(Modifier.weight(1f),shape=RoundedCornerShape(18.dp),colors=CardDefaults.cardColors(containerColor=Color(0xFFFFE4E6))) { Column(Modifier.padding(12.dp)) { Text("आज का खर्च",color=Color(0xFF9F1239)); Text(money(todaySummary.expensePaise),style=MaterialTheme.typography.titleLarge,color=Color(0xFF9F1239)) } }
-  }
-  Row(horizontalArrangement=Arrangement.spacedBy(8.dp)) {
-   Card(Modifier.weight(1f),shape=RoundedCornerShape(18.dp),colors=CardDefaults.cardColors(containerColor=Color(0xFFDCEBFF))) { Column(Modifier.padding(12.dp)) { Text("आज की शुद्ध कमाई",color=Color(0xFF1E40AF)); Text(money(todayNet),style=MaterialTheme.typography.titleLarge,color=Color(0xFF1E3A8A)) } }
-   Card(Modifier.weight(1f),shape=RoundedCornerShape(18.dp),colors=CardDefaults.cardColors(containerColor=Color(0xFFFFF0CC))) { Column(Modifier.padding(12.dp)) { Text("कुल उधार लेना है",color=Color(0xFF92400E)); Text(money(receivable),style=MaterialTheme.typography.titleLarge,color=Color(0xFF78350F)) } }
-  }
-  Row(horizontalArrangement=Arrangement.spacedBy(8.dp)) {
-   Card(Modifier.weight(1f),shape=RoundedCornerShape(18.dp),colors=CardDefaults.cardColors(containerColor=Color(0xFFEDE3FF))) { Column(Modifier.padding(12.dp)) { Text("कुल भुगतान",color=Color(0xFF6B21A8)); Text(money(totalPaid),style=MaterialTheme.typography.titleLarge,color=Color(0xFF581C87)) } }
-   Card(Modifier.weight(1f),shape=RoundedCornerShape(18.dp),colors=CardDefaults.cardColors(containerColor=Color(0xFFDDF4FF))) { Column(Modifier.padding(12.dp)) { Text("उपलब्ध बैलेंस",color=Color(0xFF075985)); Text(money(netBalance),style=MaterialTheme.typography.titleLarge,color=Color(0xFF0C4A6E)) } }
-  }
-  Card(Modifier.fillMaxWidth(),shape=RoundedCornerShape(18.dp),colors=CardDefaults.cardColors(containerColor=MaterialTheme.colorScheme.surface),elevation=CardDefaults.cardElevation(defaultElevation=2.dp)) {
-   Column(Modifier.padding(12.dp)) {
-    Text("Cash • UPI • Bank",style=MaterialTheme.typography.titleMedium)
-    Row(horizontalArrangement=Arrangement.spacedBy(8.dp)) {
-     Column(Modifier.weight(1f)) { Text("Cash",color=MaterialTheme.colorScheme.onSurfaceVariant); Text(money(cashBalance),style=MaterialTheme.typography.titleMedium) }
-     Column(Modifier.weight(1f)) { Text("UPI",color=MaterialTheme.colorScheme.onSurfaceVariant); Text(money(upiBalance),style=MaterialTheme.typography.titleMedium) }
-     Column(Modifier.weight(1f)) { Text("Bank",color=MaterialTheme.colorScheme.onSurfaceVariant); Text(money(bankBalance),style=MaterialTheme.typography.titleMedium) }
+ }
+ Column(mod.fillMaxSize().background(Color(0xFFF4F7FC)).verticalScroll(rememberScrollState()).padding(horizontal=16.dp,vertical=12.dp),verticalArrangement=Arrangement.spacedBy(13.dp)){
+  Card(Modifier.fillMaxWidth(),shape=RoundedCornerShape(24.dp),colors=CardDefaults.cardColors(containerColor=Color.White),elevation=CardDefaults.cardElevation(2.dp)){
+   Column(Modifier.fillMaxWidth().padding(15.dp),verticalArrangement=Arrangement.spacedBy(14.dp)){
+    Row(verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.spacedBy(10.dp)){
+     Box(Modifier.size(42.dp).background(Color(0xFFEAF0FF),RoundedCornerShape(14.dp)),contentAlignment=Alignment.Center){Text("📘",style=MaterialTheme.typography.headlineSmall)}
+     Column(Modifier.weight(1f)){
+      Text("DailyKhata",style=MaterialTheme.typography.titleLarge,color=navy)
+      Text("BUSINESS & PERSONAL ACCOUNTING",style=MaterialTheme.typography.labelSmall,color=muted)
+     }
+     Box(Modifier.background(Color(0xFFFFEEF0),RoundedCornerShape(12.dp)).padding(horizontal=10.dp,vertical=7.dp)){Text("PRO",style=MaterialTheme.typography.labelMedium,color=Color(0xFFCB3447))}
     }
-    Text("उधार दिया शेष: " + money(receivable) + "  •  उधार लिया शेष: " + money(payable),style=MaterialTheme.typography.bodySmall)
-   }
-  }
-  Text("आज और इस महीने का हिसाब",style=MaterialTheme.typography.titleLarge)
-  Text(stringResource(R.string.income_expense_summary,money(todaySummary.incomePaise),money(todaySummary.expensePaise)))
-  Text(stringResource(R.string.month_summary,month.toString()),style=MaterialTheme.typography.titleMedium)
-  Text(stringResource(R.string.income_expense_summary,money(monthSummary.incomePaise),money(monthSummary.expensePaise)))
-  Card(Modifier.fillMaxWidth().padding(vertical = 6.dp),shape=RoundedCornerShape(18.dp),colors=CardDefaults.cardColors(containerColor=MaterialTheme.colorScheme.surface),elevation=CardDefaults.cardElevation(defaultElevation=1.dp)) {
-   Column(Modifier.padding(12.dp)) {
-    Text("मेरे काम / रिमाइंडर", style = MaterialTheme.typography.titleLarge)
-    Text("अपने काम और याद रखने वाली बातें यहाँ रखें")
-    Button(onClick = { showReminderDialog = true }) { Text("रिमाइंडर जोड़ें") }
-    reminders.forEach { reminder -> Text("• $reminder") }
-   }
-  }
-  Card(Modifier.fillMaxWidth().padding(vertical = 6.dp)) {
-   Column(Modifier.padding(12.dp)) {
-    Text("एक-टैप खर्च", style = MaterialTheme.typography.titleLarge)
-    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-     itemNames.forEach { itemName ->
-      AssistChip(onClick = { selectedItem = itemName }, label = { Text(itemName) })
+    Row(verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.spacedBy(10.dp)){
+     Box(Modifier.size(48.dp).background(Color(0xFFE9F1FF),RoundedCornerShape(24.dp)),contentAlignment=Alignment.Center){Text("👤",style=MaterialTheme.typography.headlineSmall)}
+     Column(Modifier.weight(1f),verticalArrangement=Arrangement.spacedBy(2.dp)){
+      Text("नमस्ते, Aaryan Bhagoraa",style=MaterialTheme.typography.titleMedium,color=navy)
+      Text("DailyKhata में आपका स्वागत है 👋",style=MaterialTheme.typography.bodySmall,color=muted)
+     }
+     Column(Modifier.background(Color(0xFFF0F4FC),RoundedCornerShape(14.dp)).padding(horizontal=10.dp,vertical=8.dp),horizontalAlignment=Alignment.CenterHorizontally){
+      Text("📅",style=MaterialTheme.typography.titleMedium)
+      Text(java.time.format.DateTimeFormatter.ofPattern("dd MMM yyyy",Locale("hi","IN")).format(today),style=MaterialTheme.typography.labelSmall,color=blue)
+      Text(java.time.format.DateTimeFormatter.ofPattern("EEEE",Locale("hi","IN")).format(today),style=MaterialTheme.typography.labelSmall,color=muted)
      }
     }
-    Button(onClick = { showItemManager = true }) { Text("खर्च सूची बदलें") }
    }
   }
-  if (showItemManager) {
-   AlertDialog(
-    onDismissRequest = { showItemManager = false },
-    title = { Text("कस्टम खर्च सूची") },
-    text = {
-     Column {
-      OutlinedTextField(value = newItem, onValueChange = { newItem = it }, label = { Text("नया आइटम") })
-      itemNames.forEach { itemName ->
-       Row(verticalAlignment = Alignment.CenterVertically) {
-        Text(itemName, Modifier.weight(1f))
-        TextButton(onClick = { itemNames = itemNames.filterNot { it == itemName }; prefs.edit().putStringSet("expense_items", itemNames.toSet()).apply() }) { Text("हटाएँ") }
+  Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.spacedBy(8.dp),verticalAlignment=Alignment.CenterVertically){
+   Text("आज का डैशबोर्ड",style=MaterialTheme.typography.titleLarge,color=navy,modifier=Modifier.weight(1f))
+   Text("LIVE • TODAY",style=MaterialTheme.typography.labelSmall,color=Color(0xFF16845B))
+  }
+  Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.spacedBy(10.dp)){
+   Box(Modifier.weight(1f)){metric("आज की बिक्री","TODAY SALES",todaySummary.incomePaise,"📈",Color(0xFFE4F7EA),Color(0xFF176B3A))}
+   Box(Modifier.weight(1f)){metric("आज का खर्च","TODAY EXPENSE",todaySummary.expensePaise,"💸",Color(0xFFFFE9EC),Color(0xFFAA2940))}
+  }
+  Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.spacedBy(10.dp)){
+   Box(Modifier.weight(1f)){metric("शुद्ध कमाई","TODAY NET INCOME",todayNet,"💰",Color(0xFFE5F0FF),Color(0xFF2453A8))}
+   Box(Modifier.weight(1f)){metric("कुल उधार","TOTAL RECEIVABLE",receivable,"👥",Color(0xFFFFF3D9),Color(0xFF93610B))}
+  }
+  Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.spacedBy(10.dp)){
+   Box(Modifier.weight(1f)){metric("कुल भुगतान","TOTAL PAID",totalPaid,"🤝",Color(0xFFF0E9FF),Color(0xFF6940A6))}
+   Box(Modifier.weight(1f)){metric("उपलब्ध बैलेंस","AVAILABLE BALANCE",netBalance,"🏦",Color(0xFFE2F5FA),Color(0xFF12647A))}
+  }
+  Card(Modifier.fillMaxWidth(),shape=RoundedCornerShape(20.dp),colors=CardDefaults.cardColors(containerColor=Color.White)){
+   Column(Modifier.padding(14.dp),verticalArrangement=Arrangement.spacedBy(10.dp)){
+    Text("त्वरित कार्य",style=MaterialTheme.typography.titleMedium,color=navy)
+    Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.spacedBy(8.dp)){
+     listOf("➕" to "नया लेन-देन","👤" to "Quick Entry","🎙" to "Voice Entry").forEachIndexed{index,item->
+      Card(Modifier.weight(1f).height(82.dp),shape=RoundedCornerShape(16.dp),colors=CardDefaults.cardColors(containerColor=when(index){0->Color(0xFFEAF1FF);1->Color(0xFFE7F7F0);else->Color(0xFFFFF1E5)})){
+       Column(Modifier.fillMaxSize().padding(7.dp),horizontalAlignment=Alignment.CenterHorizontally,verticalArrangement=Arrangement.Center){
+        Text(item.first,style=MaterialTheme.typography.titleLarge)
+        Text(item.second,style=MaterialTheme.typography.labelSmall,color=navy)
        }
       }
      }
-    },
-    confirmButton = {
-     TextButton(onClick = {
-      if (newItem.isNotBlank()) {
-       itemNames = (itemNames + newItem.trim()).distinct()
-       prefs.edit().putStringSet("expense_items", itemNames.toSet()).apply()
-      }
-      newItem = ""
-      showItemManager = false
-     }) { Text("सेव") }
     }
-   )
-  }
-  if (selectedItem != null) {
-   AlertDialog(
-    onDismissRequest = { selectedItem = null },
-    title = { Text(if (quickKind == "EXPENSE") "खर्च की रकम" else "आय की रकम") },
-    text = { Column { SingleChoiceSegmentedButtonRow { SegmentedButton(selected = quickKind == "EXPENSE", onClick = { quickKind = "EXPENSE" }, shape = SegmentedButtonDefaults.itemShape(0, 2)) { Text("खर्च") }; SegmentedButton(selected = quickKind == "INCOME", onClick = { quickKind = "INCOME" }, shape = SegmentedButtonDefaults.itemShape(1, 2)) { Text("आय") } }; OutlinedTextField(value = quickAmount, onValueChange = { quickAmount = it }, label = { Text("रकम ₹") }, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal)) } },
-    confirmButton = {
-     TextButton(onClick = {
-      val amount = MoneyInput.parsePaise(quickAmount)
-      if (amount != null && amount > 0L) {
-       onQuickExpense(selectedItem ?: "खर्च", amount, quickKind)
-       selectedItem = null
-       quickAmount = ""
-      }
-     }) { Text(if (quickKind == "EXPENSE") "खर्च सेव करें" else "आय सेव करें") }
+    Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.spacedBy(8.dp)){
+     Button(onClick={selectedItem="नया लेन-देन";quickKind="INCOME";showQuick=true},modifier=Modifier.weight(1f),colors=ButtonDefaults.buttonColors(containerColor=blue),shape=RoundedCornerShape(13.dp)){Text("+ आय जोड़ें")}
+     OutlinedButton(onClick={selectedItem="खर्च";quickKind="EXPENSE";showQuick=true},modifier=Modifier.weight(1f),shape=RoundedCornerShape(13.dp)){Text("− खर्च जोड़ें")}
     }
-   )
+   }
   }
-  if (showReminderDialog) {
-   AlertDialog(
-    onDismissRequest = { showReminderDialog = false },
-    title = { Text("नया रिमाइंडर") },
-    text = { OutlinedTextField(value = reminderText, onValueChange = { reminderText = it }, label = { Text("काम / रिमाइंडर") }) },
-    confirmButton = {
-     TextButton(onClick = {
-      if (reminderText.isNotBlank()) {
-       reminders = reminders + reminderText.trim()
-       prefs.edit().putStringSet("reminders", reminders.toSet()).apply()
-       if (android.os.Build.VERSION.SDK_INT >= 33 && context.checkSelfPermission(android.Manifest.permission.POST_NOTIFICATIONS) != android.content.pm.PackageManager.PERMISSION_GRANTED) reminderPermission.launch(android.Manifest.permission.POST_NOTIFICATIONS) else ReminderNotifications.show(context, reminderText.trim())
-      }
-      reminderText = ""
-      showReminderDialog = false
-     }) { Text("जोड़ें") }
+  Card(Modifier.fillMaxWidth(),shape=RoundedCornerShape(20.dp),colors=CardDefaults.cardColors(containerColor=Color.White)){
+   Column(Modifier.padding(14.dp),verticalArrangement=Arrangement.spacedBy(12.dp)){
+    Row(verticalAlignment=Alignment.CenterVertically){
+     Text("बैलेंस विवरण",style=MaterialTheme.typography.titleMedium,color=navy,modifier=Modifier.weight(1f))
+     Text("CASH • UPI • BANK",style=MaterialTheme.typography.labelSmall,color=muted)
     }
-   )
+    Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.spacedBy(8.dp)){
+     listOf("💵" to "Cash" to cashBalance,"📲" to "UPI" to upiBalance,"🏦" to "Bank" to bankBalance).forEach{item->
+      Column(Modifier.weight(1f).background(Color(0xFFF4F7FC),RoundedCornerShape(14.dp)).padding(9.dp),verticalArrangement=Arrangement.spacedBy(4.dp)){
+       Text(item.first.first+" "+item.first.second,style=MaterialTheme.typography.labelMedium,color=muted)
+       Text(money(item.second),style=MaterialTheme.typography.titleSmall,color=navy)
+      }
+     }
+    }
+    Text("उधार शेष • लेना है: "+money(receivable)+"   देना है: "+money(payable),style=MaterialTheme.typography.bodySmall,color=muted)
+   }
   }
-  Text(stringResource(R.string.recent_transactions),style=MaterialTheme.typography.titleLarge)
-  Transactions(rows.take(150),Modifier.weight(1f),onEdit,onDelete)
+  Card(Modifier.fillMaxWidth(),shape=RoundedCornerShape(20.dp),colors=CardDefaults.cardColors(containerColor=Color.White)){
+   Column(Modifier.padding(14.dp),verticalArrangement=Arrangement.spacedBy(7.dp)){
+    Row(verticalAlignment=Alignment.CenterVertically){
+     Text("आज और इस महीने का हिसाब",style=MaterialTheme.typography.titleMedium,color=navy,modifier=Modifier.weight(1f))
+     Text("📊",style=MaterialTheme.typography.titleMedium)
+    }
+    Text("आज • आय "+money(todaySummary.incomePaise)+"   खर्च "+money(todaySummary.expensePaise),style=MaterialTheme.typography.bodyMedium,color=muted)
+    Divider(color=Color(0xFFE8EDF5))
+    Text("इस महीने • "+month.toString(),style=MaterialTheme.typography.labelLarge,color=blue)
+    Text("आय "+money(monthSummary.incomePaise)+"   खर्च "+money(monthSummary.expensePaise),style=MaterialTheme.typography.bodyMedium,color=muted)
+   }
+  }
+  Card(Modifier.fillMaxWidth(),shape=RoundedCornerShape(20.dp),colors=CardDefaults.cardColors(containerColor=Color.White)){
+   Column(Modifier.padding(14.dp),verticalArrangement=Arrangement.spacedBy(8.dp)){
+    Row(verticalAlignment=Alignment.CenterVertically){
+     Text("मेरे काम / रिमाइंडर",style=MaterialTheme.typography.titleMedium,color=navy,modifier=Modifier.weight(1f))
+     TextButton(onClick={showReminderDialog=true}){Text("+ जोड़ें")}
+    }
+    if(reminders.isEmpty())Text("यहाँ अपने जरूरी काम और भुगतान की याद रखें।",style=MaterialTheme.typography.bodySmall,color=muted)
+    reminders.take(3).forEach{Text("• $it",style=MaterialTheme.typography.bodyMedium,color=navy)}
+   }
+  }
+  Row(verticalAlignment=Alignment.CenterVertically){
+   Text("आज के लेन-देन",style=MaterialTheme.typography.titleLarge,color=navy,modifier=Modifier.weight(1f))
+   Text("RECENT",style=MaterialTheme.typography.labelSmall,color=blue)
+  }
+  Card(Modifier.fillMaxWidth().heightIn(min=120.dp,max=420.dp),shape=RoundedCornerShape(20.dp),colors=CardDefaults.cardColors(containerColor=Color.White)){
+   Transactions(rows.take(150),Modifier.fillMaxWidth(),onEdit,onDelete)
+  }
+ }
+ if(showQuick && selectedItem!=null){
+  AlertDialog(onDismissRequest={showQuick=false;selectedItem=null},title={Text(if(quickKind=="EXPENSE")"खर्च की रकम" else "आय की रकम")},text={Column(verticalArrangement=Arrangement.spacedBy(8.dp)){
+   Text(selectedItem.orEmpty())
+   Row(horizontalArrangement=Arrangement.spacedBy(8.dp)){
+    FilterChip(selected=quickKind=="INCOME",onClick={quickKind="INCOME"},label={Text("आय")})
+    FilterChip(selected=quickKind=="EXPENSE",onClick={quickKind="EXPENSE"},label={Text("खर्च")})
+   }
+   OutlinedTextField(value=quickAmount,onValueChange={quickAmount=it},label={Text("रकम ₹")},keyboardOptions=KeyboardOptions(keyboardType=KeyboardType.Decimal))
+  }},confirmButton={TextButton(onClick={
+   val amount=MoneyInput.parsePaise(quickAmount)
+   if(amount!=null&&amount>0L){onQuickExpense(selectedItem?:"लेन-देन",amount,quickKind);quickAmount="";showQuick=false;selectedItem=null}
+  }){Text("सेव करें")}},dismissButton={TextButton(onClick={showQuick=false;selectedItem=null}){Text("रद्द करें")}})
+ }
+ if(showReminderDialog){
+  AlertDialog(onDismissRequest={showReminderDialog=false},title={Text("नया रिमाइंडर")},text={OutlinedTextField(value=reminderText,onValueChange={reminderText=it},label={Text("काम / रिमाइंडर")})},confirmButton={TextButton(onClick={
+   if(reminderText.isNotBlank()){
+    reminders=reminders+reminderText.trim()
+    prefs.edit().putStringSet("reminders",reminders.toSet()).apply()
+    if(android.os.Build.VERSION.SDK_INT>=33&&context.checkSelfPermission(android.Manifest.permission.POST_NOTIFICATIONS)!=android.content.pm.PackageManager.PERMISSION_GRANTED)reminderPermission.launch(android.Manifest.permission.POST_NOTIFICATIONS) else ReminderNotifications.show(context,reminderText.trim())
+   }
+   reminderText="";showReminderDialog=false
+  }){Text("जोड़ें")}},dismissButton={TextButton(onClick={showReminderDialog=false}){Text("रद्द करें")}})
  }
 }
-
 @Composable fun Transactions(rows:List<KhataTransaction>,mod:Modifier,onEdit:(KhataTransaction)->Unit,onDelete:(KhataTransaction)->Unit) {
  LazyColumn(mod){items(rows,key={it.id}){x->Card(Modifier.fillMaxWidth().padding(4.dp)){Row(Modifier.padding(8.dp)){Column(Modifier.weight(1f)){Text(x.party.ifBlank{x.kind});Text(x.note);Text(SimpleDateFormat("dd-MM-yyyy",Locale.getDefault()).format(Date(x.createdAt)))};Text("₹"+x.amountPaise/100.0);TextButton(onClick={onEdit(x)}){Text(stringResource(R.string.edit))};TextButton(onClick={onDelete(x)}){Text(stringResource(R.string.delete))}}}}}
 }
