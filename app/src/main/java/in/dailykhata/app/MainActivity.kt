@@ -203,6 +203,10 @@ class MainActivity:AppCompatActivity() {
  var quickAmount by remember { mutableStateOf("") }
  var quickKind by remember { mutableStateOf("EXPENSE") }
  var showQuick by remember { mutableStateOf(false) }
+ var profileName by remember { mutableStateOf(prefs.getString("profile_name", "").orEmpty()) }
+ var profilePhone by remember { mutableStateOf(prefs.getString("profile_phone", "").orEmpty()) }
+ var showProfileDialog by remember { mutableStateOf(profileName.isBlank()) }
+ var profileNameDraft by remember { mutableStateOf(profileName) }
  val reminderPermission=rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()){granted->if(granted)ReminderNotifications.show(context,reminderText)}
  val zone=java.time.ZoneId.systemDefault()
  val today=java.time.LocalDate.now(zone)
@@ -250,11 +254,12 @@ class MainActivity:AppCompatActivity() {
      Box(Modifier.background(Color(0xFFFFEEF0),RoundedCornerShape(12.dp)).padding(horizontal=10.dp,vertical=7.dp)){Text("PRO",style=MaterialTheme.typography.labelMedium,color=Color(0xFFCB3447))}
     }
     Row(verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.spacedBy(10.dp)){
-     Box(Modifier.size(48.dp).background(Color(0xFFE9F1FF),RoundedCornerShape(24.dp)),contentAlignment=Alignment.Center){Text("👤",style=MaterialTheme.typography.headlineSmall)}
+     Box(Modifier.size(48.dp).background(Color(0xFFE9F1FF),RoundedCornerShape(24.dp)),contentAlignment=Alignment.Center){Text(if(profileName.isBlank()) "👤" else profileName.trim().take(1).uppercase(Locale("hi","IN")),style=MaterialTheme.typography.headlineSmall,color=blue)}
      Column(Modifier.weight(1f),verticalArrangement=Arrangement.spacedBy(2.dp)){
-      Text("नमस्ते, Aaryan Bhagoraa",style=MaterialTheme.typography.titleMedium,color=navy)
-      Text("DailyKhata में आपका स्वागत है 👋",style=MaterialTheme.typography.bodySmall,color=muted)
+      Text(if(profileName.isBlank()) "प्रोफाइल बनाएँ" else "नमस्ते, $profileName",style=MaterialTheme.typography.titleMedium,color=navy)
+      Text(if(profilePhone.isBlank()) "DailyKhata में आपका स्वागत है 👋" else "मोबाइल: $profilePhone",style=MaterialTheme.typography.bodySmall,color=muted)
      }
+     TextButton(onClick={profileNameDraft=profileName;showProfileDialog=true}){Text(if(profileName.isBlank()) "बनाएँ" else "बदलें")}
      Column(Modifier.background(Color(0xFFF0F4FC),RoundedCornerShape(14.dp)).padding(horizontal=10.dp,vertical=8.dp),horizontalAlignment=Alignment.CenterHorizontally){
       Text("📅",style=MaterialTheme.typography.titleMedium)
       Text(java.time.format.DateTimeFormatter.ofPattern("dd MMM yyyy",Locale("hi","IN")).format(today),style=MaterialTheme.typography.labelSmall,color=blue)
@@ -357,6 +362,26 @@ class MainActivity:AppCompatActivity() {
    val amount=MoneyInput.parsePaise(quickAmount)
    if(amount!=null&&amount>0L){onQuickExpense(selectedItem?:"लेन-देन",amount,quickKind);quickAmount="";showQuick=false;selectedItem=null}
   }){Text("सेव करें")}},dismissButton={TextButton(onClick={showQuick=false;selectedItem=null}){Text("रद्द करें")}})
+ }
+ if(showProfileDialog){
+  AlertDialog(
+   onDismissRequest={if(profileName.isNotBlank())showProfileDialog=false},
+   title={Text("आपकी प्रोफाइल")},
+   text={Column(verticalArrangement=Arrangement.spacedBy(10.dp)){
+    Text("अपना नाम दर्ज करें। यह नाम आपके DailyKhata डैशबोर्ड पर दिखेगा।")
+    OutlinedTextField(value=profileNameDraft,onValueChange={profileNameDraft=it},label={Text("आपका नाम")},singleLine=true)
+    Text("मोबाइल OTP लॉगिन इस बिल्ड में अभी सक्रिय नहीं है।",style=MaterialTheme.typography.bodySmall,color=Color(0xFFAA2940))
+   }},
+   confirmButton={TextButton(onClick={
+    val clean=profileNameDraft.trim()
+    if(clean.isNotBlank()){
+     profileName=clean
+     prefs.edit().putString("profile_name",clean).apply()
+     showProfileDialog=false
+    }
+   },enabled=profileNameDraft.isNotBlank()){Text("प्रोफाइल सेव करें")}},
+   dismissButton={if(profileName.isNotBlank())TextButton(onClick={showProfileDialog=false}){Text("बाद में")}}
+  )
  }
  if(showReminderDialog){
   AlertDialog(onDismissRequest={showReminderDialog=false},title={Text("नया रिमाइंडर")},text={OutlinedTextField(value=reminderText,onValueChange={reminderText=it},label={Text("काम / रिमाइंडर")})},confirmButton={TextButton(onClick={
