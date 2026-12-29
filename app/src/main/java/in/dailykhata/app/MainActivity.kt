@@ -228,22 +228,32 @@ class MainActivity:AppCompatActivity() {
   val totalPaid = repaymentRows.sumOf { it.amountPaise }
   Card(
    Modifier.fillMaxWidth(),
-   shape=RoundedCornerShape(24.dp),
-   colors=CardDefaults.cardColors(containerColor=Color(0xFF123F91)),
-   elevation=CardDefaults.cardElevation(defaultElevation=5.dp)
+   shape=RoundedCornerShape(22.dp),
+   colors=CardDefaults.cardColors(containerColor=MaterialTheme.colorScheme.surface),
+   elevation=CardDefaults.cardElevation(defaultElevation=3.dp)
   ) {
    Row(
-    Modifier.fillMaxWidth().background(Brush.linearGradient(listOf(Color(0xFF123F91), Color(0xFF2477E8)))).padding(18.dp),
+    Modifier.fillMaxWidth().padding(14.dp),
     verticalAlignment=Alignment.CenterVertically,
-    horizontalArrangement=Arrangement.SpaceBetween
+    horizontalArrangement=Arrangement.spacedBy(12.dp)
    ) {
-    Column(Modifier.weight(1f), verticalArrangement=Arrangement.spacedBy(5.dp)) {
-     Text("DAILYKHATA PRO", style=MaterialTheme.typography.labelLarge, color=Color.White)
-     Text("नमस्ते! आपका अपना डिजिटल खाता", style=MaterialTheme.typography.titleLarge, color=Color.White)
-     Text(java.time.format.DateTimeFormatter.ofPattern("dd MMMM yyyy, EEEE", Locale("hi", "IN")).format(today), style=MaterialTheme.typography.bodySmall, color=Color(0xFFE3EEFF))
-     Text("Business & Personal Accounting", style=MaterialTheme.typography.labelMedium, color=Color(0xFFE3EEFF))
+    Box(
+     Modifier.size(52.dp).background(Color(0xFFE7F0FF), RoundedCornerShape(18.dp)),
+     contentAlignment=Alignment.Center
+    ) { Text("👤", style=MaterialTheme.typography.headlineMedium) }
+    Column(Modifier.weight(1f), verticalArrangement=Arrangement.spacedBy(3.dp)) {
+     Text("नमस्ते,", style=MaterialTheme.typography.bodyMedium, color=MaterialTheme.colorScheme.onSurfaceVariant)
+     Text("Aaryan Bhagoraa", style=MaterialTheme.typography.titleMedium, color=MaterialTheme.colorScheme.onSurface)
+     Text("DailyKhata Pro में आपका स्वागत है 👋", style=MaterialTheme.typography.bodySmall, color=MaterialTheme.colorScheme.onSurfaceVariant)
     }
-    Text("₹", style=MaterialTheme.typography.displayMedium, color=Color.White)
+    Column(
+     Modifier.background(Color(0xFFEAF1FF), RoundedCornerShape(14.dp)).padding(horizontal=10.dp, vertical=9.dp),
+     horizontalAlignment=Alignment.CenterHorizontally
+    ) {
+     Text("📅", style=MaterialTheme.typography.titleMedium)
+     Text(java.time.format.DateTimeFormatter.ofPattern("dd MMM", Locale("hi", "IN")).format(today), style=MaterialTheme.typography.labelMedium, color=Color(0xFF173D8F))
+     Text(java.time.format.DateTimeFormatter.ofPattern("EEEE", Locale("hi", "IN")).format(today), style=MaterialTheme.typography.labelSmall, color=Color(0xFF173D8F))
+    }
    }
   }
   Row(horizontalArrangement=Arrangement.spacedBy(8.dp)) {
