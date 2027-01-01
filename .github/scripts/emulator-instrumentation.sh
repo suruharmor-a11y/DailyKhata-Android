@@ -76,7 +76,7 @@ APP_ID="com.dailykhata.app.enterprise2"
 "${ADB[@]}" shell am force-stop "$APP_ID"
 # Resolve launcher from installed manifest: Kotlin namespace differs from applicationId.
 "${ADB[@]}" shell cmd package resolve-activity --brief "$APP_ID" | tee "$DIAG_DIR/launcher-activity.txt"
-"${ADB[@]}" shell monkey -p "$APP_ID" 1 | tee "$DIAG_DIR/launch.txt"
+"${ADB[@]}" shell am start -W -n "$APP_ID/com.dailykhata.app.MainActivity" 2>&1 | tee "$DIAG_DIR/launch.txt"
 sleep 8
 "${ADB[@]}" shell dumpsys activity activities > "$DIAG_DIR/activities.txt"
 "${ADB[@]}" shell dumpsys package "$APP_ID" > "$DIAG_DIR/package.txt"
